@@ -76,6 +76,7 @@ mvn test
 - `docs/domain.md` — glosario, entidades y máquinas de estados.
 - `docs/requirements/` — casos de uso, reglas de negocio y requerimientos no funcionales.
 - `docs/decisions/` — ADRs (stack, persistencia, integraciones y patrón GoF).
+- `docs/historial/` — traspaso de las sesiones de trabajo.
 - `specs/INDEX.md` — índice de specs.
 
 ## Estado

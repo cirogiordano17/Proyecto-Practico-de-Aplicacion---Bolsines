@@ -17,6 +17,7 @@
 - `backend/src/main/java/com/utn/bolsines/`: `modelo`, `repositorio`, `gestor`, `api`, `patrones`, `servicio`, `config`.
 - `frontend/src/`: `api`, `componentes`, `paginas`, `tema`.
 - `docs/`: constitución, arquitectura, dominio, requisitos y ADRs.
+- `docs/historial/2026-11-13-inicializacion.md`: qué se hizo y resolvió en el arranque del proyecto.
 
 ## Próximos pasos
 1. Escribir la spec `001-seguimiento-bolsines` con `/sdd-spec`.
