@@ -12,7 +12,7 @@
 - **T7 hecha (2026-11-16):** gestores, servicios de correo/mapa y hashing implementados; 181 tests verdes. Se corrigió el stubbing anidado de `catalogo` (bolsines construidos antes del `when`), el mensaje de éxito usa el código de la CM y el test de contraseña usa una clave que no colisiona con la CM.
 - **T8 hecha (2026-11-16):** API REST con DTOs (`/sesiones`, `/seguimiento/*`), errores uniformes, semilla idempotente en `BootstrapData` y tests de aceptación y rendimiento; 211 tests verdes.
 - **T9 hecha (2026-11-16):** cliente Axios con `X-Sesion-Id` solo en memoria, normalización de errores y aviso de sesión inválida; login responsive y cierre de sesión en `App`. Build y navegador verificados a 375 px sin errores de consola.
-- API y acceso del CU listos; pantalla de seguimiento pendiente (T10).
+- **T10 hecha (2026-11-16):** pantalla completa con encabezado, filtros combinables, indicador, mapa Leaflet/OSM, listado, panel de selección, diálogo y aviso de éxito. A1 a A5, A3 parcial/total con reintento, notificación y móvil verificados por CDP; consola sin errores.
 - Caso de uso asignado: CU 36 — Consultar seguimiento de bolsines (grupo impar).
 
 ## Decisiones
@@ -30,8 +30,7 @@
 - `docs/historial/2026-11-13-inicializacion.md`: qué se hizo y resolvió en el arranque del proyecto.
 
 ## Próximos pasos
-1. T10 — Frontend: mapa, filtros, selección, notificación y flujos alternativos.
-2. T11 — Documental: patrones diferidos y dependencias nuevas.
+1. T11 — Documental: patrones diferidos y dependencias nuevas.
 - Una tarea por sesión; ninguna se cierra con tests en rojo.
 
 ## Errores a evitar
@@ -46,3 +45,5 @@
 - Poner `cambioEstado` y `remitos` en el mismo `@EntityGraph`: `MultipleBagFetchException`. El historial va en el grafo del bolsín y los remitos se cargan con `RemitoRepository`.
 - Construir objetos que invocan mocks dentro del argumento de un `thenReturn(...)`: Mockito lo detecta como stubbing anidado y falla; prepará esos objetos antes del `when`.
 - En los mensajes de notificación, usar el código de la CM (`CMJ1`), no su nombre.
+- Abrir Vite por `127.0.0.1:5173`: el backend solo permite CORS desde `http://localhost:5173` y el login recibe 403; usar `localhost`.
+- En verificaciones CDP, comparar textos de MUI sin distinguir mayúsculas: los botones se renderizan en versalitas.

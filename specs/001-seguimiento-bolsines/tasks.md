@@ -1,7 +1,7 @@
 # Tareas 001 — Consultar seguimiento de bolsines (CU 36)
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
-Estado: T1 a T9 implementadas (211 tests backend; build y UI del login verificados); T10 a T11 pendientes.
+Estado: T1 a T10 implementadas (211 tests backend; build y flujos de UI verificados); T11 pendiente.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -144,7 +144,8 @@ Nota sobre el tamaño: el tope es ~10 archivos **con lógica** por tarea. Las in
 
 ## T10 — Frontend: mapa, filtros, selección, notificación y flujos alternativos
 
-- [ ] **Objetivo:** completar la pantalla de seguimiento con todos los estados y demostrar A1 a A5.
+- **Estado actual (2026-11-16):** hecha. Pantalla completa con mapa Leaflet/OSM, filtros combinables, selección desde mapa y listado, confirmación y notificación, A1 a A5 y reintento de GPS. `npm run build`, 211 tests backend y verificación en navegador (escritorio y 375 px, consola sin errores) pasan.
+- [x] **Objetivo:** completar la pantalla de seguimiento con todos los estados y demostrar A1 a A5.
 - **Archivos:** `frontend/src/paginas/PantallaSeguimientoBolsines.jsx`, `componentes/EncabezadoCM.jsx`, `FiltrosBolsines.jsx`, `IndicadorFiltros.jsx`, `MapaBolsines.jsx`, `ListaBolsines.jsx`, `PanelBolsinSeleccionado.jsx`, `DialogoConfirmacionCorreo.jsx`, `AvisoEstado.jsx` (+ ajuste de `App.jsx`).
 - **Cubre:** RF-006 a RF-043, RF-047 a RF-050; A1 a A5; CL-004 a CL-015; NRF-002, NRF-003, NRF-004; criterios 2 a 9.
 - **Depende de:** T8, T9
