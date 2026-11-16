@@ -18,7 +18,6 @@ import FiltrosBolsines from '../componentes/FiltrosBolsines'
 import IndicadorFiltros from '../componentes/IndicadorFiltros'
 import ListaBolsines from '../componentes/ListaBolsines'
 import MapaBolsines from '../componentes/MapaBolsines'
-import PanelBolsinSeleccionado from '../componentes/PanelBolsinSeleccionado'
 
 const MOTIVOS_SIN_UBICACION = {
   SIN_RESPUESTA: 'Sin respuesta del GPS',
@@ -246,11 +245,13 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
     void consultarUbicaciones(numeros, { acumular: true })
   }
 
-  function abrirDialogo() {
-    if (!seleccionadoActual || !ubicacionSeleccionada) {
+  function notificarBolsin(numeroBolsin) {
+    if (!ubicaciones[numeroBolsin]) {
       return
     }
+    setSeleccionado(numeroBolsin)
     setErrorDialogo('')
+    setAvisoOperacion(null)
     setDialogoAbierto(true)
   }
 
@@ -480,26 +481,19 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
                   cargando={cargandoUbicaciones}
                   seleccionado={seleccionado}
                   onSeleccionar={seleccionarBolsin}
+                  onNotificar={notificarBolsin}
                 />
               ) : (
                 <MapaNoDisponible mensaje={mensajeMapaVacio} />
               )}
 
-              <Stack spacing={2}>
-                <ListaBolsines
-                  bolsines={bolsines}
-                  seleccionado={seleccionado}
-                  cargandoUbicaciones={cargandoUbicaciones}
-                  descripcionUbicacion={descripcionUbicacion}
-                  onSeleccionar={seleccionarBolsin}
-                />
-                <PanelBolsinSeleccionado
-                  bolsin={seleccionadoActual}
-                  ubicacion={ubicacionSeleccionada}
-                  descripcionUbicacion={descripcionUbicacion}
-                  onConfirmar={abrirDialogo}
-                />
-              </Stack>
+              <ListaBolsines
+                bolsines={bolsines}
+                seleccionado={seleccionado}
+                cargandoUbicaciones={cargandoUbicaciones}
+                descripcionUbicacion={descripcionUbicacion}
+                onSeleccionar={seleccionarBolsin}
+              />
             </Box>
           </>
         )}
@@ -528,10 +522,7 @@ function EsqueletoSeguimiento() {
       }}
     >
       <Skeleton variant="rounded" height={420} />
-      <Stack spacing={2}>
-        <Skeleton variant="rounded" height={210} />
-        <Skeleton variant="rounded" height={220} />
-      </Stack>
+      <Skeleton variant="rounded" height={420} />
     </Box>
   )
 }

@@ -44,7 +44,7 @@ Paquete base `com.utn.bolsines`, tal como lo fija `docs/architecture.md`.
 | --- | --- |
 | `src/api` | Cliente Axios con `baseURL` `/api`, inyección del encabezado `X-Sesion-Id`, normalización de errores del backend y del mensaje en español. |
 | `src/paginas` | `PantallaInicioSesion` y `PantallaSeguimientoBolsines` (frontera `InterfazConsultarSeguimientoBolsines`). |
-| `src/componentes` | Mapa, listado, filtros, indicador de filtros, panel de detalle, diálogo de confirmación, avisos de estado y encabezado de la CM. |
+| `src/componentes` | Mapa, listado, filtros, indicador de filtros, popup de detalle del marcador, diálogo de confirmación, avisos de estado y encabezado de la CM. |
 | `src/tema` | Tema MUI existente. |
 
 El identificador de sesión vive en una variable de módulo del cliente (memoria de la pestaña), nunca en `localStorage`, `sessionStorage` ni cookies (RF-003, CL-013).
@@ -173,9 +173,8 @@ Sin adaptadores por modelo de GPS en la v1: `SelectorAdaptadorGps` y las tres cl
 | `componentes/EncabezadoCM.jsx` | `lblCMUsuarioLogueado` + usuario + cerrar sesión | RF-007, RF-009, RF-047 |
 | `componentes/FiltrosBolsines.jsx` | Filtro por precinto y por CM destino, validación numérica, limpiar | RF-021, RF-023 a RF-026, CL-006 |
 | `componentes/IndicadorFiltros.jsx` | Filtros activos y contador mostrados/total | RF-027 |
-| `componentes/MapaBolsines.jsx` | `componenteMapa`: marcadores, popup con datos, tolerancia a fallo de tiles | RF-018 a RF-020, RF-049, CL-011, CL-014 |
-| `componentes/ListaBolsines.jsx` | `datosBolsinesEnviados`: listado sincronizado con el mapa y seleccionable | RF-021, RF-028, RF-036, RF-037, RF-038 |
-| `componentes/PanelBolsinSeleccionado.jsx` | Resumen del bolsín y `btnConfirmar` (deshabilitado sin selección o sin coordenadas) | RF-028, RF-029, RF-037, RF-038, CL-015 |
+| `componentes/MapaBolsines.jsx` | `componenteMapa`: marcadores, popup con resumen del bolsín y botón de notificación, tolerancia a fallo de tiles | RF-018 a RF-020, RF-028, RF-029, RF-037, RF-038, RF-049, CL-011, CL-014, CL-015 |
+| `componentes/ListaBolsines.jsx` | `datosBolsinesEnviados`: listado sincronizado con el mapa; al seleccionar, abre el popup del bolsín | RF-021, RF-028, RF-036, RF-037, RF-038 |
 | `componentes/DialogoConfirmacionCorreo.jsx` | Pregunta de envío, confirmar/cancelar, bloqueo durante el envío | RF-029, RF-032, RF-034, RF-041, CL-005 |
 | `componentes/AvisoEstado.jsx` | `lblMensajeExitoso`, carga, vacío, error con reintento | RF-032, RF-035 a RF-039, RF-050, NRF-002 |
 | `App.jsx` | Estado de sesión y alternancia login/seguimiento (sin router nuevo) | RF-003, RF-004, CL-012, CL-013 |
@@ -405,9 +404,8 @@ App
     ├── EncabezadoCM                   (lblCMUsuarioLogueado + usuario + cerrar sesión)
     ├── FiltrosBolsines                (precinto, CM destino, limpiar)
     ├── IndicadorFiltros               (filtros activos y mostrados/total)
-    ├── MapaBolsines                   (componenteMapa + popup por marcador)
+    ├── MapaBolsines                   (componenteMapa + popup con resumen y notificación)
     ├── ListaBolsines                  (datosBolsinesEnviados)
-    ├── PanelBolsinSeleccionado        (resumen + btnConfirmar)
     ├── DialogoConfirmacionCorreo      (confirmar / cancelar)
     └── AvisoEstado                    (lblMensajeExitoso, carga, vacío, error, reintento)
 ```
@@ -429,7 +427,7 @@ El frontend **no cambia por D-14 a D-17**: recibe el mismo contrato y no conoce 
 | Sin ubicación parcial/total | Aviso de cuáles quedaron sin ubicación + "Reintentar" | RF-037, RF-038, RF-039 |
 | Filtro activo | Indicador de filtros y contador; listado y mapa reducidos | RF-023 a RF-027 |
 | Filtro sin resultados (A2) | "No hay bolsines con ese precinto" + limpiar filtro, datos cargados intactos | RF-036 |
-| Bolsín seleccionado | Panel con resumen y confirmación habilitada solo si tiene coordenadas | RF-028, RF-029, RF-037, RF-038, CL-015 |
+| Bolsín seleccionado | Popup del marcador con resumen y confirmación habilitada solo si tiene coordenadas | RF-028, RF-029, RF-037, RF-038, CL-015 |
 | Diálogo abierto | Pregunta de envío; botón deshabilitado mientras se envía | RF-029, CL-005 |
 | Éxito | `lblMensajeExitoso` con el destinatario y cierre de la consulta | RF-032, RF-041 |
 | Error de correo | Mensaje + reintento sin perder datos | RF-034, NRF-009 |
@@ -452,7 +450,7 @@ El frontend **no cambia por D-14 a D-17**: recibe el mismo contrato y no conoce 
 
 ### 8.4 Responsive
 
-- Escritorio: encabezado, filtros en fila, mapa a la izquierda y listado/panel a la derecha.
+- Escritorio: encabezado, filtros en fila, mapa a la izquierda y listado a la derecha.
 - Menos de 900 px: una sola columna; filtros apilados y mapa con altura mínima de 240 px.
 - Desde 375 px: sin desplazamiento horizontal, textos truncados con `Tooltip` y botones de tamaño táctil (NRF-003).
 

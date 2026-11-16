@@ -146,7 +146,7 @@ Nota sobre el tamaño: el tope es ~10 archivos **con lógica** por tarea. Las in
 
 - **Estado actual (2026-11-16):** hecha. Pantalla completa con mapa Leaflet/OSM, filtros combinables, selección desde mapa y listado, confirmación y notificación, A1 a A5 y reintento de GPS. `npm run build`, 211 tests backend y verificación en navegador (escritorio y 375 px, consola sin errores) pasan.
 - [x] **Objetivo:** completar la pantalla de seguimiento con todos los estados y demostrar A1 a A5.
-- **Archivos:** `frontend/src/paginas/PantallaSeguimientoBolsines.jsx`, `componentes/EncabezadoCM.jsx`, `FiltrosBolsines.jsx`, `IndicadorFiltros.jsx`, `MapaBolsines.jsx`, `ListaBolsines.jsx`, `PanelBolsinSeleccionado.jsx`, `DialogoConfirmacionCorreo.jsx`, `AvisoEstado.jsx` (+ ajuste de `App.jsx`).
+- **Archivos:** `frontend/src/paginas/PantallaSeguimientoBolsines.jsx`, `componentes/EncabezadoCM.jsx`, `FiltrosBolsines.jsx`, `IndicadorFiltros.jsx`, `MapaBolsines.jsx`, `ListaBolsines.jsx`, `DialogoConfirmacionCorreo.jsx`, `AvisoEstado.jsx` (+ ajuste de `App.jsx`).
 - **Cubre:** RF-006 a RF-043, RF-047 a RF-050; A1 a A5; CL-004 a CL-015; NRF-002, NRF-003, NRF-004; criterios 2 a 9.
 - **Depende de:** T8, T9
 - **Hecho cuando:** se ve la CM y un marcador por bolsín con ubicación; filtros y contador funcionan y se combinan; la selección habilita la confirmación solo con coordenadas; el diálogo produce el correo y el aviso de éxito; A1, A2, A3 (parcial y total con reintento) y A5 se demuestran sin perder datos; la pantalla es usable a 375 px y la consola no muestra errores.

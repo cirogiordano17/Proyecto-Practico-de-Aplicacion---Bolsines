@@ -12,7 +12,7 @@
 - **T7 hecha (2026-11-16):** gestores, servicios de correo/mapa y hashing implementados; 181 tests verdes. Se corrigió el stubbing anidado de `catalogo` (bolsines construidos antes del `when`), el mensaje de éxito usa el código de la CM y el test de contraseña usa una clave que no colisiona con la CM.
 - **T8 hecha (2026-11-16):** API REST con DTOs (`/sesiones`, `/seguimiento/*`), errores uniformes, semilla idempotente en `BootstrapData` y tests de aceptación y rendimiento; 211 tests verdes.
 - **T9 hecha (2026-11-16):** cliente Axios con `X-Sesion-Id` solo en memoria, normalización de errores y aviso de sesión inválida; login responsive y cierre de sesión en `App`. Build y navegador verificados a 375 px sin errores de consola.
-- **T10 hecha (2026-11-16):** pantalla completa con encabezado, filtros combinables, indicador, mapa Leaflet/OSM, listado, panel de selección, diálogo y aviso de éxito. A1 a A5, A3 parcial/total con reintento, notificación y móvil verificados por CDP; consola sin errores.
+- **T10 hecha (2026-11-16):** pantalla completa con encabezado, filtros combinables, indicador, mapa Leaflet/OSM, listado y popup del marcador con resumen y botón de notificación (se eliminó `PanelBolsinSeleccionado`); filtros con `TODAS` y placeholder numérico. A1 a A5, A3 parcial/total con reintento, notificación y móvil verificados por CDP; consola sin errores.
 - **T11 hecha (2026-11-16):** ADR-005 marcado como implementación diferida, ADR-003 y arquitectura alineados con la v1 sin patrones, D-16/D-17 documentadas e índice de ADR actualizado.
 - Caso de uso asignado: CU 36 — Consultar seguimiento de bolsines (grupo impar).
 

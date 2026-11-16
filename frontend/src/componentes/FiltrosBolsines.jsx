@@ -70,22 +70,26 @@ export default function FiltrosBolsines({
           }}
           error={Boolean(error)}
           helperText={error || 'Coincidencia exacta; se ignoran espacios y ceros a la izquierda.'}
+          placeholder="Ej.: 500103"
+          InputLabelProps={{ shrink: true }}
           inputProps={{ inputMode: 'numeric', pattern: '[0-9]*' }}
           disabled={cargando}
           fullWidth
         />
         <FormControl fullWidth disabled={cargando}>
-          <InputLabel id="filtro-cm-destino">CM destino</InputLabel>
+          <InputLabel id="filtro-cm-destino" shrink>CM destino</InputLabel>
           <Select
             labelId="filtro-cm-destino"
             label="CM destino"
             value={cmDestino}
+            displayEmpty
+            renderValue={(valor) => valor || 'TODAS'}
             onChange={(evento) => {
               setCmDestino(evento.target.value)
               onLimpiarError()
             }}
           >
-            <MenuItem value="">Todas</MenuItem>
+            <MenuItem value="">TODAS</MenuItem>
             {comisionesDestino.map((comision) => (
               <MenuItem key={comision.codigo} value={comision.codigo}>
                 {comision.codigo} — {comision.nombre}

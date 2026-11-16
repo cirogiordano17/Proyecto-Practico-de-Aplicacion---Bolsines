@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Chip from '@mui/material/Chip'
+import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import EmailOutlined from '@mui/icons-material/EmailOutlined'
 import L from 'leaflet'
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -16,9 +19,11 @@ export default function MapaBolsines({
   mapa,
   cargando,
   seleccionado,
-  onSeleccionar
+  onSeleccionar,
+  onNotificar
 }) {
   const [errorTiles, setErrorTiles] = useState(false)
+  const marcadoresRef = useRef(new Map())
 
   const marcadores = useMemo(() => {
     const repetidos = new Map()
@@ -52,6 +57,13 @@ export default function MapaBolsines({
     : (marcadores[0]?.posicion ?? CENTRO_POR_DEFECTO)
   const zoom = mapa?.zoom ?? (marcadores.length === 1 ? 14 : ZOOM_POR_DEFECTO)
 
+  useEffect(() => {
+    if (!seleccionado) {
+      return
+    }
+    marcadoresRef.current.get(seleccionado)?.openPopup()
+  }, [seleccionado])
+
   return (
     <Box
       role="region"
@@ -80,19 +92,33 @@ export default function MapaBolsines({
             tileload: () => setErrorTiles((habiaError) => (habiaError ? false : habiaError))
           }}
         />
-        <ControladorMapa mapa={mapa} />
+        <ControladorMapa mapa={mapa} seleccionado={seleccionado} />
         {marcadores.map(({ bolsin, ubicacion, posicion }) => (
           <Marker
             key={bolsin.numeroBolsin}
+            ref={(marcador) => {
+              if (marcador) {
+                marcadoresRef.current.set(bolsin.numeroBolsin, marcador)
+              } else {
+                marcadoresRef.current.delete(bolsin.numeroBolsin)
+              }
+            }}
             position={posicion}
             icon={crearIcono(bolsin.numeroBolsin, seleccionado === bolsin.numeroBolsin)}
             eventHandlers={{ click: () => onSeleccionar(bolsin.numeroBolsin) }}
           >
-            <Popup minWidth={230}>
-              <Box sx={{ minWidth: 210 }}>
-                <Typography variant="subtitle2" fontWeight={700}>
-                  Bolsín {bolsin.numeroBolsin}
-                </Typography>
+            <Popup minWidth={240}>
+              <Box sx={{ minWidth: 220 }}>
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                  <Typography variant="subtitle2" fontWeight={700} sx={{ flexGrow: 1 }}>
+                    Bolsín {bolsin.numeroBolsin}
+                  </Typography>
+                  <Chip
+                    size="small"
+                    color={bolsin.estado === 'Enviado' ? 'success' : 'default'}
+                    label={bolsin.estado || 'Sin estado'}
+                  />
+                </Stack>
                 <Typography variant="body2">
                   Precinto: {bolsin.numeroPrecinto || 'Sin precinto'}
                 </Typography>
@@ -100,17 +126,22 @@ export default function MapaBolsines({
                   Destino: {bolsin.cmDestino?.codigo} — {bolsin.cmDestino?.nombre}
                 </Typography>
                 <Typography variant="body2">
-                  Última actualización: {ubicacion.fechaHoraActualizacion}
+                  Último cambio de estado: {bolsin.fechaHoraUltimoCambio || 'Sin fecha'}
                 </Typography>
-                <Typography variant="body2" sx={{ mb: 1 }}>
+                <Typography variant="body2">
+                  Última actualización GPS: {ubicacion.fechaHoraActualizacion}
+                </Typography>
+                <Typography variant="body2" sx={{ mb: 1.5 }}>
                   Coordenadas: {formatearCoordenadas(ubicacion.latitud, ubicacion.longitud)}
                 </Typography>
                 <Button
+                  fullWidth
                   size="small"
                   variant="contained"
-                  onClick={() => onSeleccionar(bolsin.numeroBolsin)}
+                  startIcon={<EmailOutlined />}
+                  onClick={() => onNotificar(bolsin.numeroBolsin)}
                 >
-                  Seleccionar bolsín
+                  Notificar ubicación al GCM
                 </Button>
               </Box>
             </Popup>
@@ -154,13 +185,19 @@ export default function MapaBolsines({
   )
 }
 
-function ControladorMapa({ mapa }) {
+function ControladorMapa({ mapa, seleccionado }) {
   const map = useMap()
 
   useEffect(() => {
     const temporizador = window.setTimeout(() => map.invalidateSize(), 0)
     return () => window.clearTimeout(temporizador)
   }, [map])
+
+  useEffect(() => {
+    if (!seleccionado) {
+      map.closePopup()
+    }
+  }, [map, seleccionado])
 
   useEffect(() => {
     function ajustarTamano() {
