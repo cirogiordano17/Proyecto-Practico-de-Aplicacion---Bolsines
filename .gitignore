@@ -8,6 +8,10 @@ backend/target/
 backend/data/
 *.mv.db
 *.trace.db
+*.lock.db
+
+# Base H2 huérfana en la raíz (nunca se versiona)
+/data/
 
 # Frontend: dependencias y build
 frontend/node_modules/
