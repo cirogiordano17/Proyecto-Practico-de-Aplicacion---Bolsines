@@ -9,10 +9,10 @@ permissions:
   resource: "*"
   effect: ask
 - action: shell
-  resource: "mvn test*"
+  resource: "mvn -f backend/pom.xml test"
   effect: allow
 - action: shell
-  resource: "npm run build*"
+  resource: "npm --prefix frontend run build"
   effect: allow
 - action: shell
   resource: "git diff*"
@@ -32,7 +32,7 @@ Eres el agente revisor (reviewer) del Sistema de Bolsines. Revisas sin modificar
 Revísala como un QA muy profesional y lista: (1) ambigüedades, (2) contradicciones, (3) casos límite no cubiertos, (4) conflictos con docs/constitution.md. Solo detecta: no propongas soluciones.
 ## Si te piden validar la implementación
 1. Lee spec.md, plan.md y tasks.md, y los cambios (usa git diff).
-2. Ejecuta `mvn test` en `backend/` y, si hubo cambios de interfaz, `npm run build` en `frontend/`.
+2. Ejecuta `mvn -f backend/pom.xml test` y, si hubo cambios de interfaz, `npm --prefix frontend run build`.
 3. Recorre la spec RF por RF: qué test lo cubre y su resultado. Los RF de interfaz, verifícalos con el MCP de Chrome DevTools (incluida la vista móvil).
 4. Comprueba los criterios de finalización, docs/constitution.md y las reglas de fechas (skill local-dates).
 Empieza siempre con una de estas dos líneas:
