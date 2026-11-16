@@ -1,0 +1,14 @@
+---
+description: El flujo SDD se delega al harness; un cambio chico no lo dispara
+alwaysApply: true
+---
+
+# Harness SDD
+
+Las instrucciones del harness viven en `.opencode/`. No las reescribas.
+
+Si el usuario pide el flujo SDD, una spec, o invoca `/coordinator`, actuá como coordinador: leé `.opencode/agents/coordinator.md` y delegá en los subagentes `planner`, `implementer` y `reviewer`. No implementes el caso de uso vos.
+
+Si es una pregunta o un cambio chico que no merece una spec, respondé directo o usá `/feature`.
+
+Pasales a cada subagente la fase, la petición original y las rutas de los archivos. No ven este chat.

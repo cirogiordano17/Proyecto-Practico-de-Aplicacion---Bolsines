@@ -11,7 +11,9 @@ Las decisiones que solo afectan a una funcionalidad **no** van aquí: viven en e
 | [001](001-stack-spring-boot-react.md) | Spring Boot en el backend y React + Vite + MUI en el frontend | Accepted |
 | [002](002-persistencia-h2-archivo.md) | Persistencia con H2 en archivo y JPA | Accepted |
 | [003](003-integraciones-externas.md) | GPS, mapas y correo simulados | Proposed |
-| [004](004-patron-gof-observer.md) | Patrón GoF: Observer para notificaciones | Proposed |
+| [004](004-patron-gof-observer.md) | Patrón GoF: Observer para notificaciones | Superseded (reemplazado por 005) |
+| [005](005-patron-gof-iterator.md) | Patrón GoF: Iterator como referencia y Adapter como complemento | Accepted |
+| [006](006-inicio-sesion-minimo.md) | Inicio de sesión mínimo con la entidad `Sesion` | Accepted |
 
 ## Cuándo crear uno
 

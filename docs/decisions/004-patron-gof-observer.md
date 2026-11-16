@@ -1,8 +1,11 @@
 # ADR-004 — Patrón GoF: Observer para notificaciones
 
-- **Estado:** Proposed (pendiente de aprobación del tutor)
+- **Estado:** Reemplazado por ADR-005 (Superseded)
 - **Fecha:** 2026-11-13
+- **Reemplazado:** 2026-11-15 — los diagramas del RCU36 muestran Iterator y el CU 36 no tiene eventos de estado que observar; el patrón adoptado es Iterator con Adapter como complemento (ver `005-patron-gof-iterator.md`).
 - **Decisores:** equipo de desarrollo
+
+> Documento histórico. Se conserva el contenido original de la propuesta; su reemplazo y los motivos están en el ADR-005.
 
 ## Contexto
 

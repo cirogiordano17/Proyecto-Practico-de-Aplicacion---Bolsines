@@ -4,7 +4,7 @@ Cada spec vive en `specs/NNN-nombre/` con `spec.md`, `plan.md` y `tasks.md`. El 
 
 | NNN | Nombre | Caso de uso | Estado | Carpeta |
 | --- | --- | --- | --- | --- |
-| 001 | Seguimiento de bolsines | CU 36 | Pendiente | `specs/001-seguimiento-bolsines/` |
+| 001 | Seguimiento de bolsines | CU 36 | aprobada | `specs/001-seguimiento-bolsines/` |
 
 ## Convenciones
 
