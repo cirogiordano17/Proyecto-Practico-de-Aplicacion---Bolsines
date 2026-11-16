@@ -1,7 +1,7 @@
 ---
 description: SDD · Genera el plan técnico de una spec aprobada
 agent: planner
-subagent: false
+subagent: true
 ---
 Lee docs/constitution.md, AGENTS.md y specs/$1/spec.md. Usa la skill sdd.
 NO escribas código.
