@@ -1,7 +1,7 @@
 # Tareas 001 — Consultar seguimiento de bolsines (CU 36)
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
-Estado: T1 a T7 implementadas (181 tests verdes); T8 a T11 pendientes.
+Estado: T1 a T8 implementadas (211 tests verdes); T9 a T11 pendientes.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -122,7 +122,8 @@ Nota sobre el tamaño: el tope es ~10 archivos **con lógica** por tarea. Las in
 
 ## T8 — API REST, DTOs, semilla idempotente, aceptación y rendimiento
 
-- [ ] **Objetivo:** publicar los contratos del plan, cargar los datos de demostración por clave natural y demostrar el CU de punta a punta.
+- **Estado actual (2026-11-16):** hecha. 211 tests verdes. La API publica los DTOs del plan, la semilla es idempotente por clave natural y los tests de aceptación cubren A1 a A5, los criterios 1 a 8 y 10 y el rendimiento con 100 bolsines.
+- [x] **Objetivo:** publicar los contratos del plan, cargar los datos de demostración por clave natural y demostrar el CU de punta a punta.
 - **Archivos (lógica):** `api/SesionController.java`, `api/SeguimientoController.java`, `api/ManejadorErroresRest.java`, `config/BootstrapData.java`.
 - **Archivos que no cuentan para el tope:** `api/dto/` con `LoginRequest`, `SesionResponse`, `ComisionMedicaDto`, `BolsinEnTransitoDto`, `BolsinesResponse`, `FiltrosDto`, `UbicacionesRequest`, `UbicacionDto`, `SinUbicacionDto`, `MapaDto`, `UbicacionesResponse`, `NotificacionRequest`, `NotificacionResponse`, `ErrorResponse` (más `FalloGpsRequest` de T6).
 - **Tests:** `src/test/.../api/SesionControllerTest.java`, `SeguimientoControllerTest.java` (MockMvc, incluidos los métodos de aceptación A1 a A5 y criterios 1 a 8 y 10), `src/test/.../config/BootstrapDataTest.java`, `src/test/.../aceptacion/RendimientoConsultaTest.java`.

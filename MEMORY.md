@@ -10,7 +10,8 @@
 - **T5 hecha:** modelo de la v1: `Bolsin` y `Remito` resuelven el `Creado` de su ámbito con `EstadoRepository` (D-16), `Bolsin.esEnviado()` compone la cadena de cambios (D-17), `cambioEstado` es unidireccional con `@JoinColumn(name = "bolsin_id")`, los nombres de estado viven solo en `Estado` y `CambioEstadoBolsinRepository` usa JPQL sobre el agregado. 109 tests verdes.
 - **T6 hecha:** `servicio/InterfazGPS` (+ `Ubicacion`/`SinUbicacion`/`Motivo`) con una sola implementación `GpsTrackerClient` que elige el modelo por número (P-1: 1001/1004/1005 XTR, 1002 NavTrack, 1003 GeoPulse; otro número → `MODELO_DESCONOCIDO`), normaliza los tres formatos, valida rangos y no propaga excepciones; simulador bajo `/simulador/gps` con los tres formatos, 401/404/500 e interruptor `NINGUNO`/`UN_BOLSIN`/`TODOS` en memoria, coordenadas deterministas (P-2) y `Clock`. 131 tests verdes.
 - **T7 hecha (2026-11-16):** gestores, servicios de correo/mapa y hashing implementados; 181 tests verdes. Se corrigió el stubbing anidado de `catalogo` (bolsines construidos antes del `when`), el mensaje de éxito usa el código de la CM y el test de contraseña usa una clave que no colisiona con la CM.
-- No hay API del CU ni frontend todavía.
+- **T8 hecha (2026-11-16):** API REST con DTOs (`/sesiones`, `/seguimiento/*`), errores uniformes, semilla idempotente en `BootstrapData` y tests de aceptación y rendimiento; 211 tests verdes.
+- API del CU lista; frontend pendiente (T9 y T10).
 - Caso de uso asignado: CU 36 — Consultar seguimiento de bolsines (grupo impar).
 
 ## Decisiones
@@ -28,16 +29,16 @@
 - `docs/historial/2026-11-13-inicializacion.md`: qué se hizo y resolvió en el arranque del proyecto.
 
 ## Próximos pasos
-1. T8 — API REST, DTOs, semilla idempotente, aceptación y rendimiento.
-2. T9 — Frontend: cliente API, sesión y pantalla de login.
-3. T10 — Frontend: mapa, filtros, selección, notificación y flujos alternativos.
-4. T11 — Documental: patrones diferidos y dependencias nuevas.
+1. T9 — Frontend: cliente API, sesión y pantalla de login.
+2. T10 — Frontend: mapa, filtros, selección, notificación y flujos alternativos.
+3. T11 — Documental: patrones diferidos y dependencias nuevas.
 - Una tarea por sesión; ninguna se cierra con tests en rojo.
 
 ## Errores a evitar
 - Usar `new Date()`/`Instant.now()` sin `Clock` o fechas sin zona: desfase de horas o días.
 - Serializar entidades JPA con relaciones lazy (JSON infinito o `LazyInitializationException`): usar DTOs.
 - Hardcodear la API key del GPS o las credenciales SMTP: van por entorno.
+- Dejar que Spring ProblemDetails capture los errores de validación: el `@RestControllerAdvice` propio necesita `@Order(Ordered.HIGHEST_PRECEDENCE)` para conservar `{codigo,mensaje,detalles}`.
 - Permitir transiciones de estado sin validar la máquina de estados.
 - Combinar `AUTO_SERVER=TRUE` con `DB_CLOSE_ON_EXIT=FALSE` en la URL de H2: la base no abre y Spring no arranca.
 - Crear un ADR sin sumarlo a `docs/decisions/README.md`: el índice queda desactualizado y se pierde la trazabilidad.

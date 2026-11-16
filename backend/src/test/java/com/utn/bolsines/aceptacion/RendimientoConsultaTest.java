@@ -1,0 +1,129 @@
+package com.utn.bolsines.aceptacion;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.when;
+
+import com.utn.bolsines.gestor.GestorConsultarSeguimientoBolsines;
+import com.utn.bolsines.gestor.GestorConsultarSeguimientoBolsines.ResultadoConsulta;
+import com.utn.bolsines.gestor.GestorConsultarSeguimientoBolsines.ResultadoUbicaciones;
+import com.utn.bolsines.gestor.GestorSesion;
+import com.utn.bolsines.modelo.Bolsin;
+import com.utn.bolsines.modelo.ComisionMedica;
+import com.utn.bolsines.modelo.Empleado;
+import com.utn.bolsines.modelo.Estado;
+import com.utn.bolsines.repositorio.BolsinRepository;
+import com.utn.bolsines.repositorio.ComisionMedicaRepository;
+import com.utn.bolsines.repositorio.EmpleadoRepository;
+import com.utn.bolsines.repositorio.EstadoRepository;
+import com.utn.bolsines.servicio.InterfazGPS;
+import com.utn.bolsines.servicio.InterfazGPS.Ubicacion;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+
+/**
+ * Rendimiento de la consulta con 100 bolsines (NRF-001, criterio 12).
+ *
+ * <p>Mide diez ejecuciones de listado + ubicaciones con GPS simulado y exige
+ * una mediana inferior a 2 segundos del backend.</p>
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@ActiveProfiles("test")
+@TestPropertySource(properties =
+        "spring.datasource.url=jdbc:h2:mem:rendimiento-test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE")
+class RendimientoConsultaTest {
+
+    private static final int BOLSINES_GENERADOS = 100;
+
+    @MockBean
+    private InterfazGPS interfazGPS;
+
+    @Autowired
+    private ObjectProvider<GestorConsultarSeguimientoBolsines> gestores;
+
+    @Autowired
+    private GestorSesion gestorSesion;
+
+    @Autowired
+    private BolsinRepository bolsinRepository;
+
+    @Autowired
+    private ComisionMedicaRepository comisionMedicaRepository;
+
+    @Autowired
+    private EmpleadoRepository empleadoRepository;
+
+    @Autowired
+    private EstadoRepository estadoRepository;
+
+    @Test
+    void laConsultaConCienBolsinesTieneUnaMedianaMenorADosSegundos() {
+        generarBolsines();
+        when(interfazGPS.obtenerDatosLocalizacion(anyInt(), any(), any()))
+                .thenAnswer(invocacion -> new Ubicacion(invocacion.getArgument(0), -34.6037, -58.3816,
+                        LocalDateTime.of(2026, 11, 15, 10, 5)));
+
+        String sesion = gestorSesion.iniciarSesion("eb", "CMC").sesionId();
+        long[] tiempos = new long[10];
+
+        for (int i = 0; i < tiempos.length; i++) {
+            long inicio = System.nanoTime();
+            GestorConsultarSeguimientoBolsines gestor = gestores.getObject();
+            ResultadoConsulta listado = gestor.consultarBolsines(sesion, null, null);
+            List<Integer> numeros = listado.bolsines().stream()
+                    .map(bolsin -> bolsin.numeroBolsin())
+                    .toList();
+            ResultadoUbicaciones ubicaciones = gestor.obtenerUbicaciones(sesion, numeros);
+            tiempos[i] = System.nanoTime() - inicio;
+
+            assertEquals(BOLSINES_GENERADOS + 4, listado.total());
+            assertEquals(BOLSINES_GENERADOS + 4, ubicaciones.ubicaciones().size());
+            assertNotNull(ubicaciones.mapa());
+        }
+
+        long mediana = Arrays.stream(tiempos).sorted().skip(tiempos.length / 2).findFirst().orElseThrow();
+        assertTrue(mediana < 2_000_000_000L,
+                "la mediana del backend fue " + mediana / 1_000_000 + " ms; debe ser menor a 2000 ms");
+    }
+
+    private void generarBolsines() {
+        if (bolsinRepository.findByNumeroBolsin(2001).isPresent()) {
+            return;
+        }
+        ComisionMedica cmc = comisionMedicaRepository.findByCodigo("CMC").orElseThrow();
+        ComisionMedica cmj1 = comisionMedicaRepository.findByCodigo("CMJ1").orElseThrow();
+        Empleado responsable = empleadoRepository.findByUsuarioNombre("eb").orElseThrow();
+        Estado cerrado = estadoRepository
+                .findByNombreAndAmbito(Estado.BOLSON_CERRADO, Estado.AMBITO_BOLSIN).orElseThrow();
+        Estado enviado = estadoRepository
+                .findByNombreAndAmbito(Estado.BOLSON_ENVIADO, Estado.AMBITO_BOLSIN).orElseThrow();
+        LocalDate fecha = LocalDate.now();
+        LocalDateTime base = LocalDateTime.now().minusDays(1);
+
+        List<Bolsin> bolsines = java.util.stream.IntStream.range(0, BOLSINES_GENERADOS)
+                .mapToObj(indice -> {
+                    int numero = 2001 + indice;
+                    LocalDateTime inicio = base.plusMinutes(indice);
+                    Bolsin bolsin = new Bolsin(numero, fecha, new BigDecimal("2.000"), cmc, cmj1,
+                            estadoRepository, responsable, inicio);
+                    bolsin.cerrar("9" + numero, cerrado, responsable, inicio.plusMinutes(1));
+                    bolsin.enviar(enviado, responsable, inicio.plusMinutes(2));
+                    return bolsin;
+                })
+                .toList();
+        bolsinRepository.saveAll(bolsines);
+    }
+}
