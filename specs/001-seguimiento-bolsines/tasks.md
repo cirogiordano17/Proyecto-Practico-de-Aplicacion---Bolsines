@@ -1,7 +1,7 @@
 # Tareas 001 — Consultar seguimiento de bolsines (CU 36)
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
-Estado: T1 a T8 implementadas (211 tests verdes); T9 a T11 pendientes.
+Estado: T1 a T9 implementadas (211 tests backend; build y UI del login verificados); T10 a T11 pendientes.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -134,7 +134,8 @@ Nota sobre el tamaño: el tope es ~10 archivos **con lógica** por tarea. Las in
 
 ## T9 — Frontend: cliente API, sesión y pantalla de login
 
-- [ ] **Objetivo:** conectar el frontend con la API y resolver el acceso al CU.
+- **Estado actual (2026-11-16):** hecha. Cliente Axios con `X-Sesion-Id` solo en memoria, módulos de sesión y seguimiento, login responsive y cierre de sesión. `npm run build` y la verificación en navegador (375 px, sin errores de consola) pasan.
+- [x] **Objetivo:** conectar el frontend con la API y resolver el acceso al CU.
 - **Archivos:** `frontend/src/api/cliente.js`, `frontend/src/api/sesion.js`, `frontend/src/api/seguimiento.js`, `frontend/src/paginas/PantallaInicioSesion.jsx`, `frontend/src/App.jsx`.
 - **Cubre:** RF-001 a RF-005, RF-047; CL-002, CL-012, CL-013; NRF-009.
 - **Depende de:** T8

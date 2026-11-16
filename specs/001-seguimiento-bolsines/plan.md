@@ -2,7 +2,7 @@
 
 Estado: aprobado (fase 3 — plan y tareas, revisado por el cambio de alcance D-14 a D-17)
 Spec de referencia: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado)
-Alcance del plan: **v1 sin patrones de diseño**. Estado real: T1 a T8 implementadas (211 tests verdes); T9 a T11 pendientes.
+Alcance del plan: **v1 sin patrones de diseño**. Estado real: T1 a T9 implementadas (211 tests backend; build y UI del login verificados); T10 a T11 pendientes.
 
 Este documento es de implementación. No agrega requisitos: cada artefacto declara qué RF, NRF o caso límite de la spec materializa, o a qué operación del Anexo A corresponde.
 

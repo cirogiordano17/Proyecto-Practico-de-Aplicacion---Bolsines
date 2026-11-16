@@ -6,7 +6,7 @@ Cada spec vive en `specs/NNN-nombre/` con `spec.md`, `plan.md` y `tasks.md`. El 
 | --- | --- | --- | --- | --- |
 | 001 | Seguimiento de bolsines | CU 36 | aprobada | `specs/001-seguimiento-bolsines/` |
 
-Implementación: `001` en curso; T1 a T8 cerradas y T9 a T11 pendientes (2026-11-16).
+Implementación: `001` en curso; T1 a T9 cerradas y T10 a T11 pendientes (2026-11-16).
 
 ## Convenciones
 
