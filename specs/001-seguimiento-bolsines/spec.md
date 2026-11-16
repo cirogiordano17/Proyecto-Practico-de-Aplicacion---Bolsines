@@ -1,6 +1,6 @@
 # Spec 001 — Consultar seguimiento de bolsines (CU 36)
 
-Estado: cambio de alcance — pendiente de aprobación del usuario
+Estado: aprobada
 Revisión: v1 sin patrones de diseño (D-14 a D-17). Las vistas con Iterator y el Adapter de GPS quedan para la fase 2; se conservan documentadas y sus requisitos exclusivos quedan marcados como diferidos.
 Caso de uso: **CU 36 — Consultar seguimiento de bolsines** (grupo impar), con las máquinas de estados de **Remito** y **Bolsín**.
 Fuentes: `docs/requirements/casos-de-uso.md` (CU 36, CU 19, CU 28, CU 31), `docs/requirements/reglas-de-negocio.md`, `docs/requirements/requerimientos-no-funcionales.md`, `docs/domain.md`, los **tres diagramas sin patrones** de `DocumentosBase/Diagramas/` —`RCU36-VistaEstatica-Escencial-Base`, `RCU36-VistaDinamica-Base` y `MaquinasDeEstadoBolsinRemito-Base`—, que son la referencia de la v1 (D-14), y las decisiones D-1 a D-17 de esta spec. Las vistas con Iterator de Lucidchart (páginas 5 y 6) quedan como **fase 2**.
@@ -483,6 +483,8 @@ Cada decisión quedó aprobada; se registra la resolución adoptada y su motivo.
   *Motivo:* es exactamente la cadena `buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()` de la vista dinámica esencial; una sola fuente de verdad y ninguna comparación de cadenas fuera del modelo.
 
 ### Consecuencias documentales pendientes (fuera de esta fase)
+
+> Estado al 2026-11-16: resueltos 2, 4, 6 y 7; quedan 1, 3 y 5 para T11.
 
 1. **ADR-004** (Observer) queda fuera de alcance por D-14, y el ADR del **patrón Iterator** que lo reemplaza pasa a **"Accepted — implementación diferida a la fase 2"**. Si existe un ADR del **Adapter** de GPS, se difiere con la misma nota. Este documento no los edita.
 2. **ADR nuevo para el inicio de sesión mínimo** (D-7), porque la autenticación afecta a más de una funcionalidad y la constitución pide un ADR en ese caso. Este documento no lo crea.

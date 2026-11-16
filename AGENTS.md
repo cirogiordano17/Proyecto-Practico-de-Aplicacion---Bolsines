@@ -39,7 +39,7 @@ Los PDFs de `DocumentosBase/` son la fuente de verdad: no se editan.
 - Al terminar, resume qué cambiaste y qué decisiones debe revisar el usuario.
 
 ## Límites
-- ✅ Siempre: actualizar `MEMORY.md` al terminar cada tarea.
+- ✅ Siempre: actualizar `MEMORY.md` al cerrar o bloquear cada tarea o fase.
 - ✅ Siempre: mantener la documentación y la interfaz en español.
 - ⚠️ Pregunta antes: crear archivos nuevos, cambiar el formato de datos persistidos o agregar dependencias.
 - 🚫 Nunca: subir secretos, claves ni la base H2 al repositorio.
@@ -56,7 +56,8 @@ Los PDFs de `DocumentosBase/` son la fuente de verdad: no se editan.
 
 ## Memoria
 - Al empezar, lee `MEMORY.md`.
-- Al terminar, actualízalo: estado, decisiones (con el porqué) y errores a evitar. Máximo ~50 líneas.
+- Al cerrar o bloquear cada tarea o fase, actualízalo: estado y próximo paso en 2-3 líneas. El detalle va a `docs/historial/`.
+- Registra decisiones (con el porqué) y errores a evitar. Máximo ~50 líneas.
 - Si algo se vuelve regla permanente, muévelo a este archivo o a un ADR, no a la memoria.
 
 ## Comandos

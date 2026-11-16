@@ -10,4 +10,6 @@ docs/constitution.md y la skill sdd.
 3. Ejecuta `mvn -f backend/pom.xml test` (y `npm --prefix frontend run build`
 si tocaste el frontend) y devuelve el resultado.
 4. Marca $2 como hecha en tasks.md e indica qué RF cubre.
+5. Actualiza `MEMORY.md`: 2-3 líneas en "Estado actual" y "Próximos pasos";
+si la tarea queda bloqueada o con tests rojos, regístralo de inmediato.
 Después PÁRATE. No empieces la siguiente tarea.

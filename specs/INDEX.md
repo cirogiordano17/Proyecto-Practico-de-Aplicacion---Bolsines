@@ -6,6 +6,8 @@ Cada spec vive en `specs/NNN-nombre/` con `spec.md`, `plan.md` y `tasks.md`. El 
 | --- | --- | --- | --- | --- |
 | 001 | Seguimiento de bolsines | CU 36 | aprobada | `specs/001-seguimiento-bolsines/` |
 
+Implementación: `001` en curso; T1 a T6 cerradas y T7 en progreso (2026-11-16).
+
 ## Convenciones
 
 - `NNN` de tres dígitos, en orden creciente y sin reutilizar.
@@ -15,4 +17,4 @@ Cada spec vive en `specs/NNN-nombre/` con `spec.md`, `plan.md` y `tasks.md`. El 
 
 ## Próxima spec sugerida
 
-`001-seguimiento-bolsines`: consulta en el mapa de los bolsines `Enviado` de la CM del usuario, filtros por precinto y CM destino, selección de un bolsín, notificación al GCM y flujos alternativos A1–A3.
+Ninguna por ahora. `001-seguimiento-bolsines` está aprobada y en implementación.

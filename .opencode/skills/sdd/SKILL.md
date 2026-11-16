@@ -12,7 +12,7 @@ Constitución → Spec → Clarificación → Plan → Tareas → Implementació
 - La spec manda: si algo no está en la spec, no se implementa. Si falta una decisión, para y pregunta.
 - Un cambio de requisitos se hace primero en la spec, luego en el plan y las tareas, y por último en el código.
 - Cada spec vive en su carpeta: `specs/NNN-nombre/` con `spec.md`, `plan.md` y `tasks.md`.
-- Al terminar cada fase, actualiza `MEMORY.md`.
+- Al cerrar o bloquear cada tarea o fase, actualiza `MEMORY.md` con 2-3 líneas (estado y próximo paso). El detalle va a `docs/historial/` y el archivo se mantiene en ~50 líneas.
 
 ## Plantilla de spec (spec.md)
 
@@ -59,4 +59,4 @@ Máximo 20-30 min por tarea, en orden de dependencia. Si salen más de 10, prop�
 
 ## Implementación
 
-Una sola tarea cada vez: primero el test que falla, después el código hasta que pase, `mvn test` en verde, marcar la tarea y parar. Si la tarea toca el frontend, `npm run build` y verificación manual.
+Una sola tarea cada vez: primero el test que falla, después el código hasta que pase, `mvn test` en verde, marcar la tarea, actualizar `MEMORY.md` y parar. Si la tarea toca el frontend, `npm run build` y verificación manual.

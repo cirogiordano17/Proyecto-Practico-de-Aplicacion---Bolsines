@@ -9,7 +9,8 @@
 - **T4 hecha:** Iterator en `patrones/` (`IIterador`, `IAgregado`, `IteradorBolsines`, `IteradorCambiosEstado`), con el filtro por precinto normalizado y CM destino en `comprobarFiltro()` y 22 tests sin Spring. Las realizaciones `Bolsin ⇢ IAgregado` y `CambioEstadoBolsin ⇢ IIterador` se quitaron en T5 (D-14): el patrón queda desenganchado del modelo.
 - **T5 hecha:** modelo de la v1: `Bolsin` y `Remito` resuelven el `Creado` de su ámbito con `EstadoRepository` (D-16), `Bolsin.esEnviado()` compone la cadena de cambios (D-17), `cambioEstado` es unidireccional con `@JoinColumn(name = "bolsin_id")`, los nombres de estado viven solo en `Estado` y `CambioEstadoBolsinRepository` usa JPQL sobre el agregado. 109 tests verdes.
 - **T6 hecha:** `servicio/InterfazGPS` (+ `Ubicacion`/`SinUbicacion`/`Motivo`) con una sola implementación `GpsTrackerClient` que elige el modelo por número (P-1: 1001/1004/1005 XTR, 1002 NavTrack, 1003 GeoPulse; otro número → `MODELO_DESCONOCIDO`), normaliza los tres formatos, valida rangos y no propaga excepciones; simulador bajo `/simulador/gps` con los tres formatos, 401/404/500 e interruptor `NINGUNO`/`UN_BOLSIN`/`TODOS` en memoria, coordenadas deterministas (P-2) y `Clock`. 131 tests verdes.
-- No hay gestores, API del CU ni frontend todavía.
+- **T7 en curso (2026-11-16):** gestores, servicios de correo/mapa y hashing implementados; 181 tests, 2 fallos y 12 errores. Fallos: contraseña en `GestorSesionTest` y nombre de CM en el mensaje de notificación; errores: `UnfinishedStubbingException` en el helper `catalogo` de `GestorConsultarSeguimientoBolsinesTest`.
+- No hay API del CU ni frontend todavía.
 - Caso de uso asignado: CU 36 — Consultar seguimiento de bolsines (grupo impar).
 
 ## Decisiones
@@ -27,7 +28,7 @@
 - `docs/historial/2026-11-13-inicializacion.md`: qué se hizo y resolvió en el arranque del proyecto.
 
 ## Próximos pasos
-1. T7 — Servicios de correo y mapa, hashing y gestores.
+1. T7 — en curso: corregir los 14 tests rojos (2 fallos, 12 errores) y cerrar.
 2. T8 — API REST, DTOs, semilla idempotente, aceptación y rendimiento.
 3. T9 — Frontend: cliente API, sesión y pantalla de login.
 4. T10 — Frontend: mapa, filtros, selección, notificación y flujos alternativos.
@@ -42,3 +43,5 @@
 - Combinar `AUTO_SERVER=TRUE` con `DB_CLOSE_ON_EXIT=FALSE` en la URL de H2: la base no abre y Spring no arranca.
 - Crear un ADR sin sumarlo a `docs/decisions/README.md`: el índice queda desactualizado y se pierde la trazabilidad.
 - Poner `cambioEstado` y `remitos` en el mismo `@EntityGraph`: `MultipleBagFetchException`. El historial va en el grafo del bolsín y los remitos se cargan con `RemitoRepository`.
+- Anidar stubs de Mockito dentro de un `when(...)`: produce `UnfinishedStubbingException`; preparar los mocks antes del stub.
+- En los mensajes de notificación, usar el código de la CM (`CMJ1`), no su nombre.

@@ -1,7 +1,7 @@
 # Tareas 001 — Consultar seguimiento de bolsines (CU 36)
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
-Estado: T1 a T4 implementadas y con `mvn test` en verde (102 tests); T5 en adelante pendientes.
+Estado: T1 a T6 implementadas; T7 en curso con la suite global en rojo (181 tests: 2 fallos y 12 errores); T8 a T11 pendientes.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -109,6 +109,7 @@ Nota sobre el tamaño: el tope es ~10 archivos **con lógica** por tarea. Las in
 
 ## T7 — Servicios de correo y mapa, hashing y gestores
 
+- **Estado actual (2026-11-16):** en curso. La suite tiene 181 tests: 2 fallos (`GestorSesionTest.elResultadoNuncaContieneLaContrasena` y `GestorConsultarSeguimientoBolsinesTest.notificaLaUbicacionAlGCMConLaDocumentacionDelBolsín`) y 12 errores por `UnfinishedStubbingException` en el helper `catalogo` de `GestorConsultarSeguimientoBolsinesTest`.
 - [ ] **Objetivo:** implementar la delegación en el CU 31 con una única implementación, los parámetros del mapa, el hashing de contraseñas y los dos gestores con recorrido directo.
 - **Archivos (lógica):**
   - `servicio/InterfazCUNotificarUbicacionBolsin.java`, `servicio/CorreoUbicacionBolsin.java`, `servicio/InterfazGoogleMaps.java`, `servicio/OpenStreetMapService.java`, `servicio/PasswordHasher.java`
