@@ -130,3 +130,11 @@ No volcar los XML de `target/surefire-reports`.
 - Sin commitear: T2 a T6 completas (modelo, repositorios, patrón Iterator, GPS) y T7 en curso (gestores, API, servicios).
 - Archivos sin trackear destacados: `specs/001-seguimiento-bolsines/`, `docs/decisions/005-*`, `docs/decisions/006-*`, `backend/src/test/`, `backend/src/main/java/.../gestor/`.
 - No commitear: `data/` de la raíz, `backend/data/`, `.env`.
+
+## 7. Cierre de T7 (2026-11-16)
+
+- `mvn test` en `backend/`: **181 tests, 0 fallos, 0 errores**.
+- `catalogo()` ya no stubea dentro del argumento de `thenReturn`: los bolsines se construyen antes del `when` y el mock de `EstadoRepository` usa un `Answer` por constructor.
+- `informarEjecucionExitosa()` usa el código de la CM (`CMJ1`); el nombre se mantiene en `DatosNotificacion` y en el log.
+- `elResultadoNuncaContieneLaContrasena` usa una clave que no colisiona con el código de la CM y verifica que no aparezcan ni el texto plano ni el hash.
+- T7 marcada como hecha en `tasks.md`; próximo paso: T8.

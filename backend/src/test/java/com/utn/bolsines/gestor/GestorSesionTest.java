@@ -203,13 +203,17 @@ class GestorSesionTest {
 
     @Test
     void elResultadoNuncaContieneLaContrasena() {
-        when(usuarioRepository.findByNombre("eb")).thenReturn(Optional.of(usuario));
-        when(empleadoRepository.findByUsuarioNombre("eb")).thenReturn(Optional.of(empleado));
+        String clave = "clave-eb-2026";
+        Usuario usuarioConClave = new Usuario("eb", passwordHasher.hash(clave));
+        Empleado empleadoConClave = new Empleado("Ana", "Pérez", "eb@ejemplo.gob.ar",
+                new Rol(Rol.EB, "Encargado de Bolsines"), usuarioConClave, cmc);
+        when(usuarioRepository.findByNombre("eb")).thenReturn(Optional.of(usuarioConClave));
+        when(empleadoRepository.findByUsuarioNombre("eb")).thenReturn(Optional.of(empleadoConClave));
 
-        GestorSesion.SesionAutenticada resultado = gestor.iniciarSesion("eb", "CMC");
+        GestorSesion.SesionAutenticada resultado = gestor.iniciarSesion("eb", clave);
 
-        assertFalse(resultado.toString().contains("CMC"));
-        assertFalse(resultado.toString().contains(usuario.getPassword()));
+        assertFalse(resultado.toString().contains(clave));
+        assertFalse(resultado.toString().contains(usuarioConClave.getPassword()));
         assertTrue(resultado.toString().contains("eb"));
     }
 }

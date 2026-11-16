@@ -1,7 +1,7 @@
 # Tareas 001 — Consultar seguimiento de bolsines (CU 36)
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
-Estado: T1 a T6 implementadas; T7 en curso con la suite global en rojo (181 tests: 2 fallos y 12 errores); T8 a T11 pendientes.
+Estado: T1 a T7 implementadas (181 tests verdes); T8 a T11 pendientes.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -109,8 +109,8 @@ Nota sobre el tamaño: el tope es ~10 archivos **con lógica** por tarea. Las in
 
 ## T7 — Servicios de correo y mapa, hashing y gestores
 
-- **Estado actual (2026-11-16):** en curso. La suite tiene 181 tests: 2 fallos (`GestorSesionTest.elResultadoNuncaContieneLaContrasena` y `GestorConsultarSeguimientoBolsinesTest.notificaLaUbicacionAlGCMConLaDocumentacionDelBolsín`) y 12 errores por `UnfinishedStubbingException` en el helper `catalogo` de `GestorConsultarSeguimientoBolsinesTest`.
-- [ ] **Objetivo:** implementar la delegación en el CU 31 con una única implementación, los parámetros del mapa, el hashing de contraseñas y los dos gestores con recorrido directo.
+- **Estado actual (2026-11-16):** hecha. La suite completa tiene 181 tests verdes. Se corrigió el stubbing anidado de `catalogo` construyendo los bolsines antes del `when`, el mensaje de éxito ahora usa el código de la CM y el test de contraseña usa una clave que no colisiona con la CM.
+- [x] **Objetivo:** implementar la delegación en el CU 31 con una única implementación, los parámetros del mapa, el hashing de contraseñas y los dos gestores con recorrido directo.
 - **Archivos (lógica):**
   - `servicio/InterfazCUNotificarUbicacionBolsin.java`, `servicio/CorreoUbicacionBolsin.java`, `servicio/InterfazGoogleMaps.java`, `servicio/OpenStreetMapService.java`, `servicio/PasswordHasher.java`
   - `gestor/GestorSesion.java`, `gestor/GestorConsultarSeguimientoBolsines.java` (recorrido y filtro directos, RF-022b; verificación con `esEnviado()` antes de notificar)

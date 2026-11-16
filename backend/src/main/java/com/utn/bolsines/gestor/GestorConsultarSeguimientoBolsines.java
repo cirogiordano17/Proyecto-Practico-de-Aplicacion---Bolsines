@@ -486,7 +486,7 @@ public class GestorConsultarSeguimientoBolsines {
             return "La notificación se completó correctamente.";
         }
         return "Se informó la ubicación del bolsín " + bolsinSeleccionado.getNumeroBolsin()
-                + " al GCM de " + nombreDe(destinoCMBolsinSeleccionado) + ".";
+                + " al GCM de " + codigoDe(destinoCMBolsinSeleccionado) + ".";
     }
 
     /**
@@ -633,6 +633,10 @@ public class GestorConsultarSeguimientoBolsines {
 
     private String nombreDe(ComisionMedica comision) {
         return comision == null ? "sin comisión médica" : comision.getNombre();
+    }
+
+    private String codigoDe(ComisionMedica comision) {
+        return comision == null || comision.getCodigo() == null ? "sin comisión médica" : comision.getCodigo();
     }
 
     private String codigoOrigen(Bolsin bolsin) {
