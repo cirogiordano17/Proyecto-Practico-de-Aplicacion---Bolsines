@@ -1,6 +1,7 @@
 ---
 description: SDD · Entrevista y genera la spec (uso - /sdd-spec 002-nombre idea inicial)
-agent: plan
+agent: planner
+subagent: false
 ---
 NO escribas código en ningún momento. Lee docs/constitution.md y MEMORY.md, y usa la skill sdd.
 Carpeta de la spec: specs/$1/
