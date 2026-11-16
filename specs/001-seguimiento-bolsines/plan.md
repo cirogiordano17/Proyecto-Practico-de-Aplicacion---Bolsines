@@ -2,7 +2,7 @@
 
 Estado: aprobado (fase 3 — plan y tareas, revisado por el cambio de alcance D-14 a D-17)
 Spec de referencia: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado)
-Alcance del plan: **v1 sin patrones de diseño**. Estado real: T1 a T10 implementadas (211 tests backend; build y flujos de UI verificados en escritorio y 375 px); T11 pendiente.
+Alcance del plan: **v1 sin patrones de diseño**. Estado real: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados en escritorio y 375 px).
 
 Este documento es de implementación. No agrega requisitos: cada artefacto declara qué RF, NRF o caso límite de la spec materializa, o a qué operación del Anexo A corresponde.
 
@@ -376,7 +376,7 @@ Puertas: `mvn test` en `backend/` y `npm run build` en `frontend/`; verificació
 **Impacto del cambio de alcance:**
 
 - **D-16 (estado inicial):** `DominioFixtures` incorpora `estadoRepository()`, un doble que devuelve `Optional.of(estado)` cuando coincide nombre y ámbito y `Optional.empty()` en caso contrario. Todos los tests de dominio que construyen `Bolsin` o `Remito` lo reciben; ningún test de dominio levanta Spring (NRF-007 intacto).
-- **D-17 (cadena de estados):** se agregan tests de `Bolsin.esEnviado()` con `Creado`, `Enviado`, `RecibidoEnCMDestino`, sin cambios de estado y con dos cambios vigentes (CL-003); `sosEnviado()` pasa a probarse preguntando solo a su `Estado`, sin depender de `sosActual()`.
+- **D-17 (cadena de estados):** se agregan tests de `Bolsin.esEnviado()` con `Creado`, `Enviado`, `RecibidoEnCMDestino`, sin cambios de estado y con dos cambios vigentes (CL-003); `sosEnviado()` se prueba con un cambio vigente en `Enviado` y con uno cerrado.
 - **Cobertura nueva:** RF-010b (bolsín creado con `Creado` del repositorio y error de negocio si falta), RF-010c (remito igual), RF-010d (cadena completa y `esEnviado()` como única vía de decisión).
 - **T4 conservado:** `IteradorBolsinesTest` (22 tests entre ambos archivos) queda como respaldo de la fase 2 sin cambios; `IteradorCambiosEstadoTest` pierde solo las aserciones `instanceof IAgregado`/`IIterador` sobre las entidades y conserva el resto.
 

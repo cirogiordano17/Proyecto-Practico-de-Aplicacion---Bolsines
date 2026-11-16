@@ -14,7 +14,7 @@ Resumen navegable del ERS 1.2 y de la Descripción del Caso 1.1. La fuente origi
 - Máquinas de estados: **Remito** y **Bolsín** (ver `docs/domain.md`).
 - Al menos **2 flujos alternativos** del CU implementados.
 - **Persistencia real** con H2 y JPA.
-- Un **patrón GoF** acordado con el tutor (propuesta: Observer + Adapter).
+- Un **patrón GoF** acordado con el tutor; en la v1 su implementación queda **diferida a la fase 2** (D-14/D-15: la entrega actual no usa patrones).
 
 ## Actores relevantes
 

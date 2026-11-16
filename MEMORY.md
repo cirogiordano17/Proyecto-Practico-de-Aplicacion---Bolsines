@@ -13,11 +13,12 @@
 - **T8 hecha (2026-11-16):** API REST con DTOs (`/sesiones`, `/seguimiento/*`), errores uniformes, semilla idempotente en `BootstrapData` y tests de aceptación y rendimiento; 211 tests verdes.
 - **T9 hecha (2026-11-16):** cliente Axios con `X-Sesion-Id` solo en memoria, normalización de errores y aviso de sesión inválida; login responsive y cierre de sesión en `App`. Build y navegador verificados a 375 px sin errores de consola.
 - **T10 hecha (2026-11-16):** pantalla completa con encabezado, filtros combinables, indicador, mapa Leaflet/OSM, listado, panel de selección, diálogo y aviso de éxito. A1 a A5, A3 parcial/total con reintento, notificación y móvil verificados por CDP; consola sin errores.
+- **T11 hecha (2026-11-16):** ADR-005 marcado como implementación diferida, ADR-003 y arquitectura alineados con la v1 sin patrones, D-16/D-17 documentadas e índice de ADR actualizado.
 - Caso de uso asignado: CU 36 — Consultar seguimiento de bolsines (grupo impar).
 
 ## Decisiones
 - Backend Spring Boot 3 + JPA + H2 archivo (ADR-001, ADR-002); frontend React + Vite + MUI; mapas Leaflet + OpenStreetMap (ADR-003).
-- **v1 sin patrones (D-14, D-15):** la referencia es la vista estática/dinámica esencial; Iterator y Adapter quedan para la fase 2 (el código de `patrones/` se conserva, desenganchado de las entidades, y el ADR-005 queda diferido). Los constructores de `Bolsin` y `Remito` dependen de `EstadoRepository` (consecuencia aceptada de D-16).
+- **v1 sin patrones (D-14, D-15):** la referencia es la vista esencial; Iterator y Adapter quedan para la fase 2 (`patrones/` conservado sin uso, ADR-005 diferido) y GPS usa una única implementación `GpsTrackerClient`. **Estado (D-16, D-17):** los constructores resuelven `Creado` con `EstadoRepository` y `Bolsin` no guarda estado: lo resuelve por la cadena de cambios.
 - **Login mínimo (ADR-006, D-7):** entidad `Sesion` persistida, identificador solo en memoria del navegador, sin JWT, sin SSO ni expiración automática; contraseñas con **PBKDF2WithHmacSHA256** del JDK y sal por usuario (D-P1, sin dependencias nuevas).
 - **Documentación mínima (D-12):** `Documentacion`, `DetalleRemito` y `TipoDocumento` son entidades de modelo y semilla, sin CU ni pantalla; alimentan el detalle del correo (RF-031b).
 - **Máquinas de estados de Bolsín y Remito sin RF** (D-11): se implementan y se prueban en el dominio; el CU solo lee el estado actual.
@@ -30,7 +31,7 @@
 - `docs/historial/2026-11-13-inicializacion.md`: qué se hizo y resolvió en el arranque del proyecto.
 
 ## Próximos pasos
-1. T11 — Documental: patrones diferidos y dependencias nuevas.
+- No hay tareas pendientes de la v1: T1 a T11 cerradas. La fase 2 (Iterator y Adapter) queda fuera de alcance.
 - Una tarea por sesión; ninguna se cierra con tests en rojo.
 
 ## Errores a evitar

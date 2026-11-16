@@ -10,7 +10,7 @@ Aplicación web con backend y frontend separados. El backend concentra el domini
                                                                    │
                                                     ┌──────────────▼───────────────┐
                                                     │  Gestores de caso de uso     │
-                                                    │  @Transactional · Iterator   │
+                                                    │  @Transactional · directo    │
                                                     └───────┬──────────────┬───────┘
                                                             │              │
                                               ┌─────────────▼────┐  ┌──────▼─────────────┐
@@ -25,21 +25,33 @@ Paquete base: `com.utn.bolsines`.
 
 | Paquete | Responsabilidad | Puede depender de |
 | --- | --- | --- |
-| `modelo` | Entidades JPA con su lógica: máquinas de estados, reglas de negocio, invariantes. | Nada del resto del proyecto salvo utilidades de dominio. |
+| `modelo` | Entidades JPA con su lógica: máquinas de estados, reglas de negocio, invariantes. | `repositorio` solo para `EstadoRepository` en los constructores (D-16); utilidades de dominio. |
 | `repositorio` | Interfaces `JpaRepository` y consultas derivadas. | `modelo`. |
-| `gestor` | Casos de uso: orquestan repositorios, validan permisos y aplican `@Transactional`. | `modelo`, `repositorio`, `servicio`, `patrones`. |
+| `gestor` | Casos de uso: orquestan repositorios, validan permisos y aplican `@Transactional`. | `modelo`, `repositorio`, `servicio`. |
 | `api` | Controllers REST, DTOs de entrada/salida y manejo de errores HTTP. | `gestor`, DTOs. |
-| `patrones` | Patrón Iterator: interfaces `IIterador` e `IAgregado` y sus iteradores concretos `IteradorBolsines` e `IteradorCambiosEstado`. | `modelo`. |
-| `servicio` | Fronteras con lo externo y sus adaptadores (GPS, correo, mapa) y simuladores. | `modelo`, configuración. |
+| `patrones` | Código de Iterator conservado como respaldo de la fase 2; **sin uso en la v1**. | `modelo`. |
+| `servicio` | Fronteras con lo externo y sus implementaciones concretas (GPS, correo, mapa) y simuladores. | `modelo`, configuración. |
 | `config` | `BootstrapData`, CORS, reloj, configuración de beans y de la aplicación. | Todo lo anterior. |
 
 Reglas de dependencia:
 
 - `api` no usa repositorios ni entidades directamente: llama a gestores y devuelve DTOs.
 - `gestor` no conoce HTTP, DTOs ni `ResponseEntity`.
-- `modelo` no conoce Spring Web, repositorios ni servicios externos.
-- Los servicios externos se declaran como interfaces en `servicio` y se implementan con adaptadores; el dominio no depende de una librería concreta.
+- `modelo` no conoce Spring Web ni servicios externos. Única excepción: los constructores de `Bolsin` y `Remito` reciben `EstadoRepository` para resolver el estado inicial (D-16).
+- Los servicios externos se declaran como interfaces en `servicio` y se implementan con clases concretas; el dominio no depende de una librería concreta.
 - Las entidades JPA nunca se serializan: se mapean a DTOs para evitar ciclos y `LazyInitializationException`.
+
+### Excepción aceptada: `modelo` → `repositorio` (D-16)
+
+Los constructores de `Bolsin` y `Remito` resuelven el estado `Creado` de su ámbito con `findByNombreAndAmbito(...)` de `EstadoRepository`, en lugar de recibir un `Estado` ya resuelto. Esto crea una dependencia circular de paquetes (`repositorio` ya depende de `modelo` por las entidades) que se acepta porque el estado inicial debe salir del catálogo persistido y no de una cadena en el código.
+
+Mitigación: el repositorio se usa **solo** en esos constructores. Los tests de dominio no levantan Spring: reciben un doble de `EstadoRepository` (`DominioFixtures.estadoRepository()`), por lo que la dependencia queda acotada y NRF-007 se mantiene.
+
+### Estado del bolsín por cadena de cambios (D-17)
+
+El bolsín no guarda un atributo de estado. `Bolsin.esEnviado()` compone la cadena `buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()`: busca el cambio vigente por `fechaHoraFin` nula, el cambio comprueba que siga vigente y le pregunta a su `Estado` si es `Enviado`, y el estado responde. Si hubiera más de un cambio vigente, se toma el más reciente por `fechaHoraInicio` y se registra la inconsistencia (CL-003).
+
+El historial `cambioEstado` se mapea unidireccional con `@JoinColumn(name = "bolsin_id", nullable = false)`; no se agrega una navegación inversa desde `CambioEstadoBolsin`. La UI y el gestor consumen el resultado de `esEnviado()` y no reimplementan la comparación de estados.
 
 ### Flujo de una petición
 
@@ -56,17 +68,14 @@ Reglas de dependencia:
 - Errores inesperados: 500 sin filtrar detalles internos.
 - El frontend muestra el mensaje del backend, no un texto genérico.
 
-### Patrón GoF
+### Patrones GoF
 
-El patrón de referencia del proyecto es **Iterator**; **Adapter** lo complementa para las integraciones externas. Ver `docs/decisions/005-patron-gof-iterator.md`.
+La v1 no usa patrones GoF (D-14, D-15). Ver `docs/decisions/005-patron-gof-iterator.md`.
 
-- **Iterator** (paquete `patrones`): `IIterador` (`posicion`, `primero()`, `siguiente()`, `haFinalizado()`, `comprobarFiltro()`, `elementoActual()`) e `IAgregado` (`crearIterador(elementos)`), con dos iteradores concretos:
-  - `IteradorBolsines`: recorre los bolsines en tránsito y resuelve en `comprobarFiltro()` el filtro por número de precinto y por CM destino.
-  - `IteradorCambiosEstado`: recorre los cambios de estado de un bolsín y devuelve el vigente.
-  - Las realizaciones `GestorConsultarSeguimientoBolsines ⇢ IAgregado`, `Bolsin ⇢ IAgregado`, `Bolsin ⇢ IIterador` y `CambioEstadoBolsin ⇢ IIterador` se declaran tal como figuran en los diagramas del RCU36.
-- **Adapter** (paquete `servicio`): `InterfazGPS.obtenerDatosLocalizacion()` como frontera común y un adaptador por modelo de GPS Tracker (`Xtr4500LAdapter`, `NavTrackQx7AAdapter`, `GeoPulseMtr900Adapter`), que normalizan a una misma ubicación los tres formatos del ERS. El correo y el mapa siguen el mismo criterio de frontera (`InterfazCUNotificarUbicacionBolsin`, `InterfazGoogleMaps`).
-- Los iteradores se crean y se consumen dentro de la transacción del gestor: nunca se recorre una colección JPA desasociada.
-- Observer no forma parte de esta entrega; el ADR-004 quedó reemplazado por el ADR-005.
+- `GestorConsultarSeguimientoBolsines` recorre directamente los bolsines y sus cambios de estado, y aplica el filtro por precinto normalizado y CM destino durante el recorrido.
+- `InterfazGPS` tiene una sola implementación, `GpsTrackerClient`, que resuelve internamente los tres modelos del ERS. No hay adaptadores por modelo ni selector de adaptadores.
+- El paquete `patrones` conserva `IIterador`, `IAgregado`, `IteradorBolsines` e `IteradorCambiosEstado` como respaldo de la fase 2, pero ninguna clase de `modelo`, `gestor`, `servicio` o `api` lo importa.
+- Iterator y Adapter quedan **diferidos a la fase 2**; Observer queda fuera de alcance. El ADR-004 permanece reemplazado por el ADR-005.
 
 ### Autenticación y sesión
 
@@ -102,7 +111,7 @@ El patrón de referencia del proyecto es **Iterator**; **Adapter** lo complement
 
 | Integración | Implementación en el PPAI | Alternativa real |
 | --- | --- | --- |
-| Email al GCM | Spring Mail con SMTP configurable; en desarrollo, adaptador que registra el correo en el log. | Microsoft Graph / Outlook. |
+| Email al GCM | Spring Mail con SMTP configurable; en desarrollo, implementación que registra el correo en el log. | Microsoft Graph / Outlook. |
 | GPS Tracker | Simulador REST propio que implementa los tres modelos del ERS. | Dispositivo físico o servicio de geolocalización. |
 | Mapas | Leaflet + OpenStreetMap. | Google Maps (requiere API key). |
 | Power BI | Fuera de alcance de esta entrega. | Conexión directa a la base. |
@@ -113,7 +122,7 @@ Detalle y justificación: `docs/decisions/003-integraciones-externas.md`.
 
 - **Seguridad:** sin credenciales en el código; contraseñas hasheadas y nunca devueltas; validación de entrada; CORS restringido al frontend local; permisos por rol en el gestor.
 - **Fiabilidad:** transacciones por caso de uso; transiciones de estado validadas; datos semilla idempotentes.
-- **Mantenibilidad:** capas con dependencias en un solo sentido, DTOs y tests de dominio sin Spring.
+- **Mantenibilidad:** capas con dependencias acotadas (la excepción D-16 está limitada a los constructores), DTOs y tests de dominio sin Spring.
 - **Trazabilidad:** historial de cambios de estado con empleado y fecha/hora.
 - **Usabilidad:** mensajes en español, estados de carga/error/vacío y diseño responsive.
 
@@ -125,7 +134,8 @@ Las decisiones que este documento dejaba pendientes quedaron cerradas por la spe
 | --- | --- | --- |
 | Autenticación y sesión | Inicio de sesión mínimo con la entidad `Sesion` persistida y el identificador solo en memoria del navegador; sin JWT ni SSO corporativo. | D-7 de la spec 001; ADR-006 |
 | Proveedor de mapas | Leaflet + OpenStreetMap en el frontend, sin clave de API; Google Maps queda como alternativa real. | D-4 de la spec 001; ADR-003 |
-| GPS y correo | Simulados: simulador REST propio con los tres formatos del ERS y adaptador de correo que registra el mensaje en el log. | D-3 y D-4 de la spec 001; ADR-003 |
+| GPS y correo | Simulados: simulador REST propio con los tres formatos del ERS, una sola implementación de `InterfazGPS` y una implementación de correo que registra el mensaje en el log. | D-3, D-4 y D-15 de la spec 001; ADR-003 |
 | Alcance del seguimiento | Solo los bolsines `Enviado` de la CM del usuario logueado; los recibidos y el histórico quedan fuera de alcance. | RF-010 a RF-013 de la spec 001 |
-| Patrón GoF | Iterator como patrón de referencia y Adapter para los tres GPS; Observer fuera de esta entrega. | D-1 de la spec 001; ADR-005 (reemplaza el ADR-004) |
+| Estado del bolsín | No se guarda en la entidad: se resuelve por la cadena de cambios `buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()`. | D-17 de la spec 001 |
+| Patrón GoF | La v1 no usa patrones: recorrido directo y una única implementación de GPS. Iterator y Adapter quedan diferidos a la fase 2; Observer fuera de alcance. | D-14 y D-15 de la spec 001; ADR-005 (reemplaza el ADR-004) |
 | Persistencia | H2 en archivo con JPA y datos semilla idempotentes. | ADR-002 |

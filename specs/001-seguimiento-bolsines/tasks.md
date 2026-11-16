@@ -1,7 +1,7 @@
 # Tareas 001 — Consultar seguimiento de bolsines (CU 36)
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
-Estado: T1 a T10 implementadas (211 tests backend; build y flujos de UI verificados); T11 pendiente.
+Estado: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados).
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -79,7 +79,7 @@ Nota sobre el tamaño: el tope es ~10 archivos **con lógica** por tarea. Las in
 - **Archivos (lógica):**
   - `modelo/Bolsin.java` — constructor con `EstadoRepository` que resuelve `Creado` del ámbito `BOLSON` y crea el primer `CambioEstadoBolsin` (RF-010b); `esEnviado()` con la cadena `buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()` (RF-010d); `obtenerBolsinesEnviado()` filtra con `esEnviado()`; `cambioEstado` unidireccional con `@JoinColumn(name = "bolsin_id")`; se quitan las constantes `ESTADO_*` y `implements IAgregado`/`crearIterador()`.
   - `modelo/Remito.java` — constructor con `EstadoRepository` que resuelve `Creado` del ámbito `REMITO` (RF-010c); se quitan las constantes `ESTADO_*`.
-  - `modelo/CambioEstadoBolsin.java` — `sosEnviado()` pregunta solo a su `Estado` con `esEnviado()` (D-17); se quita `implements IIterador` y sus cinco operaciones de fachada.
+  - `modelo/CambioEstadoBolsin.java` — `sosEnviado()` exige que el cambio sea actual y que su `Estado` sea `Enviado` (D-17); se quita `implements IIterador` y sus cinco operaciones de fachada.
   - `modelo/Estado.java` — recibe las constantes de nombre de ambos ámbitos (`CREADO`, `CERRADO`, `ENVIADO`, `RECIBIDO_EN_CM_DESTINO`, `DE_BAJA`, `EN_BOLSON_SALIENTE`, `EN_BOLSON_ENVIADO`, `RECIBIDO_ACEPTADO`, `RECIBIDO_ACEPTADO_PARCIAL`, `RECIBIDO_RECHAZADO`, `CANCELADO`).
   - `repositorio/CambioEstadoBolsinRepository.java` — consultas JPQL sobre `Bolsin.cambioEstado` (las derivadas `findByBolsinId...` ya no compilan sin el campo `bolsin`).
   - Tests (con lógica): `modelo/DominioFixtures.java` (doble `estadoRepository()`), `modelo/BolsinTest.java`, `modelo/RemitoTest.java`, `modelo/CambioEstadoBolsinTest.java`.
@@ -154,7 +154,8 @@ Nota sobre el tamaño: el tope es ~10 archivos **con lógica** por tarea. Las in
 
 ## T11 — Documental: patrones diferidos y dependencias nuevas
 
-- [ ] **Objetivo:** dejar registrado que los patrones quedan para la fase 2 y que el modelo depende del repositorio de estados.
+- **Estado actual (2026-11-16):** hecha. ADR-005 marcado como implementación diferida, ADR-003 con la implementación única de GPS, arquitectura con D-16/D-17 y patrones sin uso, e índice de ADR actualizado.
+- [x] **Objetivo:** dejar registrado que los patrones quedan para la fase 2 y que el modelo depende del repositorio de estados.
 - **Archivos:**
   - `docs/decisions/005-patron-gof-iterator.md` (pasar a "Accepted — implementación diferida a la fase 2")
   - `docs/decisions/003-integraciones-externas.md` (nota de que la v1 usa una única implementación de `InterfazGPS`, sin adaptador por modelo)

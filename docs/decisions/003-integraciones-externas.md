@@ -34,7 +34,7 @@ Fuera de alcance: no hay requisito del CU 36 que lo use.
 
 ## Decisión
 
-- **GPS:** simulador REST en el backend con los endpoints `getBolsinLocation`, `retrieveTrackingData` y `fetchCargoPositions`, protegido por una API key de entorno (`GPS_API_KEY`). Una interfaz común y tres adaptadores normalizan la respuesta.
+- **GPS:** simulador REST en el backend con los endpoints `getBolsinLocation`, `retrieveTrackingData` y `fetchCargoPositions`, protegido por una API key de entorno (`GPS_API_KEY`). La v1 usa una única implementación, `GpsTrackerClient`, detrás de `InterfazGPS`: elige el endpoint según el número de bolsín y normaliza los tres formatos. No hay un adaptador por modelo ni un selector de adaptadores (D-15); esa separación queda para la fase 2.
 - **Mapas:** Leaflet + OpenStreetMap en el frontend; las coordenadas llegan desde la API.
 - **Correo:** interfaz `ServicioNotificacion` con implementación SMTP y una implementación de desarrollo que registra el mensaje. El destinatario es el GCM de la CM destino.
 - **Power BI:** se documenta como trabajo futuro.
@@ -44,11 +44,11 @@ Fuera de alcance: no hay requisito del CU 36 que lo use.
 - Se gana: el CU 36 se puede demostrar sin credenciales ni hardware, y los errores del GPS se simulan a voluntad.
 - Se pierde: fidelidad con Google Maps y Microsoft Graph.
 - Queda restringido: la URL base y la API key del GPS van por configuración; no se hardcodean.
-- El simulador debe respetar los formatos del ERS para que el reemplazo por el servicio real sea un cambio de adaptador.
+- El simulador debe respetar los formatos del ERS para que el reemplazo por el servicio real sea un cambio de implementación detrás de `InterfazGPS`.
 
 ## Validación / seguimiento
 
-- El simulador devuelve los tres formatos y el backend los normaliza al mismo modelo.
+- El simulador devuelve los tres formatos y `GpsTrackerClient` los normaliza al mismo modelo.
 - Apagar el simulador o devolver un error produce el flujo alternativo A3 sin romper el mapa.
 - El correo de desarrollo queda registrado con destinatario, número de bolsín y coordenadas.
 - Confirmar con el tutor si se acepta Leaflet en lugar de Google Maps.

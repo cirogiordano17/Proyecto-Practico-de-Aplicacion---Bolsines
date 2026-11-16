@@ -12,7 +12,7 @@ Las decisiones que solo afectan a una funcionalidad **no** van aquí: viven en e
 | [002](002-persistencia-h2-archivo.md) | Persistencia con H2 en archivo y JPA | Accepted |
 | [003](003-integraciones-externas.md) | GPS, mapas y correo simulados | Proposed |
 | [004](004-patron-gof-observer.md) | Patrón GoF: Observer para notificaciones | Superseded (reemplazado por 005) |
-| [005](005-patron-gof-iterator.md) | Patrón GoF: Iterator como referencia y Adapter como complemento | Accepted |
+| [005](005-patron-gof-iterator.md) | Patrón GoF: Iterator y Adapter diferidos a la fase 2 | Accepted — implementación diferida |
 | [006](006-inicio-sesion-minimo.md) | Inicio de sesión mínimo con la entidad `Sesion` | Accepted |
 
 ## Cuándo crear uno
