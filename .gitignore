@@ -29,3 +29,6 @@ Thumbs.db
 
 # OpenCode: estado local de la herramienta
 .opencode/state/
+
+# Qoder: permisos y estado local de la herramienta
+.qoder/
