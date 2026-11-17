@@ -3,8 +3,8 @@
 ## CU 36 — Consultar seguimiento de bolsines (asignado)
 
 - **Nro. de orden:** 36
-- **Prioridad:** Media
-- **Complejidad:** Complejo
+- **Prioridad:** Alta
+- **Complejidad:** Mediano
 - **Actor principal:** Encargado de Bolsines (EB)
 - **Actores secundarios:** GPS Tracker, Servidor Google Maps
 - **Tipo:** Concreto
@@ -49,7 +49,7 @@ El ERS define tres modelos con endpoints y formatos distintos. Hay que procesar 
 | **NavTrack QX-7A** | `retrieveTrackingData()` | API Key, número de bolsín (entero), código de CM destino (String) | String único con ítems separados por comas. |
 | **GeoPulse MTR-900** | `fetchCargoPositions()` | API Key, número de bolsín (entero) | Matriz con número, latitud, longitud y última actualización. |
 
-En el PPAI los tres endpoints se simulan con una API REST propia (ver `docs/decisions/003-integraciones-externas.md`).
+En el PPAI los tres endpoints se consumen desde la API de GPS provista por la cátedra (`LiberaeMentis/dsi-api-bolsines`), con un adaptador por modelo según el patrón Adapter (ver `docs/decisions/007-patron-adapter-gps-catedra.md`).
 
 ### Criterios de aceptación de alto nivel
 
