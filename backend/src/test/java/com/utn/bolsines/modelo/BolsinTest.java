@@ -401,4 +401,12 @@ class BolsinTest {
         assertFalse(enviadoCerrado.sosActual(), "el cambio Enviado quedó cerrado");
         assertFalse(enviadoCerrado.sosEnviado());
     }
+
+    @Test
+    void informaLosCodigosDeSusComisionesMedicasDeOrigenYDestino() {
+        Bolsin bolsin = bolsinCreado(101, comision("CM-CBA-01"), comision("CM-ROS-02"));
+
+        assertEquals("CM-CBA-01", bolsin.obtenerCodigoCMOrigen());
+        assertEquals("CM-ROS-02", bolsin.obtenerCodigoCMDestino());
+    }
 }

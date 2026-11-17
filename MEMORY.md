@@ -6,6 +6,7 @@
 - **v1 cerrada (2026-11-16):** T1 a T11 hechas, 211 tests verdes. Detalle por tarea en `docs/historial/2026-11-17-v1-tareas.md`.
 - **2026-11-17: revisión 2 de la spec 001 aprobada** (Adapter del GPS contra la API de la cátedra, D-18 a D-22); plan §13 y tareas T12 a T17 aprobados. Iterator se elimina (D-20) y la semilla pasa a los bolsines 101 a 113 de la API (D-21).
 - **T12 hecha (2026-11-17):** backend en 8081 (`PORT`), proxy de Vite a 8081, `config/GpsProperties` (modelo tolerante a valores inválidos, una clave por modelo sin valor por defecto) y `backend/.env.example` con las claves públicas de la cátedra; 218 tests verdes. La API de la cátedra está clonada en `C:\dev\dsi-api-bolsines` y responde los tres formatos.
+- **T13 hecha (2026-11-17):** Adapter en `patrones/` (`IAdaptadorGPS` + XTR, NavTrack y GeoPulse), `ValidadorUbicacion`, `servicio/ClienteApiGps` y `Bolsin.obtenerCodigoCMOrigen()/obtenerCodigoCMDestino()`; 256 tests verdes. Aún sin uso desde el gestor.
 - Caso de uso asignado: CU 36 — Consultar seguimiento de bolsines (grupo impar).
 
 ## Decisiones
@@ -23,7 +24,7 @@
 - `docs/historial/2026-11-13-inicializacion.md`: qué se hizo y resolvió en el arranque del proyecto.
 
 ## Próximos pasos
-- Siguiente: **T13** (IAdaptadorGPS, los tres adaptadores, ValidadorUbicacion, ClienteApiGps y códigos de CM en Bolsin). Entre T12 y T14 el GPS en ejecución no ubica bolsines: el cliente viejo apunta a la API nueva; los tests no se ven afectados.
+- Siguiente: **T14** (el gestor crea el adaptador en `crearAdaptadorGPS()` y hace una sola llamada; tests con adaptador simulado). Hasta T14 la app en ejecución no ubica bolsines.
 - Una tarea por sesión; ninguna se cierra con tests en rojo.
 
 ## Errores a evitar

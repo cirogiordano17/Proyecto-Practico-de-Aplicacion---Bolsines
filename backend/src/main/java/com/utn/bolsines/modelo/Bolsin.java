@@ -188,6 +188,22 @@ public class Bolsin {
         return destino;
     }
 
+    /**
+     * Código de la CM origen, que el adaptador XTR-4500L envía a la API de GPS
+     * (agregada por D-18, Anexo A.4).
+     */
+    public String obtenerCodigoCMOrigen() {
+        return origen == null ? null : origen.getCodigo();
+    }
+
+    /**
+     * Código de la CM destino, que el adaptador NavTrack QX-7A pide a cada
+     * bolsín (agregada por D-18, Anexo A.4).
+     */
+    public String obtenerCodigoCMDestino() {
+        return destino == null ? null : destino.getCodigo();
+    }
+
     /** {@code cerrar()}: {@code Creado → Cerrado}; exige el número de precinto. */
     public void cerrar(String numeroPrecinto, Estado estadoCerrado, Empleado responsableCE,
                        LocalDateTime fechaHora) {

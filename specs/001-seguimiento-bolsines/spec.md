@@ -78,6 +78,7 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 | `Recibido en CM destino` (prosa) / `RecibidoEnCMDestino` (diagrama) | Se persiste el identificador del diagrama y se muestra la etiqueta legible | Misma cosa, dos representaciones: valor y rótulo. |
 | `DeBaja` (diagrama) / `De baja` (prosa y ERS) | Se persiste el identificador del diagrama y se muestra la etiqueta legible | Misma cosa, dos representaciones: valor y rótulo. |
 | `Bolsin` no declara `obtenerCodigoCMOrigen()` ni `obtenerCodigoCMDestino()` (revisión 2) | Se agregan las dos operaciones de consulta | Los adaptadores las necesitan para enviar el código de CM a la API (D-18). Se documentan también en el Anexo A.4. |
+| Constructores `new(apiKey)` y `new(apiKey, codigoCM)` de los adaptadores (revisión 2) | Se agrega un último parámetro `ClienteApiGps` y el atributo privado correspondiente | Un adaptador creado con `new` en cada consulta (RF-014c) no recibe inyección de Spring; el cliente HTTP, la URL base y el tiempo de espera son infraestructura y no cambian los atributos ni las operaciones del patrón (plan P-15). |
 | `Sesion` solo declara `getUsuarioLogueado()` | Se agrega la creación y el cierre de la sesión | El inicio de sesión mínimo (D-7) los necesita; el diagrama no los declara porque el CU 36 asume la sesión abierta. |
 
 ## Alcance

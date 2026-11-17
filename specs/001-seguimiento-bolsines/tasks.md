@@ -2,7 +2,7 @@
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
 Estado: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados).
-Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas; T12 hecha.
+Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas; T12 y T13 hechas.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -187,7 +187,8 @@ Spec: revisión 2 aprobada (D-18 a D-22) · Plan: `plan.md` §13. Mismo orden es
 
 ## T13 — Interfaz `IAdaptadorGPS`, los tres adaptadores y el cliente HTTP
 
-- [ ] **Objetivo:** implementar el *Target* y los tres *Adapter* con los nombres exactos del diseño, todavía sin uso desde el gestor.
+- **Estado actual (2026-11-17):** hecha. `IAdaptadorGPS`, los tres adaptadores con los nombres y atributos del diseño, `ValidadorUbicacion`, `ClienteApiGps` (clave en `X-API-Key`, errores sin la clave) y los códigos de CM en `Bolsin`; 256 tests verdes. Desviación P-15 registrada en la convención de nombres de la spec. Todavía sin uso desde el gestor.
+- [x] **Objetivo:** implementar el *Target* y los tres *Adapter* con los nombres exactos del diseño, todavía sin uso desde el gestor.
 - **Archivos (lógica):** `patrones/IAdaptadorGPS.java`, `patrones/AdaptadorXTR4500L.java`, `patrones/AdaptadorNavTrackQX7A.java`, `patrones/AdaptadorGeoPulseMTR900.java`, `patrones/ValidadorUbicacion.java`, `servicio/ClienteApiGps.java`, `modelo/Bolsin.java` (agrega `obtenerCodigoCMOrigen()` y `obtenerCodigoCMDestino()`).
 - **Tests:** `patrones/AdaptadorXTR4500LTest`, `AdaptadorNavTrackQX7ATest`, `AdaptadorGeoPulseMTR900Test`, `ValidadorUbicacionTest`, `servicio/ClienteApiGpsTest`, y casos nuevos en `modelo/BolsinTest`.
 - **Cubre:** RF-014b, RF-014c, RF-015, RF-016, RF-017; NRF-006; CL-007, CL-008, CL-016 a CL-019, CL-021; D-18.
