@@ -11,9 +11,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /** Traduce los errores del CU a un cuerpo uniforme (NRF-009). */
 @RestControllerAdvice
@@ -45,6 +47,21 @@ public class ManejadorErroresRest {
         return ResponseEntity.badRequest()
                 .body(new ErrorResponse(ErrorDeNegocioException.SOLICITUD_INVALIDA,
                         "La solicitud no es válida.", List.of()));
+    }
+
+    /** Ruta inexistente: 404, no un error interno (NRF-009). */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> rutaInexistente(NoResourceFoundException error) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse("RECURSO_NO_ENCONTRADO", "La ruta solicitada no existe.", List.of()));
+    }
+
+    /** Método HTTP que la ruta no admite: 405, no un error interno (NRF-009). */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> metodoNoPermitido(HttpRequestMethodNotSupportedException error) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(new ErrorResponse("METODO_NO_PERMITIDO",
+                        "La operación no está disponible para esta ruta.", List.of()));
     }
 
     @ExceptionHandler(Exception.class)

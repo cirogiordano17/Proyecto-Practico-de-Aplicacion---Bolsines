@@ -379,6 +379,21 @@ class SeguimientoControllerTest {
         assertEquals(cambioAntes.getFechaHoraInicio(), cambioDespues.getFechaHoraInicio());
     }
 
+    @Test
+    void unaRutaInexistenteDevuelve404ConElCuerpoUniforme() throws Exception {
+        mockMvc.perform(get("/simulador/gps/fallos"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("RECURSO_NO_ENCONTRADO"))
+                .andExpect(jsonPath("$.mensaje").value("La ruta solicitada no existe."));
+    }
+
+    @Test
+    void unMetodoNoSoportadoDevuelve405ConElCuerpoUniforme() throws Exception {
+        mockMvc.perform(delete("/seguimiento/bolsines"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.codigo").value("METODO_NO_PERMITIDO"));
+    }
+
     private String iniciarSesion(String usuario, String password) throws Exception {
         ResultActions resultado = mockMvc.perform(post("/sesiones")
                         .contentType(MediaType.APPLICATION_JSON)
