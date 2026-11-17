@@ -31,11 +31,12 @@ Fuente de verdad operativa: stack, comandos y puertas de calidad. Los principios
 | Build frontend | `npm run build` | `frontend/` |
 
 ## Puertos y datos
-- API: `http://localhost:8080`, con contexto `/api` y documentación de endpoints en el README del backend.
-- Frontend: `http://localhost:5173`, con proxy `/api` hacia el puerto 8080.
+- API: `http://localhost:8081`, con contexto `/api` (configurable con `PORT`).
+- Frontend: `http://localhost:5173`, con proxy `/api` hacia el puerto 8081.
+- API de GPS de la cátedra (`LiberaeMentis/dsi-api-bolsines`): se levanta aparte en `http://localhost:8080`.
 - H2: archivo `backend/data/bolsines.mv.db`; consola en `/api/h2-console` (solo desarrollo).
 - Datos semilla: `config/BootstrapData` al arrancar (idempotente).
-- Variables de entorno: `MAIL_*`, `GPS_API_KEY`, `GPS_URL_BASE` (backend) y `CONTEXT7_API_KEY` (OpenCode); ver `.env.example`.
+- Variables de entorno: `MAIL_*`, `GPS_URL_BASE`, `GPS_MODELO`, `GPS_XTR_API_KEY`, `GPS_NAVTRACK_API_KEY`, `GPS_GEOPULSE_API_KEY`, `PORT` (backend, en `backend/.env`) y `CONTEXT7_API_KEY` (OpenCode); ver `.env.example` y `backend/.env.example`.
 
 ## Puertas de calidad
 1. `mvn test` en verde; ninguna tarea se cierra con tests rojos.

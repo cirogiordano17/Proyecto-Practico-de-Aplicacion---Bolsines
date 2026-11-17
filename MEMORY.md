@@ -3,17 +3,9 @@
 ## Estado actual
 - 2026-11-13: proyecto creado (documentación, harness y estructura Spring Boot + React/Vite/MUI).
 - 2026-11-15: spec `001-seguimiento-bolsines` (CU 36) **aprobada**; plan y tareas aprobados (T1 a T11).
-- **T1 hecha:** ADR-005 (Iterator) y ADR-006 (login mínimo) creados, ADR-004 reemplazado, `docs/architecture.md` sin Observer ni "decisiones abiertas", `specs/INDEX.md` con 001 en `aprobada`.
-- **T2 hecha:** modelo de dominio (`modelo/`) con las 12 entidades del diagrama + D-12, máquinas de estados de Bolsín y Remito validadas en la entidad y 68 tests de dominio sin Spring (`mvn test` verde). Las transiciones reciben el `Estado` destino y el `LocalDateTime` del llamador; ninguna entidad lee el reloj.
-- **T3 hecha:** 12 repositorios JPA con consultas derivadas en `repositorio/`, `ClockConfig` (único `Clock` en `America/Argentina/Buenos_Aires`) y `WebConfig` (CORS solo para `http://localhost:5173`). 80 tests verdes; los de repositorio y contexto usan H2 en memoria (perfil `test`), sin tocar `backend/data/`.
-- **T4 hecha:** Iterator en `patrones/` (`IIterador`, `IAgregado`, `IteradorBolsines`, `IteradorCambiosEstado`), con el filtro por precinto normalizado y CM destino en `comprobarFiltro()` y 22 tests sin Spring. Las realizaciones `Bolsin ⇢ IAgregado` y `CambioEstadoBolsin ⇢ IIterador` se quitaron en T5 (D-14): el patrón queda desenganchado del modelo.
-- **T5 hecha:** modelo de la v1: `Bolsin` y `Remito` resuelven el `Creado` de su ámbito con `EstadoRepository` (D-16), `Bolsin.esEnviado()` compone la cadena de cambios (D-17), `cambioEstado` es unidireccional con `@JoinColumn(name = "bolsin_id")`, los nombres de estado viven solo en `Estado` y `CambioEstadoBolsinRepository` usa JPQL sobre el agregado. 109 tests verdes.
-- **T6 hecha:** `servicio/InterfazGPS` (+ `Ubicacion`/`SinUbicacion`/`Motivo`) con una sola implementación `GpsTrackerClient` que elige el modelo por número (P-1: 1001/1004/1005 XTR, 1002 NavTrack, 1003 GeoPulse; otro número → `MODELO_DESCONOCIDO`), normaliza los tres formatos, valida rangos y no propaga excepciones; simulador bajo `/simulador/gps` con los tres formatos, 401/404/500 e interruptor `NINGUNO`/`UN_BOLSIN`/`TODOS` en memoria, coordenadas deterministas (P-2) y `Clock`. 131 tests verdes.
-- **T7 hecha (2026-11-16):** gestores, servicios de correo/mapa y hashing implementados; 181 tests verdes. Se corrigió el stubbing anidado de `catalogo` (bolsines construidos antes del `when`), el mensaje de éxito usa el código de la CM y el test de contraseña usa una clave que no colisiona con la CM.
-- **T8 hecha (2026-11-16):** API REST con DTOs (`/sesiones`, `/seguimiento/*`), errores uniformes, semilla idempotente en `BootstrapData` y tests de aceptación y rendimiento; 211 tests verdes.
-- **T9 hecha (2026-11-16):** cliente Axios con `X-Sesion-Id` solo en memoria, normalización de errores y aviso de sesión inválida; login responsive y cierre de sesión en `App`. Build y navegador verificados a 375 px sin errores de consola.
-- **T10 hecha (2026-11-16):** pantalla completa con encabezado, filtros combinables, indicador, mapa Leaflet/OSM, listado y popup del marcador con resumen y botón de notificación (se eliminó `PanelBolsinSeleccionado`); filtros con `TODAS` y placeholder numérico. A1 a A5, A3 parcial/total con reintento, notificación y móvil verificados por CDP; consola sin errores.
-- **T11 hecha (2026-11-16):** ADR-005 marcado como implementación diferida, ADR-003 y arquitectura alineados con la v1 sin patrones, D-16/D-17 documentadas e índice de ADR actualizado.
+- **v1 cerrada (2026-11-16):** T1 a T11 hechas, 211 tests verdes. Detalle por tarea en `docs/historial/2026-11-17-v1-tareas.md`.
+- **2026-11-17: revisión 2 de la spec 001 aprobada** (Adapter del GPS contra la API de la cátedra, D-18 a D-22); plan §13 y tareas T12 a T17 aprobados. Iterator se elimina (D-20) y la semilla pasa a los bolsines 101 a 113 de la API (D-21).
+- **T12 hecha (2026-11-17):** backend en 8081 (`PORT`), proxy de Vite a 8081, `config/GpsProperties` (modelo tolerante a valores inválidos, una clave por modelo sin valor por defecto) y `backend/.env.example` con las claves públicas de la cátedra; 218 tests verdes. La API de la cátedra está clonada en `C:\dev\dsi-api-bolsines` y responde los tres formatos.
 - Caso de uso asignado: CU 36 — Consultar seguimiento de bolsines (grupo impar).
 
 ## Decisiones
@@ -31,7 +23,7 @@
 - `docs/historial/2026-11-13-inicializacion.md`: qué se hizo y resolvió en el arranque del proyecto.
 
 ## Próximos pasos
-- No hay tareas pendientes de la v1: T1 a T11 cerradas. La fase 2 (Iterator y Adapter) queda fuera de alcance.
+- Siguiente: **T13** (IAdaptadorGPS, los tres adaptadores, ValidadorUbicacion, ClienteApiGps y códigos de CM en Bolsin). Entre T12 y T14 el GPS en ejecución no ubica bolsines: el cliente viejo apunta a la API nueva; los tests no se ven afectados.
 - Una tarea por sesión; ninguna se cierra con tests en rojo.
 
 ## Errores a evitar
@@ -46,5 +38,7 @@
 - Poner `cambioEstado` y `remitos` en el mismo `@EntityGraph`: `MultipleBagFetchException`. El historial va en el grafo del bolsín y los remitos se cargan con `RemitoRepository`.
 - Construir objetos que invocan mocks dentro del argumento de un `thenReturn(...)`: Mockito lo detecta como stubbing anidado y falla; prepará esos objetos antes del `when`.
 - En los mensajes de notificación, usar el código de la CM (`CMJ1`), no su nombre.
+- Levantar la API de la cátedra en 8080 con el backend viejo corriendo: el puerto queda ocupado. El backend ahora usa 8081.
+- La API de la cátedra devuelve fechas sin segundos también en GeoPulse: parsear con `LocalDateTime.parse`, que acepta ambos formatos.
 - Abrir Vite por `127.0.0.1:5173`: el backend solo permite CORS desde `http://localhost:5173` y el login recibe 403; usar `localhost`.
 - En verificaciones CDP, comparar textos de MUI sin distinguir mayúsculas: los botones se renderizan en versalitas.

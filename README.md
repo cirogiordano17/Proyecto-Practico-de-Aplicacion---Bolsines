@@ -10,7 +10,7 @@ Sistema para registrar, enviar y seguir la documentación que circula entre la C
 - Máquinas de estados de **Remito** y **Bolsín**.
 - Al menos **2 flujos alternativos** del CU.
 - **Persistencia real** y un **patrón GoF** acordado con el tutor.
-- Seguimiento sobre un mapa con datos simulados del GPS Tracker.
+- Seguimiento sobre un mapa con las ubicaciones de la API de GPS de la cátedra.
 
 La especificación funcional completa está en `docs/requirements/` y la fuente original en `DocumentosBase/`.
 
@@ -43,14 +43,32 @@ Detalle de capas y dependencias: `docs/architecture.md`.
 
 Requisitos: JDK 17, Maven 3.9+ y Node 18+.
 
+### API de GPS de la cátedra
+
+El seguimiento consume la API de GPS provista por la cátedra, que corre aparte en el puerto 8080:
+
+```bash
+git clone https://github.com/LiberaeMentis/dsi-api-bolsines.git
+cd dsi-api-bolsines
+./mvnw spring-boot:run
+```
+
+Prueba rápida (bolsín 101, modelo XTR-4500L):
+
+```bash
+curl -H "X-API-Key: sk_xtr_9F3a7C21bE6d4A10f2c8e5b7d913" "http://localhost:8080/api/xtr-4500l/getBolsinLocation?numeroBolsin=101&codigoComisionMedicaOrigen=CM-CBA-01"
+```
+
 ### Backend
+
+Copiar `backend/.env.example` a `backend/.env` (trae las claves públicas de la cátedra y el modelo de GPS) y levantar:
 
 ```bash
 cd backend
 mvn spring-boot:run
 ```
 
-La API queda en `http://localhost:8080/api`. La base H2 se crea en `backend/data/bolsines.mv.db` y los datos semilla se cargan al arrancar.
+La API queda en `http://localhost:8081/api`. La base H2 se crea en `backend/data/bolsines.mv.db` y los datos semilla se cargan al arrancar.
 
 ### Frontend
 
