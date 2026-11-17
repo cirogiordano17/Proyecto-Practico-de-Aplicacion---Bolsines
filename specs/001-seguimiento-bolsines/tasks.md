@@ -2,6 +2,7 @@
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
 Estado: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados).
+Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas; T12 hecha.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -168,7 +169,92 @@ Nota sobre el tamaño: el tope es ~10 archivos **con lógica** por tarea. Las in
 
 ---
 
-## Trazabilidad RF → tarea(s)
+# Revisión 2 — Adapter del GPS Tracker y API de la cátedra (T12 a T17)
+
+Spec: revisión 2 aprobada (D-18 a D-22) · Plan: `plan.md` §13. Mismo orden estricto: una tarea por sesión, ninguna se cierra con tests en rojo y cada una actualiza `MEMORY.md` en 2-3 líneas. Mientras no se cierre T16, el código viejo del GPS convive sin uso con el nuevo, para que `mvn test` siga en verde en cada paso.
+
+## T12 — Puerto 8081 y configuración del GPS
+
+- **Estado actual (2026-11-17):** hecha. `GpsProperties` con modelo tolerante a valores inválidos y una clave por modelo, backend en 8081, proxy y documentación; 218 tests verdes y `npm run build` sin errores. La API de la cátedra respondió los tres formatos, 401 con clave de otro modelo y 404 con bolsín inexistente o CM que no coincide. GeoPulse también envía la fecha sin segundos (CL-018 corregido).
+- [x] **Objetivo:** liberar el puerto 8080 para la API de la cátedra y dejar la configuración de los tres modelos.
+- **Archivos (lógica):** `config/GpsProperties.java` (con el enum `ModeloGps`).
+- **Archivos que no cuentan para el tope:** `resources/application.properties` (puerto `${PORT:8081}`, `app.gps.url-base`, `app.gps.modelo`, las tres claves sin valor por defecto; `app.gps.api-key` se conserva hasta T16), `.env.example`, `frontend/vite.config.js` (proxy a 8081), `manifest.md`, `README.md`, `backend/README.md` (cómo clonar y levantar `LiberaeMentis/dsi-api-bolsines`).
+- **Tests:** `config/GpsPropertiesTest.java` (enlaza los valores; un modelo inválido falla de forma controlada).
+- **Cubre:** RF-016b (configuración), NRF-006; D-19, D-22; CL-020.
+- **Depende de:** T11
+- **Hecho cuando:** el backend arranca en 8081 y el frontend llega a él por el proxy; con la API de la cátedra levantada en 8080, `curl` con la clave de cada modelo devuelve el bolsín 101 en los tres formatos; ninguna clave queda escrita en `application.properties` ni en el código.
+- **Puerta de calidad:** `mvn test` + `npm run build` + `curl` manual a la API de la cátedra.
+
+## T13 — Interfaz `IAdaptadorGPS`, los tres adaptadores y el cliente HTTP
+
+- [ ] **Objetivo:** implementar el *Target* y los tres *Adapter* con los nombres exactos del diseño, todavía sin uso desde el gestor.
+- **Archivos (lógica):** `patrones/IAdaptadorGPS.java`, `patrones/AdaptadorXTR4500L.java`, `patrones/AdaptadorNavTrackQX7A.java`, `patrones/AdaptadorGeoPulseMTR900.java`, `patrones/ValidadorUbicacion.java`, `servicio/ClienteApiGps.java`, `modelo/Bolsin.java` (agrega `obtenerCodigoCMOrigen()` y `obtenerCodigoCMDestino()`).
+- **Tests:** `patrones/AdaptadorXTR4500LTest`, `AdaptadorNavTrackQX7ATest`, `AdaptadorGeoPulseMTR900Test`, `ValidadorUbicacionTest`, `servicio/ClienteApiGpsTest`, y casos nuevos en `modelo/BolsinTest`.
+- **Cubre:** RF-014b, RF-014c, RF-015, RF-016, RF-017; NRF-006; CL-007, CL-008, CL-016 a CL-019, CL-021; D-18.
+- **Depende de:** T12
+- **Hecho cuando:** cada adaptador, con un `ClienteApiGps` simulado, devuelve filas `[numero, latitud, longitud, fechaHora]` con la misma forma; omite el bolsín con latitud 200, dato faltante, número distinto, tiempo agotado, 404 o 401 y sigue con el siguiente; NavTrack acepta la fecha sin segundos; `ClienteApiGps` envía `X-API-Key` y no registra la clave; los atributos y operaciones coinciden con el Anexo A.5.1 de la spec, y la desviación del constructor (P-15) queda anotada en la convención de nombres de la spec.
+- **Puerta de calidad:** `mvn test`.
+
+## T14 — Gestor como *Client* del Adapter
+
+- [ ] **Objetivo:** que el gestor cree el adaptador del modelo configurado y obtenga las ubicaciones con una sola llamada.
+- **Archivos (lógica):** `gestor/GestorConsultarSeguimientoBolsines.java` (`crearAdaptadorGPS()`, `solicitarDatosLocalizacion(bolsines)`, armado desde las filas, reintento y notificación con adaptador nuevo, error de configuración).
+- **Tests (ajuste a adaptador simulado):** `gestor/GestorConsultarSeguimientoBolsinesTest.java`, `api/SeguimientoControllerTest.java`, `aceptacion/RendimientoConsultaTest.java`.
+- **Cubre:** RF-014, RF-014c, RF-016b, RF-017, RF-037, RF-038, RF-039; NRF-001, NRF-002; CL-020; criterio 13; D-18, D-22.
+- **Depende de:** T13
+- **Hecho cuando:** el test de gestor verifica una sola llamada a `obtenerDatosLocalizacion` con todos los bolsines, que los "sin ubicación" salen de la diferencia de números, A3 parcial y total, el reintento con un adaptador nuevo, que cada valor de `ModeloGps` crea su adaptador y que un modelo o una clave faltante da el mensaje de configuración sin perder el listado; `grep` de `IAdaptadorGPS` en `gestor` encuentra el uso y los adaptadores concretos solo aparecen en `crearAdaptadorGPS()`; el gestor ya no usa `InterfazGPS`; la API REST conserva rutas y DTOs (P-19).
+- **Puerta de calidad:** `mvn test`.
+
+## T15 — Semilla alineada con la API de la cátedra
+
+- [ ] **Objetivo:** reemplazar la semilla de la revisión 1 por la de la spec (D-21).
+- **Archivos (lógica):** `config/BootstrapData.java`.
+- **Tests (ajuste a la semilla nueva):** `config/BootstrapDataTest.java`, `api/SeguimientoControllerTest.java` (aceptación con 101, 111, 112 y 113), `api/SesionControllerTest.java`, `gestor/GestorSesionTest.java` si usa credenciales de semilla.
+- **Archivos que no cuentan para el tope:** `README.md` (migración de RF-045b: borrar `backend/data/` una vez).
+- **Cubre:** RF-044, RF-045, RF-045b, RF-046; NRF-008; criterios 1, 2, 5 y 8; D-21.
+- **Depende de:** T14
+- **Hecho cuando:** existen las 11 CM con los códigos de la API, los EB, GCM, ED y el EB de A1 de la tabla, los bolsines 101 a 110 `Enviado` con el mismo origen y destino que la API, 111 y 112 `Enviado` y 113 `Cerrado`; dos ejecuciones no duplican nada; con `eb.cm-cba-01` la consulta devuelve 101, 111 y 112, y con `eb.cm-juj-01` da A1; tras borrar `backend/data/` y arrancar con la API de la cátedra, el 101 aparece en el mapa y 111 y 112 quedan sin ubicación.
+- **Puerta de calidad:** `mvn test` + verificación manual con la API de la cátedra.
+
+## T16 — Limpieza: simulador, frontera única e Iterator
+
+- [ ] **Objetivo:** eliminar el código que la revisión 2 deja sin efecto.
+- **Archivos (eliminar):** `servicio/InterfazGPS.java`, `servicio/GpsTrackerClient.java`, `api/SimuladorGpsController.java`, `api/dto/FalloGpsRequest.java`, `patrones/IIterador.java`, `patrones/IAgregado.java`, `patrones/IteradorBolsines.java`, `patrones/IteradorCambiosEstado.java` y sus tests (`GpsTrackerClientTest`, `SimuladorGpsControllerTest`, `IteradorBolsinesTest`, `IteradorCambiosEstadoTest`).
+- **Archivos que no cuentan para el tope:** `resources/application.properties` (quitar `app.gps.api-key`), `.env.example` (quitar `GPS_API_KEY`).
+- **Cubre:** criterios 10 y 14; D-19, D-20, D-22.
+- **Depende de:** T15
+- **Hecho cuando:** `grep` de `InterfazGPS`, `GpsTrackerClient`, `simulador`, `IIterador`, `IAgregado` e `Iterador` en `backend/src` no devuelve resultados; `patrones/` contiene solo el Adapter y su validador; `mvn test` sigue en verde.
+- **Puerta de calidad:** `mvn test` + `npm run build`.
+
+## T17 — Documentación y verificación de punta a punta
+
+- [ ] **Objetivo:** registrar las decisiones de la revisión 2 y demostrar el CU contra la API de la cátedra.
+- **Archivos:** `docs/decisions/007-patron-adapter-gps-catedra.md` (nuevo), `docs/decisions/005-patron-gof-iterator.md` y `003-integraciones-externas.md` (marcar como reemplazados en lo que corresponde), `docs/decisions/README.md`, `docs/architecture.md`, `manifest.md`, `MEMORY.md`, `specs/INDEX.md`, estado de `spec.md` y `plan.md`.
+- **Cubre:** consecuencias documentales de la revisión 2; criterios 2, 5, 9 y 13 (verificación manual).
+- **Depende de:** T16
+- **Hecho cuando:** el ADR-007 existe con su alternativa descartada y figura en el índice; ADR-003 y ADR-005 dicen qué parte reemplaza el 007; `docs/architecture.md` y `manifest.md` reflejan el Adapter, el puerto 8081 y la API de la cátedra; con la API levantada se verifican el flujo principal (101 en el mapa y correo), A1, A3 parcial con 111 y 112, A3 total con la API detenida y su reintento, y los tres valores de `app.gps.modelo`, en escritorio y a 375 px sin errores de consola.
+- **Puerta de calidad:** `mvn test` + `npm run build` + verificación manual con Chrome DevTools.
+
+## Trazabilidad de la revisión 2
+
+| Requisito | Tarea(s) |
+| --- | --- |
+| RF-014, RF-014c | T13, T14 |
+| RF-014b, RF-015, RF-016 | T13 |
+| RF-016b | T12, T14 |
+| RF-017 | T13, T14 |
+| RF-022 (sin efecto, D-20) | T16 |
+| RF-037, RF-038, RF-039 | T14, T17 |
+| RF-044, RF-045, RF-045b, RF-046 | T15 |
+| NRF-002 | T13, T14, T17 |
+| NRF-006 | T12, T13 |
+| CL-016 a CL-019, CL-021 | T13 |
+| CL-020 | T12, T14 |
+| Criterios 13 y 14 | T14, T16, T17 |
+
+---
+
+## Trazabilidad RF → tarea(s) (v1)
 
 | RF | Tarea(s) |
 | --- | --- |

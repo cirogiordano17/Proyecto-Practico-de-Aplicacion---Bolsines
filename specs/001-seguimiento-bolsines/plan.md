@@ -1,8 +1,8 @@
 # Plan 001 — Consultar seguimiento de bolsines (CU 36)
 
-Estado: aprobado (fase 3 — plan y tareas, revisado por el cambio de alcance D-14 a D-17)
-Spec de referencia: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado)
-Alcance del plan: **v1 sin patrones de diseño**. Estado real: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados en escritorio y 375 px).
+Estado: aprobado — revisión 2 (Adapter + API de GPS de la cátedra) aprobada el 2026-11-17; la v1 está implementada
+Spec de referencia: `specs/001-seguimiento-bolsines/spec.md` (revisión 2 aprobada, D-18 a D-22)
+Alcance del plan: **v1 sin patrones de diseño** (secciones 1 a 12) + **revisión 2** (sección 13, que **prevalece** sobre lo que contradiga en las secciones anteriores). Estado real: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados en escritorio y 375 px).
 
 Este documento es de implementación. No agrega requisitos: cada artefacto declara qué RF, NRF o caso límite de la spec materializa, o a qué operación del Anexo A corresponde.
 
@@ -99,6 +99,8 @@ Rutas del backend relativas a `backend/src/main/java/com/utn/bolsines/`; tests r
 
 ### 3.3 Patrones (`patrones/`) — existentes, **sin uso en la v1** (fase 2)
 
+> **Revisión 2:** el Iterator se elimina (D-20) y `patrones/` pasa a contener el Adapter. Ver §13.2.
+
 Código de T4 conservado en el repositorio por decisión del usuario. **No se borra y no se usa**: ninguna entidad lo implementa ni el gestor lo invoca (D-14). Se retoma en la fase 2.
 
 | Archivo | Clase / clave | Estado |
@@ -111,6 +113,8 @@ Código de T4 conservado en el repositorio por decisión del usuario. **No se bo
 Sin adaptadores por modelo de GPS en la v1: `SelectorAdaptadorGps` y las tres clases de adaptador no existen como artefactos (D-15).
 
 ### 3.4 Servicios, integraciones y simulador (`servicio/`)
+
+> **Revisión 2:** `InterfazGPS` y `GpsTrackerClient` se eliminan; los reemplazan `IAdaptadorGPS` y sus tres adaptadores (§13.2).
 
 | Archivo | Clase / clave | Cubre |
 | --- | --- | --- |
@@ -289,6 +293,8 @@ Errores: 404 `BOLSIN_NO_ENCONTRADO` (inexistente o de otra CM); 409 `BOLSIN_FUER
 
 ### 4.6 Simulador de GPS
 
+> **Revisión 2:** el simulador y su interruptor se eliminan (D-19); el contrato del GPS es el de la API de la cátedra (spec, sección C). Ver §13.4.
+
 | Método | Ruta | Formato de respuesta |
 | --- | --- | --- |
 | GET | `/simulador/gps/xtr-4500l/bolsin-location?apiKey=...&numeroBolsin=1001&codigoCmOrigen=CMC` | Texto JSON: `{"numeroBolsin":1001,"latitud":-34.60,"longitud":-58.38,"fechaHoraActualizacion":"2026-11-15T10:05:00"}` |
@@ -343,6 +349,8 @@ La versión implementada corresponde a la **vista estática esencial** (14 clase
 - **Observer (ADR-004):** fuera de alcance, sin implementación.
 
 ### 6.2 Hoja de ruta de patrones (fase 2)
+
+> **Revisión 2:** hoja de ruta cerrada. Adapter se implementa en la revisión 2 (§13) e Iterator se elimina (D-20). P-1, P-2 y P-12 quedan sin efecto.
 
 Se incorporan **uno por vez**, después de tener la v1 funcionando; no se diseñan en este plan:
 
@@ -456,6 +464,8 @@ El frontend **no cambia por D-14 a D-17**: recibe el mismo contrato y no conoce 
 
 ## 9. Datos semilla
 
+> **Revisión 2:** esta semilla se reemplaza por la de la spec (D-21). Ver §13.5.
+
 `config/BootstrapData` corre al arrancar dentro de una transacción y busca por clave natural antes de crear. Nunca borra ni recrea.
 
 | Dato | Clave natural | Contenido (spec, sección de semilla) |
@@ -517,3 +527,128 @@ Estos cambios se ejecutan en la tarea documental de cierre (T11). Este plan no l
 | D-P2 | Realizaciones `Bolsin ⇢ IIterador` / `CambioEstadoBolsin ⇢ IIterador` del Anexo A.2 | **Sin efecto por D-14:** las entidades dejan de implementar las interfaces en T5; la vista con patrones queda para la fase 2. |
 | D-P3 | Interruptor del simulador: ¿endpoints o control en pantalla? | **Propuesta pendiente:** solo endpoints `PUT/GET /simulador/gps/fallos`, documentados en el README del backend, para no inventar funcionalidad de interfaz. Afecta a T6 y T10. |
 | D-P4 | NRF-001 mide "selección, ubicaciones y mapa dibujado", pero el dibujo ocurre en el navegador | **Propuesta pendiente:** mediana < 2 s automatizada en el backend y verificación manual del dibujo en DevTools. Afecta a T8 y T10. |
+
+## 13. Revisión 2 — Adapter del GPS Tracker y API de la cátedra
+
+> Cubre la revisión 2 de la spec (RF-014 a RF-017 reescritos, RF-014b, RF-014c, RF-016b, RF-022 sin efecto, RF-044 a RF-046 con RF-045b, NRF-002, NRF-006, CL-016 a CL-021, criterios 2, 5, 10, 13 y 14; D-18 a D-22). Prevalece sobre las secciones 1 a 12 donde las contradiga. El frontend no cambia salvo el proxy.
+
+### 13.1 Resumen
+
+El gestor (*Client*) deja de pedir la ubicación bolsín por bolsín. En `solicitarDatosLocalizacion()` crea con `new` el adaptador del **modelo configurado** (`app.gps.modelo`) y le envía la colección completa en una sola llamada: `obtenerDatosLocalizacion(bolsines)`. El adaptador recorre los bolsines, llama a la API de la cátedra (*Adaptee*), guarda la respuesta cruda, la adapta a una fila `[numero, latitud, longitud, fechaHora]` y devuelve `String[][]`. Un bolsín que falla no produce fila; el gestor deduce los "sin ubicación" comparando números. El simulador propio, `InterfazGPS`, `GpsTrackerClient`, la regla P-1 y el Iterator se eliminan. El backend pasa al puerto 8081 porque la API de la cátedra usa el 8080.
+
+### 13.2 Artefactos
+
+Rutas como en la sección 3. **C** = crear, **M** = modificar, **E** = eliminar.
+
+| Acción | Archivo | Responsabilidad | Cubre |
+| --- | --- | --- | --- |
+| C | `patrones/IAdaptadorGPS.java` | *Target*: `obtenerDatosLocalizacion(Bolsin[] bolsines): String[][]`, `solicitarDatosUbicacionBolsin(Bolsin[] bolsines): void`, `adaptarDatosUbicacion(): void` | RF-014, RF-014b, RF-016; A.5.1 #15 |
+| C | `patrones/AdaptadorXTR4500L.java` | Atributos `apiKey`, `codigoCM`, `respuestaServicio: String`, `datosAdaptados: String[][]`. Llama a `GET /api/xtr-4500l/getBolsinLocation?numeroBolsin&codigoComisionMedicaOrigen` y toma `items[0]` del JSON | RF-014b, RF-015, RF-016, RF-017; A.5.1 #16 |
+| C | `patrones/AdaptadorNavTrackQX7A.java` | Atributos `apiKey`, `respuestaServicio: String`, `datosAdaptados`. Pide `obtenerCodigoCMDestino()` a cada bolsín, llama a `GET /api/navtrack-qx-7a/retrieveTrackingData?numeroBolsin&codigoComisionMedicaDestino` y parte el texto por comas | RF-014b, RF-015, RF-016, RF-017, CL-018; A.5.1 #17 |
+| C | `patrones/AdaptadorGeoPulseMTR900.java` | Atributos `apiKey`, `respuestaServicio: String[][]`, `datosAdaptados`. Llama a `GET /api/geopulse-mtr-900/fetchCargoPositions?numeroBolsin` y toma la primera fila de la matriz | RF-014b, RF-015, RF-016, RF-017; A.5.1 #18 |
+| C | `patrones/ValidadorUbicacion.java` | Utilidad sin estado compartida por los tres adaptadores: valida número igual al pedido, latitud en [-90, 90], longitud en [-180, 180] y fecha con `LocalDateTime.parse` (con o sin segundos); devuelve la fila normalizada o vacío | RF-015, RF-017; CL-007, CL-018, CL-019 |
+| C | `servicio/ClienteApiGps.java` | Bean con el `RestTemplate` (tiempo de espera `app.gps.timeout-ms`) y la URL base `app.gps.url-base`; `String consultar(ruta, parámetros, apiKey)` envía `X-API-Key` y devuelve el cuerpo o lanza una excepción que el adaptador atrapa. Nunca registra la clave | RF-014b, RF-017, NRF-006; CL-008, CL-016, CL-021 |
+| C | `config/GpsProperties.java` | `@ConfigurationProperties("app.gps")`: `modelo` (enum `ModeloGps`: `XTR_4500L`, `NAVTRACK_QX_7A`, `GEOPULSE_MTR_900`), `url-base`, `timeout-ms` y las claves `xtr.api-key`, `navtrack.api-key`, `geopulse.api-key` | RF-016b; D-22; CL-020 |
+| M | `modelo/Bolsin.java` | Agrega `obtenerCodigoCMOrigen()` y `obtenerCodigoCMDestino()`, que delegan en `ComisionMedica.getCodigo()` | D-18; A.4 |
+| M | `gestor/GestorConsultarSeguimientoBolsines.java` | Quita la dependencia de `InterfazGPS`. `solicitarDatosLocalizacion(bolsines)` crea el adaptador con `crearAdaptadorGPS()` (único punto con `new` de adaptadores concretos), hace una sola llamada y arma ubicaciones y "sin ubicación" a partir de las filas. `apiKey` guarda la clave del modelo; `datosLocalizacionJSON` guarda las filas. La notificación y el reintento usan un adaptador nuevo con los bolsines pedidos | RF-014, RF-014c, RF-016b, RF-017, RF-037 a RF-039; D-18, D-22 |
+| M | `resources/application.properties` | `server.port=${PORT:8081}`; `app.gps.url-base=${GPS_URL_BASE:http://localhost:8080}`; `app.gps.modelo=${GPS_MODELO:XTR_4500L}`; claves `${GPS_XTR_API_KEY:}`, `${GPS_NAVTRACK_API_KEY:}` y `${GPS_GEOPULSE_API_KEY:}` sin valor por defecto; se quita `app.gps.api-key` | RF-016b, NRF-006; D-19, D-22 |
+| M | `config/BootstrapData.java` | Semilla de la revisión 2 (§13.5) | RF-044, RF-045, RF-046; D-21 |
+| M | `.env.example`, `frontend/vite.config.js`, `manifest.md`, `README.md`, `backend/README.md` | Puerto 8081, proxy `/api` → `http://localhost:8081`, variables `GPS_*`, cómo levantar la API de la cátedra y la migración de RF-045b. CORS no cambia (sigue aceptando `http://localhost:5173`) | D-19; RF-045b |
+| E | `servicio/InterfazGPS.java`, `servicio/GpsTrackerClient.java`, `api/SimuladorGpsController.java`, `api/dto/FalloGpsRequest.java` | Reemplazados por el Adapter y la API de la cátedra | D-19; criterio 14 |
+| E | `patrones/IIterador.java`, `IAgregado.java`, `IteradorBolsines.java`, `IteradorCambiosEstado.java` | Iterator eliminado | D-20; criterio 10 |
+
+**Desviación de firma** (se registra en la convención de nombres de la spec al implementar): los constructores del diseño son `new(apiKey)` y `new(apiKey, codigoCM)`; la implementación agrega como **último** parámetro el `ClienteApiGps` (infraestructura HTTP), porque un adaptador creado con `new` no recibe inyección de Spring. Ver P-15.
+
+### 13.3 Algoritmo
+
+```
+Gestor.solicitarDatosLocalizacion(bolsines):            // RF-014
+  si la configuración es inválida (modelo o clave):      // RF-016b, CL-020
+      registrar el error (sin la clave); devolver todos sin ubicación + mensaje de configuración
+  adaptador ← crearAdaptadorGPS()                         // único "new" de adaptadores concretos
+      XTR_4500L        → new AdaptadorXTR4500L(apiKey, codigoCM, cliente)   // codigoCM = CM del usuario logueado
+      NAVTRACK_QX_7A   → new AdaptadorNavTrackQX7A(apiKey, cliente)
+      GEOPULSE_MTR_900 → new AdaptadorGeoPulseMTR900(apiKey, cliente)
+  datosLocalizacionJSON ← adaptador.obtenerDatosLocalizacion(bolsines como Bolsin[])  // una sola llamada
+  ubicaciones ← cada fila convertida a (numero, latitud, longitud, fechaHora)
+  sinUbicacion ← números enviados − números de las filas (motivo SIN_DATOS)          // RF-017
+  mapaObject ← obtenerMapa(ubicaciones); devolver el resultado (parcial o total, RF-037, RF-038)
+
+Adaptador.obtenerDatosLocalizacion(bolsines):
+  datosAdaptados ← vacío
+  solicitarDatosUbicacionBolsin(bolsines)
+  devolver datosAdaptados
+
+Adaptador.solicitarDatosUbicacionBolsin(bolsines):      // RF-014b
+  por cada bolsin en bolsines:
+      numero ← bolsin.getNumeroBolsin()
+      intentar:
+          respuestaServicio ← cliente.consultar(ruta del modelo, parámetros del modelo, apiKey)
+          adaptarDatosUbicacion()
+      ante error HTTP, tiempo agotado o formato inválido: registrar (sin la clave) y seguir   // RF-017, CL-016 a CL-021
+
+Adaptador.adaptarDatosUbicacion():                       // RF-015
+  fila ← extraer (numero, latitud, longitud, fechaHora) de respuestaServicio según el formato
+  si ValidadorUbicacion acepta la fila: agregarla a datosAdaptados
+```
+
+Reintento (RF-039): el endpoint de ubicaciones recibe solo los números fallidos; el gestor los carga, verifica que sean de su CM y estén `Enviado`, y llama a `solicitarDatosLocalizacion` con un **adaptador nuevo** (RF-014c). Notificación: si el bolsín no tiene ubicación en memoria, se consulta con un adaptador nuevo y una colección de un solo bolsín.
+
+### 13.4 Contratos
+
+- **API REST propia: sin cambios de rutas ni de DTOs.** `SinUbicacionDto.motivo` pasa a ser siempre `SIN_DATOS`, porque las filas no informan la causa (la causa queda en el registro). El frontend ya muestra un texto genérico para ese motivo. Un error de configuración (RF-016b) responde 200 con todos en `sinUbicacion`, `mapa: null` y el mensaje "La ubicación no está disponible por un error de configuración del GPS.".
+- **Se eliminan** `PUT/GET /simulador/gps/fallos` y los tres endpoints del simulador.
+- **API de la cátedra** (consumida, no expuesta): rutas, parámetros, encabezado `X-API-Key`, formatos y errores de la tabla de la sección C de la spec. URL base por defecto `http://localhost:8080`.
+- **Puertos:** backend `http://localhost:8081/api`; API de la cátedra `http://localhost:8080`; frontend `http://localhost:5173` con proxy `/api` → 8081.
+
+### 13.5 Semilla (D-21)
+
+Mismo mecanismo que la sección 9 (clave natural, idempotente, estados antes que bolsines, transiciones con `cerrar()`/`enviar()`), con el contenido de la tabla de la spec:
+
+| Dato | Contenido |
+| --- | --- |
+| Comisiones médicas | Las 11 de la API (`CM-CBA-01` a `CM-CBA-02`) con nombre, dirección, teléfono y correo de demostración |
+| Usuarios y empleados | Un EB por CM origen (10), un GCM por CM destino (7), `eb.cm-juj-01` (A1) y `ed.cm-cba-01` (CL-001). Usuario `rol.código-en-minúsculas`, contraseña = código en mayúsculas, hasheada |
+| Bolsines | 101 a 110 `Enviado` con origen y destino de la API; 111 y 112 `Enviado` desde `CM-CBA-01` (destinos `CM-MDZ-03` y `CM-ROS-02`); 113 `Cerrado`. Precinto `600` + número |
+| Remitos y documentación | `R-7` + número; `EXP-2026-0` + número (Expediente); además `OFI-2026-0101` y `OFI-2026-0112` (Oficio) |
+
+Migración (RF-045b): la semilla no borra datos. Para pasar de la revisión 1 se borra `backend/data/` **una vez** con el backend detenido; queda escrito en `README.md` y en `MEMORY.md`.
+
+### 13.6 Decisiones del plan (revisión 2)
+
+| # | Decisión | Alternativa descartada y por qué |
+| --- | --- | --- |
+| P-14 | El Adapter vive en `patrones/`, que ya existe en la arquitectura y queda vacío al quitar el Iterator. | `servicio/`: mezclaría el patrón con las demás fronteras y lo haría menos visible en la defensa. |
+| P-15 | Los adaptadores reciben `ClienteApiGps` como último parámetro del constructor; el `RestTemplate`, la URL base y el tiempo de espera viven en ese bean. | Que cada adaptador cree su propio `RestTemplate` y lea la configuración: repite infraestructura en tres clases y no se puede simular en los tests. Un adaptador singleton de Spring: contradice RF-014c. |
+| P-16 | El gestor crea el adaptador en un método propio `crearAdaptadorGPS()` con un `switch` sobre `ModeloGps`. Los tests de gestor y de API reemplazan ese método con un espía de Mockito para devolver un adaptador simulado. | Una fábrica separada inyectable: agrega una clase que el diseño no tiene y saca el `new` del gestor. |
+| P-17 | `ValidadorUbicacion` concentra la validación de rangos, fecha y número para los tres adaptadores. | Repetirla en cada adaptador: tres copias de la misma regla de RF-017. |
+| P-18 | Las claves de la API no tienen valor por defecto en `application.properties`: van en `backend/.env` (ignorado) y `.env.example` documenta las claves públicas de la cátedra. | Escribirlas por defecto en `application.properties`: AGENTS.md exige que las claves vayan por entorno. |
+| P-19 | `SinUbicacionDto.motivo` se mantiene con el valor fijo `SIN_DATOS`. | Quitar el campo: rompería el contrato del frontend sin necesidad. Devolver la causa: el diseño devuelve solo filas y no tiene canal para la causa. |
+
+### 13.7 Tests
+
+| Nivel | Qué se prueba | Archivos | Cubre |
+| --- | --- | --- | --- |
+| Sin Spring | Por adaptador, con `ClienteApiGps` simulado: formato correcto (incluida la fecha sin segundos de NavTrack), dato inválido (latitud 200, faltante, número distinto), tiempo agotado, 404 y 401; un bolsín que falla no corta a los demás; un adaptador nuevo no trae filas previas | `patrones/AdaptadorXTR4500LTest`, `AdaptadorNavTrackQX7ATest`, `AdaptadorGeoPulseMTR900Test` | RF-014b, RF-014c, RF-015, RF-016, RF-017; CL-007, CL-008, CL-016 a CL-019, CL-021 |
+| Sin Spring | `ValidadorUbicacion` y `Bolsin.obtenerCodigoCMOrigen()`/`obtenerCodigoCMDestino()` | `patrones/ValidadorUbicacionTest`, `modelo/BolsinTest` | RF-015, RF-017 |
+| Sin Spring | `ClienteApiGps` envía `X-API-Key` y arma la URL, con `MockRestServiceServer` | `servicio/ClienteApiGpsTest` | RF-014b, NRF-006 |
+| Gestor | Con adaptador simulado: una sola llamada con todos los bolsines, ubicaciones y "sin ubicación" por diferencia, parcial y total, reintento con adaptador nuevo, configuración inválida, cada modelo crea su adaptador | `gestor/GestorConsultarSeguimientoBolsinesTest` | RF-014, RF-014c, RF-016b, RF-017, RF-037 a RF-039; criterio 13 |
+| MockMvc y aceptación | Mismos contratos que la v1 con el adaptador simulado; semilla nueva (101, 111 y 112 para `eb.cm-cba-01`; A1 con `eb.cm-juj-01`) | `api/SeguimientoControllerTest`, `api/SesionControllerTest` | Criterios 1 a 8 y 10 |
+| Semilla | Idempotencia y contenido de la tabla de la spec | `config/BootstrapDataTest` | RF-044 a RF-046 |
+| Rendimiento | Igual que la v1, con adaptador simulado | `aceptacion/RendimientoConsultaTest` | NRF-001 |
+| Manual con la API de la cátedra | Flujo principal (101 en el mapa), A1, A3 parcial (111 y 112), A3 total con la API detenida y reintento, y los tres valores de `app.gps.modelo` | — | Criterios 2, 5 y 13 |
+
+Se eliminan `GpsTrackerClientTest`, `SimuladorGpsControllerTest`, `IteradorBolsinesTest` e `IteradorCambiosEstadoTest`. Los tests automatizados **no** dependen de que la API de la cátedra esté levantada.
+
+### 13.8 Riesgos
+
+| Riesgo | Mitigación |
+| --- | --- |
+| La API de la cátedra cambia sus datos o claves | Los tests usan dobles; la semilla y `.env.example` citan el repositorio de la cátedra como fuente y se verifican a mano antes de la defensa. |
+| El espía de Mockito no intercepta `crearAdaptadorGPS()` en un gestor `@Transactional` | El método delega en un proveedor que solo los tests reemplazan, sin cambiar el `new` del código productivo. |
+| Base de desarrollo con la semilla vieja | RF-045b: se borra `backend/data/` una vez; `BootstrapDataTest` corre sobre una base en memoria. |
+| Conflicto de puertos | Backend en 8081 por defecto, configurable con `PORT`. |
+
+### 13.9 Impacto documental (tarea T17)
+
+ADR-007 nuevo (Adapter y API de la cátedra), ADR-003 y ADR-005 marcados como reemplazados, índice `docs/decisions/README.md`, `docs/architecture.md`, `manifest.md`, `MEMORY.md`, `specs/INDEX.md` y el estado de la spec al cerrar.

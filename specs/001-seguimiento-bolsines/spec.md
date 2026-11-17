@@ -1,9 +1,9 @@
 # Spec 001 — Consultar seguimiento de bolsines (CU 36)
 
-Estado: aprobada
-Revisión: v1 sin patrones de diseño (D-14 a D-17). Las vistas con Iterator y el Adapter de GPS quedan para la fase 2; se conservan documentadas y sus requisitos exclusivos quedan marcados como diferidos.
+Estado: aprobada — revisión 2 aprobada por el usuario el 2026-11-17 (pendiente de implementación: T12 a T17)
+Revisión 2 (2da entrega): **patrón Adapter para el GPS Tracker** contra la **API de GPS provista por la cátedra** (D-18 a D-22). Reemplaza D-15 y la parte de GPS de D-4, y reemplaza D-14 en lo que respecta al Adapter. El patrón Iterator se elimina del proyecto (D-20). Revisión 1: v1 sin patrones (D-14 a D-17).
 Caso de uso: **CU 36 — Consultar seguimiento de bolsines** (grupo impar), con las máquinas de estados de **Remito** y **Bolsín**.
-Fuentes: `docs/requirements/casos-de-uso.md` (CU 36, CU 19, CU 28, CU 31), `docs/requirements/reglas-de-negocio.md`, `docs/requirements/requerimientos-no-funcionales.md`, `docs/domain.md`, los **tres diagramas sin patrones** de `DocumentosBase/Diagramas/` —`RCU36-VistaEstatica-Escencial-Base`, `RCU36-VistaDinamica-Base` y `MaquinasDeEstadoBolsinRemito-Base`—, que son la referencia de la v1 (D-14), y las decisiones D-1 a D-17 de esta spec. Las vistas con Iterator de Lucidchart (páginas 5 y 6) quedan como **fase 2**.
+Fuentes: `docs/requirements/casos-de-uso.md` (CU 36, CU 19, CU 28, CU 31), `docs/requirements/reglas-de-negocio.md`, `docs/requirements/requerimientos-no-funcionales.md`, `docs/domain.md`, los **tres diagramas sin patrones** de `DocumentosBase/Diagramas/` —`RCU36-VistaEstatica-Escencial-Base`, `RCU36-VistaDinamica-Base` y `MaquinasDeEstadoBolsinRemito-Base`—, el **diseño del Adapter del grupo** (`CAMBIOS_ADAPTER_GPS.md` §2: `IAdaptadorGPS` y los tres adaptadores), el **contrato de la API de GPS de la cátedra** (repositorio `LiberaeMentis/dsi-api-bolsines`) y las decisiones D-1 a D-22 de esta spec.
 
 ## Contexto y objetivo
 
@@ -21,7 +21,7 @@ El CU 36 se implementa completo (backend y frontend) porque la entrega exige una
 | --- | --- | --- |
 | Encargado de Bolsines (EB) | Persona | Actor principal: inicia sesión, consulta el mapa, filtra, selecciona un bolsín y confirma la notificación. |
 | Gerente de Comisión Médica (GCM) | Persona | Actor secundario: destinatario del correo con la ubicación del bolsín; no opera el sistema en este CU. |
-| GPS Tracker | Software | Provee número de bolsín, latitud, longitud y fecha/hora de última actualización. |
+| GPS Tracker | Software | Provee número de bolsín, latitud, longitud y fecha/hora de última actualización. En el PPAI es la **API de GPS de la cátedra**, un servicio externo que expone los tres modelos del ERS (D-19). |
 | Servidor de mapas | Software | Provee la visualización del mapa (en el PPAI se sustituye por un servidor de mapas libre, ver D-4). |
 | Servidor de correo | Software | Entrega la notificación al GCM destino (en desarrollo se simula, ver D-3). |
 
@@ -54,7 +54,9 @@ Todos los actores personas operan identificados: el EB debe tener una sesión ac
 | **Notificación** | Envío del correo del paso 11 del CU, delegado en el CU 31. Incluye número de bolsín, fecha/hora de última actualización, coordenadas y el detalle de la documentación del bolsín. No se persiste como dato de negocio (D-8). |
 | **Documentación del bolsín** | Conjunto de las documentaciones incluidas en los remitos del bolsín, identificadas por tipo y número (por ejemplo, expediente u oficio). Es el detalle que el ERS pide incluir en la notificación (D-12). |
 | **Marca de tiempo del sistema** | Instante que genera exclusivamente el servidor con el reloj del sistema en la zona `America/Argentina/Buenos_Aires`. Aplica a inicio y fin de sesión, cambios de estado y notificación; el frontend no calcula "hoy" ni corrige horas, solo formatea lo que recibe. |
-| **Recorrido de bolsines y cambios de estado (v1)** | La v1 recorre directamente la colección de bolsines ya cargada y, para cada bolsín, su colección de `CambioEstadoBolsin`, sin patrón Iterator (D-14). La semántica del filtro por precinto y CM destino es la misma que la fase 2 resolverá en `comprobarFiltro()`. |
+| **Recorrido de bolsines y cambios de estado** | El sistema recorre directamente la colección de bolsines ya cargada y, para cada bolsín, su colección de `CambioEstadoBolsin`, sin patrón Iterator (D-14, D-20). El filtro por precinto y CM destino se evalúa durante ese recorrido. |
+| **Modelo de GPS configurado** | Modelo de GPS Tracker (`XTR-4500L`, `NavTrack QX-7A` o `GeoPulse MTR-900`) que el sistema usa para **todas** las consultas de ubicación. Se elige por configuración, no por el número del bolsín (D-22). |
+| **Fila de ubicación** | Resultado adaptado de un bolsín: cuatro valores en este orden —número de bolsín, latitud, longitud y fecha/hora de última actualización—. Los tres modelos producen filas con la misma forma; un bolsín sin ubicación no produce fila (D-18). |
 | **Consulta de solo lectura** | El CU 36 no cambia el estado de bolsines, remitos ni documentación ni guarda registros nuevos en la base. Su único efecto externo es la notificación. |
 
 ### Convención de nombres de los diagramas (y desviaciones documentadas)
@@ -66,7 +68,8 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 | `<<Emtity>> Usuario` | Se implementa como `<<Entity>> Usuario` | Error de tipeo del estereotipo. |
 | `fecharHoraFin`, `fecharHoraInicio` | `fechaHoraFin`, `fechaHoraInicio` | Error de tipeo; sin él el nombre no es legible. Se anota la desviación en el código. |
 | `1...*` (Bolsin → CambioEstadoBolsin) | `1..*` | Notación inválida en UML; la intención (uno o más) no cambia. |
-| `Iterador[ ]` (`IAgregado`) — **fase 2** | Colección de `IIterador` | `[]` sobre una interfaz no es representable; se usa una colección. Solo aplica a la vista con Iterator, diferida a la fase 2 (D-14). |
+| `InterfazGPS` (vista esencial) | Se materializa como `IAdaptadorGPS`, el *Target* del Adapter | El diseño del grupo reemplaza la frontera única de la vista esencial por la interfaz del patrón con tres adaptadores (D-18). La operación `obtenerDatosLocalizacion()` conserva su nombre. |
+| `Bolsin[]` y `String[][]` (`IAdaptadorGPS`) | Se conservan como arreglos de Java en la firma | Los tipos del diseño son representables tal cual; las filas se devuelven como `String[][]` (D-18). |
 | `new()` en `Bolsin`, `Remito`, `Usuario` | Constructor de la clase | En Java la creación es el constructor; la operación se documenta como tal. En `Bolsin` y `Remito` el constructor recibe además el `EstadoRepository` para resolver el estado inicial (D-16). |
 | `Bolsin` no declara `esEnviado()` | Se agrega la operación `esEnviado()` al `Bolsin` | D-17: el bolsín resuelve su estado por la cadena de cambios de estado y debe poder responder si está en tránsito sin comparar cadenas en el gestor. Se documenta también en el Anexo A.4. |
 | `Bolsin → Remito` (multiplicidad `1..*`, agregación con el rombo del lado del Bolsín) | Se implementa tal cual: un bolsín agrupa **uno o más** remitos. La navegabilidad `Remito → Bolsin` (a lo sumo un bolsín) es una decisión de implementación fijada por `docs/domain.md`, no una corrección al diagrama | El diagrama modela la composición del bolsín; `docs/domain.md` fija la cardinalidad del lado del remito y no contradice la agregación. |
@@ -74,6 +77,7 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 | Estados del Remito | Se implementan los 7 valores de `docs/domain.md` (incluye `Recibido y rechazado`) | El diagrama de máquinas transcrito muestra 6 y omite ese estado, que el ERS y `docs/domain.md` sí exigen (D-9). |
 | `Recibido en CM destino` (prosa) / `RecibidoEnCMDestino` (diagrama) | Se persiste el identificador del diagrama y se muestra la etiqueta legible | Misma cosa, dos representaciones: valor y rótulo. |
 | `DeBaja` (diagrama) / `De baja` (prosa y ERS) | Se persiste el identificador del diagrama y se muestra la etiqueta legible | Misma cosa, dos representaciones: valor y rótulo. |
+| `Bolsin` no declara `obtenerCodigoCMOrigen()` ni `obtenerCodigoCMDestino()` (revisión 2) | Se agregan las dos operaciones de consulta | Los adaptadores las necesitan para enviar el código de CM a la API (D-18). Se documentan también en el Anexo A.4. |
 | `Sesion` solo declara `getUsuarioLogueado()` | Se agrega la creación y el cierre de la sesión | El inicio de sesión mínimo (D-7) los necesita; el diagrama no los declara porque el CU 36 asume la sesión abierta. |
 
 ## Alcance
@@ -84,8 +88,8 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 2. La pantalla de consulta de seguimiento de bolsines con su acceso desde el sistema.
 3. La identificación del usuario logueado, su CM y su permiso para operar el CU.
 4. La selección de los bolsines `Enviado` de la CM del usuario.
-5. La obtención de ubicaciones desde el GPS Tracker, con los tres modelos del ERS y sus tres formatos, resueltos por una única frontera `InterfazGPS` (D-15).
-6. El recorrido directo de los bolsines en tránsito y de los cambios de estado de cada bolsín, con el filtro por precinto y CM destino aplicado durante el recorrido (v1 sin Iterator, D-14).
+5. La obtención de ubicaciones desde la **API de GPS de la cátedra**, con los tres modelos del ERS y sus tres formatos, mediante el **patrón Adapter**: una interfaz `IAdaptadorGPS` y un adaptador por modelo, con el modelo elegido por configuración (D-18, D-19, D-22).
+6. El recorrido directo de los bolsines en tránsito y de los cambios de estado de cada bolsín, con el filtro por precinto y CM destino aplicado durante el recorrido (sin Iterator, D-14, D-20).
 7. La visualización de los bolsines en un mapa con un marcador por bolsín y la selección de un bolsín.
 8. Los filtros por número de precinto y por CM destino.
 9. La confirmación y el envío del correo de notificación al GCM destino (delegando en el CU 31).
@@ -96,7 +100,10 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 
 ## Fuera de alcance
 
-- **Patrones de diseño: Iterator y Adapter quedan fuera del alcance de esta versión.** La v1 implementa la **vista esencial** (14 clases) sin `IIterador`, `IAgregado`, `IteradorBolsines`, `IteradorCambiosEstado` ni adaptadores por modelo de GPS; se incorporan **uno por vez en una fase posterior** (fase 2, D-14/D-15). No se eliminan del documento: la vista con patrones y sus clases se conservan en los Anexos A.2, A.3 y A.5.1, y los requisitos exclusivos del patrón quedan marcados como diferidos.
+- **Patrón Iterator: eliminado del proyecto (D-20).** El diseño del grupo usa Adapter como patrón acordado; `IIterador`, `IAgregado`, `IteradorBolsines` e `IteradorCambiosEstado` no forman parte del alcance y su código sin uso se elimina. RF-022 queda sin efecto.
+- **Otros patrones GoF** (Observer y la separación servicio/notificador de la notificación): fuera de alcance.
+- **Simulador de GPS propio e interruptor de fallos:** se eliminan; la API de la cátedra los reemplaza (D-19). El sistema no modifica ni administra los datos de esa API.
+- **Selección del modelo de GPS por bolsín** (regla de la v1 por número de bolsín) y **combinar modelos en una misma consulta**: fuera de alcance; el modelo es uno solo por configuración (D-22).
 - CU 19 (Generar bolsín) y CU 28 (Registrar recepción de bolsín) como funcionalidades navegables: solo se usan como contexto y para justificar el modelo y los datos semilla.
 - CU 31 (Notificar ubicación de bolsín) más allá de lo necesario para enviar el correo del paso 11: no se implementa su pantalla ni su gestión de reintentos ni su historial.
 - Autenticación corporativa real (directorio, SSO, Microsoft Graph), JWT, recuperación de contraseña, alta y baja de usuarios, y expiración automática de sesión por inactividad. El mecanismo mínimo se fija en D-7.
@@ -112,7 +119,7 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 
 ## Requisitos funcionales
 
-> Convención de esta revisión: los requisitos agregados después de la auditoría llevan sufijo (`RF-031b`, `RF-010b`, `RF-010c`, `RF-010d`, `RF-022b`) para no renumerar los existentes. Los 50 RF originales conservan su número. Los requisitos exclusivos de la vista con patrones se conservan marcados `(diferido a fase 2 – D-14)` en lugar de eliminarse.
+> Convención de esta revisión: los requisitos agregados después de la auditoría llevan sufijo (`RF-031b`, `RF-010b`, `RF-010c`, `RF-010d`, `RF-022b`) para no renumerar los existentes. Los 50 RF originales conservan su número. RF-022 (Iterator) queda sin efecto por D-20 y su número no se reutiliza. La revisión 2 agrega `RF-014b`, `RF-014c`, `RF-016b` y `RF-045b` con el mismo criterio.
 
 ### A. Sesión y acceso al caso de uso (RF-001 a RF-009)
 
@@ -135,29 +142,34 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 
 ### C. Ubicación desde el GPS Tracker (RF-014 a RF-018)
 
-- **RF-014.** CUANDO se completa la selección de bolsines, EL SISTEMA debe solicitar al GPS Tracker la ubicación de cada bolsín con los parámetros que exige el modelo correspondiente —clave de API siempre, número de bolsín siempre y el código de CM según el modelo (tabla siguiente)— y autenticarse con la clave de API configurada, a través de una **única frontera `InterfazGPS.obtenerDatosLocalizacion()`** que resuelve internamente el modelo del bolsín (D-15).
-- **RF-015.** EL SISTEMA debe obtener de cada consulta al GPS Tracker el número de bolsín, la latitud, la longitud y la fecha/hora de última actualización, y normalizarlos a una misma forma antes de usarlos.
-- **RF-016.** EL SISTEMA debe soportar los tres modelos de GPS Tracker del ERS —`XTR-4500L` (`getBolsinLocation()`), `NavTrack QX-7A` (`retrieveTrackingData()`) y `GeoPulse MTR-900` (`fetchCargoPositions()`)— y procesar sus tres formatos de respuesta (objeto JSON en texto, cadena de ítems separados por comas y matriz de valores) desde esa misma frontera, sin una clase por modelo en la v1.
-- **RF-017.** SI el GPS Tracker informa una latitud fuera del intervalo [-90, 90] o una longitud fuera del intervalo [-180, 180], o no informa alguno de los cuatro datos de la ubicación, ENTONCES EL SISTEMA debe descartar esa respuesta y tratar el bolsín como sin ubicación (A3).
+> **Revisión 2.** RF-014 a RF-017 se reescriben para el patrón Adapter y la API de la cátedra (D-18, D-19); RF-014b, RF-014c y RF-016b son nuevos. RF-018 no cambia.
+
+- **RF-014.** CUANDO se completa la selección de bolsines, EL SISTEMA debe crear un adaptador del **modelo de GPS configurado** y enviarle **en una sola llamada** —`obtenerDatosLocalizacion(bolsines)`— la colección completa de bolsines en tránsito de la CM del usuario logueado; el gestor no recorre los bolsines para consultar el GPS (D-18).
+- **RF-014b.** CUANDO el adaptador recibe la colección, EL SISTEMA debe, para cada bolsín y en orden, obtener su número, invocar la operación del modelo con los parámetros de la tabla siguiente, autenticarse con la clave de API de ese modelo enviada en el encabezado `X-API-Key`, guardar la respuesta cruda y adaptarla a una fila de ubicación; al terminar, debe devolver todas las filas obtenidas (D-18).
+- **RF-014c.** EL SISTEMA debe crear un adaptador nuevo en cada consulta de ubicaciones (incluido el reintento de A3), de modo que ninguna respuesta ni fila de una consulta quede visible en otra consulta ni para otro usuario (D-18).
+- **RF-015.** EL SISTEMA debe adaptar la respuesta de cada modelo a una fila de ubicación con número de bolsín, latitud, longitud y fecha/hora de última actualización, y aceptar la fecha/hora con o sin segundos (`2026-03-07T12:30` y `2026-03-07T12:32:15`).
+- **RF-016.** EL SISTEMA debe soportar los tres modelos de GPS Tracker del ERS —`XTR-4500L` (`getBolsinLocation()`), `NavTrack QX-7A` (`retrieveTrackingData()`) y `GeoPulse MTR-900` (`fetchCargoPositions()`)— con **un adaptador por modelo** que procese su formato de respuesta (JSON con una lista de ítems, texto plano con valores separados por comas y matriz de valores) y que produzca filas con la misma forma (D-18).
+- **RF-016b.** EL SISTEMA debe usar el modelo de GPS indicado en la configuración para todas las consultas; SI la configuración no indica un modelo válido o falta la clave de API de ese modelo, ENTONCES EL SISTEMA no debe consultar el GPS y debe informar al EB que la ubicación no está disponible por un error de configuración, sin perder el listado de bolsines (D-22).
+- **RF-017.** SI la respuesta de un bolsín no llega dentro del tiempo de espera configurado, o la API responde con error (clave rechazada, parámetros inválidos, bolsín inexistente o código de CM que no coincide), o informa una latitud fuera de [-90, 90], una longitud fuera de [-180, 180] o le falta alguno de los cuatro datos, ENTONCES EL SISTEMA debe omitir la fila de ese bolsín, seguir con el siguiente y tratarlo como sin ubicación (A3). El gestor identifica los bolsines sin ubicación comparando los números enviados con los de las filas devueltas.
 - **RF-018.** MIENTRAS se esperan las respuestas del GPS Tracker, EL SISTEMA debe mostrar que la consulta está en curso y no debe bloquear la pantalla ni descartar las ubicaciones ya recibidas.
 
-**Parámetros de invocación por modelo de GPS Tracker** (detalle verificable de RF-014 a RF-016; son las tres operaciones del ERS que el simulador debe exponer y que la única `InterfazGPS` invoca según el modelo):
+**Parámetros de invocación por modelo de GPS Tracker** (detalle verificable de RF-014b a RF-016; contrato de la API de la cátedra, D-19):
 
-| Modelo | Operación del ERS (contrato del simulador) | Parámetros | Formato de respuesta |
+| Modelo | Operación del ERS | Parámetros (además de la clave en `X-API-Key`) | Formato de respuesta |
 | --- | --- | --- | --- |
-| `XTR-4500L` | `getBolsinLocation()` | clave de API + número de bolsín (entero) + **código de CM origen** | JSON en texto con número, latitud, longitud y última actualización. |
-| `NavTrack QX-7A` | `retrieveTrackingData()` | clave de API + número de bolsín (entero) + **código de CM destino** | Cadena única con ítems separados por comas. |
-| `GeoPulse MTR-900` | `fetchCargoPositions()` | clave de API + número de bolsín (entero), **sin código de CM** | Matriz con número, latitud, longitud y última actualización. |
+| `XTR-4500L` | `getBolsinLocation()` | número de bolsín (entero) + **código de CM origen** (el de la CM del usuario logueado, que el adaptador recibe una vez al crearse) | JSON: `{"items":[{"numeroBolsin":101,"latitud":-31.4201,"longitud":-64.1888,"fechaHoraUltimaActualizacion":"2026-03-07T12:30:00"}]}` |
+| `NavTrack QX-7A` | `retrieveTrackingData()` | número de bolsín (entero) + **código de CM destino** (lo pide a cada bolsín) | Texto plano: `101,-31.4201,-64.1888,2026-03-07T12:30` (sin segundos) |
+| `GeoPulse MTR-900` | `fetchCargoPositions()` | número de bolsín (entero), **sin código de CM** | Matriz: `[[101,-31.4201,-64.1888,"2026-03-07T12:30"]]` |
 
-> La v1 no introduce un adaptador por modelo (D-15): una única implementación de `InterfazGPS` decide el modelo del bolsín y normaliza la respuesta. El desdoblamiento en un adaptador por modelo queda para la fase 2, sin cambios en este contrato.
+**Respuestas de error de la API de la cátedra** (todas llevan a "sin ubicación" para ese bolsín, RF-017): clave incorrecta o de otro modelo → 401; parámetros faltantes o inválidos → 400; bolsín inexistente → 404; código de CM que no coincide con el bolsín (origen en `XTR-4500L`, destino en `NavTrack QX-7A`) → 404.
 
 ### D. Mapa, recorrido y filtros (RF-019 a RF-027, con RF-022b)
 
 - **RF-019.** CUANDO el SISTEMA obtiene al menos una ubicación, debe mostrar un mapa con un marcador por cada bolsín ubicado.
 - **RF-020.** CUANDO el EB señala un marcador, EL SISTEMA debe mostrar los datos del bolsín: número de bolsín, precinto vigente, CM destino, fecha/hora de última actualización y coordenadas.
 - **RF-021.** CUANDO se muestra el mapa, EL SISTEMA debe habilitar la selección de un bolsín y los filtros por número de precinto y por CM destino.
-- **RF-022 (diferido a fase 2 – D-14).** EL SISTEMA debe recorrer los bolsines en tránsito con el iterador de bolsines y los cambios de estado de cada bolsín con el iterador de cambios de estado (`IIterador` / `IAgregado`), de modo que el recorrido termine cuando el iterador informa que finalizó y el estado actual se obtenga del recorrido de sus cambios de estado. Se conserva para la fase 2; la v1 lo satisface con RF-022b.
-- **RF-022b (v1).** CUANDO el SISTEMA obtiene los bolsines en tránsito, debe recorrer directamente la colección ya cargada y, para cada bolsín, recorrer directamente sus cambios de estado hasta encontrar el actual, sin patrón Iterator (D-14); el recorrido de cada colección termina cuando se agotan sus elementos y el filtro por precinto y CM destino se evalúa durante ese recorrido. Requisito agregado en esta revisión con sufijo.
+- **RF-022 — sin efecto (D-20).** Requería recorrer bolsines y cambios de estado con `IIterador` / `IAgregado`. El patrón Iterator se eliminó del proyecto; el número no se reutiliza.
+- **RF-022b.** CUANDO el SISTEMA obtiene los bolsines en tránsito, debe recorrer directamente la colección ya cargada y, para cada bolsín, recorrer directamente sus cambios de estado hasta encontrar el actual, sin patrón Iterator (D-14, D-20); el recorrido de cada colección termina cuando se agotan sus elementos y el filtro por precinto y CM destino se evalúa durante ese recorrido.
 - **RF-023.** CUANDO el EB completa el filtro por número de precinto, EL SISTEMA debe normalizar el valor ingresado (sin espacios ni ceros a la izquierda), validar que sea numérico y aplicar el filtro durante el recorrido de la colección, mostrando únicamente los bolsines cuyo precinto vigente coincida exactamente con ese valor, sin volver a consultar al GPS (D-10).
 - **RF-024.** CUANDO el EB elige una CM destino en el filtro, EL SISTEMA debe aplicar el filtro durante el recorrido de la colección y mostrar únicamente los bolsines cuya CM destino sea esa.
 - **RF-025.** CUANDO se aplican los dos filtros a la vez, EL SISTEMA debe combinarlos con Y lógico, de modo que se muestren solo los bolsines que satisfacen ambos.
@@ -189,34 +201,44 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 
 - **RF-042.** EL SISTEMA no debe modificar el estado de bolsines, remitos ni documentación durante la consulta; el único efecto externo admitido es el envío del correo de notificación.
 - **RF-043.** EL SISTEMA no debe persistir las notificaciones enviadas: cada notificación debe dejar evidencia en el registro de la aplicación con destinatario, número de bolsín, coordenadas y fecha/hora en que se generó.
-- **RF-044.** EL SISTEMA debe disponer, sin intervención manual sobre los datos, de los datos mínimos para operar el CU según el detalle de semilla de esta sección: la CMC como CM del EB logueado, tres CMJ (dos usadas como destino y una sin bolsines en tránsito), los roles EB, ED y GCM, un GCM con correo por cada CM destino del CU, los usuarios con sus credenciales de demostración, los estados del bolsín y del remito, los tipos de documento y seis bolsines con sus precintos, remitos, detalle de documentación y documentaciones.
+- **RF-044 (revisión 2).** EL SISTEMA debe disponer, sin intervención manual sobre los datos, de los datos mínimos para operar el CU según el detalle de semilla de esta sección, **alineados con la API de GPS de la cátedra** (D-21): las once comisiones médicas que conoce la API, con su código; los roles EB, ED y GCM; un EB por cada CM origen de la API; un GCM con correo por cada CM destino; un EB de una CM sin bolsines en tránsito; un ED; los estados del bolsín y del remito; los tipos de documento; los diez bolsines de la API (101 a 110) en estado `Enviado` con la misma CM origen y destino que la API; y los bolsines propios 111, 112 y 113 descritos en la tabla, cada uno con su precinto, remito, detalle de documentación y documentaciones.
 - **RF-045.** EL SISTEMA debe cargar esos datos mínimos de forma idempotente: reiniciar la aplicación no debe duplicar comisiones, empleados, usuarios, bolsines, remitos, documentaciones ni cambios de estado.
-- **RF-046.** EL SISTEMA debe incluir datos que permitan demostrar los flujos alternativos sin editar datos a mano: A1 cambiando la sesión al segundo EB de una CMJ sin bolsines en tránsito, A2 consultando un precinto inexistente y A3 accionando el interruptor de fallos del simulador de GPS (fallo de un bolsín y fallo total), no con datos semilla que simulen el fallo.
+- **RF-045b.** CUANDO se pasa de la semilla de la revisión 1 (CMC, CMJ1 a CMJ3 y bolsines 1001 a 1006) a la de la revisión 2, la base de desarrollo se recrea desde cero borrando la base local una única vez; esa migración queda documentada y la semilla de la revisión 2 no borra datos por su cuenta (D-21, constitución §5).
+- **RF-046 (revisión 2).** EL SISTEMA debe incluir datos que permitan demostrar los flujos alternativos sin editar datos a mano: A1 iniciando sesión con el EB de una CM sin bolsines en tránsito, A2 consultando un precinto inexistente, A3 parcial con los bolsines propios que la API no conoce (111 y 112) y A3 total con la API de la cátedra detenida (D-19, D-21).
 
 #### Semilla de demostración (detalle verificable de RF-044 a RF-046)
 
-Las credenciales de esta tabla son de demostración y **no son secretos reales**: viajan en los datos semilla del repositorio y la contraseña se almacena hasheada, nunca en texto plano (NRF-006). Regla de composición (decisión del usuario): **usuario = rol + código de CM en minúsculas separados por punto** —el EB de la CMC usa solo `eb`— y **contraseña = código de la CM en mayúsculas**.
+Las credenciales de esta tabla son de demostración y **no son secretos reales**: viajan en los datos semilla del repositorio y la contraseña se almacena hasheada, nunca en texto plano (NRF-006). Regla de composición (decisión del usuario, se mantiene): **usuario = rol + código de CM en minúsculas separados por punto** y **contraseña = código de la CM en mayúsculas**. Ejemplo: `eb.cm-cba-01` / `CM-CBA-01`.
+
+> **Revisión 2 (D-21).** Esta semilla reemplaza a la de la revisión 1 (CMC, CMJ1 a CMJ3 y bolsines 1001 a 1006), que la API de la cátedra no conoce. Los códigos de CM, los números de bolsín y los pares origen–destino de 101 a 110 son **los de la API**: si no coinciden, la API responde 404.
 
 **Comisiones médicas y usuarios**
 
-| CM | Tipo | Usuario | Rol | Credenciales | Correo | Qué demuestra |
+| CM (código) | Nombre | EB (origen) | GCM (destino) con correo | Qué demuestra |
+| --- | --- | --- | --- | --- |
+| `CM-CBA-01` | Comisión Médica Córdoba 1 | `eb.cm-cba-01` | `gcm.cm-cba-01` | **CM principal de la demo:** bolsines 101, 111, 112 y 113. Destino de 104 y 109. |
+| `CM-ROS-02` | Comisión Médica Rosario 2 | `eb.cm-ros-02` | `gcm.cm-ros-02` | Origen de 102; destino de 101, 110 y 112. |
+| `CM-MDZ-03` | Comisión Médica Mendoza 3 | `eb.cm-mdz-03` | `gcm.cm-mdz-03` | Origen de 103; destino de 102 y 111. |
+| `CM-BA-01` | Comisión Médica Buenos Aires 1 | `eb.cm-ba-01` | `gcm.cm-ba-01` | Origen de 104; destino de 103 y 108. |
+| `CM-TUC-01` | Comisión Médica Tucumán 1 | `eb.cm-tuc-01` | — | Origen de 105. |
+| `CM-SLA-01` | Comisión Médica Salta 1 | `eb.cm-sla-01` | `gcm.cm-sla-01` | Origen de 106; destino de 105. |
+| `CM-JUJ-01` | Comisión Médica Jujuy 1 | `eb.cm-juj-01` | `gcm.cm-juj-01` | **A1:** su EB no tiene bolsines en tránsito (la CM solo es destino, de 106). |
+| `CM-NQN-01` | Comisión Médica Neuquén 1 | `eb.cm-nqn-01` | — | Origen de 107. |
+| `CM-MDQ-01` | Comisión Médica Mar del Plata 1 | `eb.cm-mdq-01` | `gcm.cm-mdq-01` | Origen de 108; destino de 107. |
+| `CM-LPL-01` | Comisión Médica La Plata 1 | `eb.cm-lpl-01` | — | Origen de 109. |
+| `CM-CBA-02` | Comisión Médica Córdoba 2 | `eb.cm-cba-02` | — | Origen de 110. |
+
+Además: `ed.cm-cba-01` / `CM-CBA-01` con rol ED en `CM-CBA-01` (CL-001: sesión válida sin permiso para el CU). El correo de cada GCM es `<usuario>@<código de CM en minúsculas>.gob.ar` (por ejemplo, `gcm.cm-ros-02@cm-ros-02.gob.ar`). Las CM que solo son origen no necesitan GCM.
+
+**Bolsines** (precinto = `600` + número; remito = `R-7` + número; documentación `EXP-2026-0` + número de tipo Expediente)
+
+| Número | Estado | CM origen | CM destino | En la API de la cátedra | Documentación extra | Qué demuestra |
 | --- | --- | --- | --- | --- | --- | --- |
-| CMC | Central | `eb` | EB | `eb` / `CMC` | — | CM del EB logueado; bolsines 1001 a 1004 y 1006. |
-| CMJ1 | Jurisdiccional | `gcm.cmj1` | GCM | `gcm.cmj1` / `CMJ1` | `gcm.cmj1@cmj1.gob.ar` | Destinatario del correo de 1001 y 1003. |
-| CMJ2 | Jurisdiccional | `gcm.cmj2` | GCM | `gcm.cmj2` / `CMJ2` | `gcm.cmj2@cmj2.gob.ar` | Destinatario del correo de 1002 y 1004. |
-| CMJ3 | Jurisdiccional | `eb.cmj3` | EB | `eb.cmj3` / `CMJ3` | — | A1: CMJ sin bolsines en tránsito. |
-| CMC | Central | `ed.cmc` | ED | `ed.cmc` / `CMC` | — | CL-001: sesión válida sin permiso para el CU. |
-
-**Bolsines**
-
-| Número | Estado | Precinto | CM origen | CM destino | GPS | Remito y documentación | Qué demuestra |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1001 | Enviado | 500101 | CMC | CMJ1 | Responde (`XTR-4500L`) | R-7001: EXP-2026-0001 (Expediente), OFI-2026-0007 (Oficio) | Flujo principal: mapa, selección y correo con detalle de documentación. |
-| 1002 | Enviado | 500102 | CMC | CMJ2 | Responde (`NavTrack QX-7A`) | R-7002: EXP-2026-0002 (Expediente) | Filtro por CM destino y segundo formato de GPS. |
-| 1003 | Enviado | 500103 | CMC | CMJ1 | Responde (`GeoPulse MTR-900`) | R-7003: EXP-2026-0003 (Expediente), OFI-2026-0008 (Oficio) | Filtros combinados (precinto + CM destino) y tercer formato de GPS. |
-| 1004 | Enviado | 500104 | CMC | CMJ2 | Responde (`XTR-4500L`) | R-7004: EXP-2026-0004 (Expediente) | A3: el interruptor del simulador lo deja sin respuesta sin tocar los datos. |
-| 1005 | Enviado | 500201 | CMJ1 | CMJ3 | Responde (`XTR-4500L`) | R-7005: EXP-2026-0005 (Expediente) | Exclusión por CM origen: no debe aparecer en la consulta del EB de la CMC. |
-| 1006 | Cerrado | 500301 | CMC | CMJ1 | No corresponde (no está en tránsito) | R-7006: EXP-2026-0006 (Expediente) | Exclusión por estado: no está en tránsito. |
+| 101 | Enviado | `CM-CBA-01` | `CM-ROS-02` | Sí | OFI-2026-0101 (Oficio) | Flujo principal con `eb.cm-cba-01`: mapa, selección y correo con detalle de documentación. |
+| 102 a 110 | Enviado | Los de la API | Los de la API | Sí | — | Los tres formatos con cada EB de origen y la exclusión por CM origen (no aparecen para `eb.cm-cba-01`). |
+| 111 | Enviado | `CM-CBA-01` | `CM-MDZ-03` | **No** | — | **A3 parcial:** la API responde 404 y queda sin ubicación. Filtro por CM destino. |
+| 112 | Enviado | `CM-CBA-01` | `CM-ROS-02` | **No** | OFI-2026-0112 (Oficio) | A3 parcial (segundo bolsín) y **filtros combinados**: precinto `600101` + destino `CM-ROS-02` deja solo 101. |
+| 113 | Cerrado | `CM-CBA-01` | `CM-ROS-02` | No corresponde | — | Exclusión por estado: no está en tránsito. |
 
 ### H. Presentación (RF-047 a RF-050)
 
@@ -237,12 +259,12 @@ Las credenciales de esta tabla son de demostración y **no son secretos reales**
 
 | Nro. | Requisito | Criterio medible |
 | --- | --- | --- |
-| NRF-001 | Rendimiento de la consulta | Con 100 bolsines en tránsito, la consulta completa (selección, ubicaciones y mapa dibujado) debe resolverse con mediana menor a 2 segundos en el entorno local. Se verifica con un test de rendimiento del backend que **genera los 100 bolsines en el propio test**: la semilla de desarrollo se mantiene en cuatro bolsines y no se agranda para medir. |
-| NRF-002 | Tolerancia a fallos de integración | Apagar el simulador de GPS o forzar un error de correo no pierde los datos ya cargados ni inutiliza la pantalla; se verifica con A3 y con el reintento. |
+| NRF-001 | Rendimiento de la consulta | Con 100 bolsines en tránsito, la consulta completa (selección, ubicaciones y mapa dibujado) debe resolverse con mediana menor a 2 segundos en el entorno local. Se verifica con un test de rendimiento del backend que **genera los 100 bolsines en el propio test**: la semilla de desarrollo no se agranda para medir. El GPS se reemplaza en ese test por un adaptador simulado: no depende de la API de la cátedra. |
+| NRF-002 | Tolerancia a fallos de integración | Detener la API de GPS de la cátedra, que responda con error a un bolsín o forzar un error de correo no pierde los datos ya cargados ni inutiliza la pantalla; un error de un bolsín no interrumpe la consulta de los demás. Se verifica con A3 y con el reintento. |
 | NRF-003 | Diseño responsive | La pantalla es usable desde 375 px de ancho, sin desplazamiento horizontal; el mapa conserva una altura útil y los filtros se apilan en móvil. |
 | NRF-004 | Compatibilidad | Funciona en las versiones actuales de Chrome, Edge y Firefox, con la consola del navegador sin errores. |
 | NRF-005 | Trazabilidad del estado mostrado | El estado de cada bolsín se deriva del último cambio de estado registrado, con empleado responsable y fecha/hora generada por el reloj del servidor; no se deduce ni se recalcula en la interfaz. |
-| NRF-006 | Seguridad y privacidad | La consulta solo devuelve bolsines de la CM del usuario logueado; las contraseñas se almacenan hasheadas —incluidas las credenciales de semilla, que no son secretos reales— y nunca se devuelven en una respuesta ni se escriben en el registro de la aplicación; la clave de API del GPS y las credenciales de correo van por configuración de entorno; los errores inesperados no exponen detalles internos. |
+| NRF-006 | Seguridad y privacidad | La consulta solo devuelve bolsines de la CM del usuario logueado; las contraseñas se almacenan hasheadas —incluidas las credenciales de semilla, que no son secretos reales— y nunca se devuelven en una respuesta ni se escriben en el registro de la aplicación; las claves de API del GPS (una por modelo) y las credenciales de correo van por configuración, nunca escritas en el código ni en el registro de la aplicación; los errores inesperados no exponen detalles internos. |
 | NRF-007 | Mantenibilidad | Tests de dominio sin levantar el framework, tests de la capa HTTP del CU y build del frontend sin errores ni advertencias nuevas. |
 | NRF-008 | Persistencia y durabilidad de datos | Los datos sobreviven al reinicio de la aplicación; la recarga de datos semilla no duplica registros. |
 | NRF-009 | Usabilidad del error | Todo error se informa con un mensaje en español que dice qué pasó y qué puede hacer el EB. |
@@ -267,42 +289,55 @@ Las credenciales de esta tabla son de demostración y **no son secretos reales**
 | CL-013 | El EB recarga la página en mitad de la consulta. | La consulta se reinicia desde cero; el identificador de sesión se pierde porque solo vivía en memoria y se debe iniciar sesión de nuevo. |
 | CL-014 | Dos bolsines están exactamente en las mismas coordenadas. | Se ven los dos marcadores (desplazamiento mínimo o agrupación visual) y ambos se pueden seleccionar. |
 | CL-015 | El EB confirma sin haber seleccionado bolsín. | La acción de confirmar está deshabilitada mientras no haya selección. |
+| CL-016 | La API de la cátedra rechaza la clave de API (401), por ejemplo porque se configuró la clave de otro modelo. | Todos los bolsines quedan sin ubicación (A3 total); el detalle del error queda en el registro de la aplicación sin la clave, y la pantalla no muestra detalles internos. |
+| CL-017 | El código de CM enviado no coincide con el del bolsín en la API (404 en `XTR-4500L` o `NavTrack QX-7A`). | Ese bolsín queda sin ubicación (A3) y el resto continúa. |
+| CL-018 | La fecha/hora llega con o sin segundos en cualquiera de los tres modelos (verificado en T12: `XTR-4500L` la envía con segundos y `NavTrack QX-7A` y `GeoPulse MTR-900` sin segundos para el bolsín 101). | Se acepta en ambos casos y se muestra con el formato de RF-048. |
+| CL-019 | La API devuelve una respuesta con formato inesperado (JSON sin `items`, texto con menos de cuatro valores, matriz vacía o número de bolsín distinto del pedido). | Ese bolsín queda sin ubicación (A3); no se lanza el error hacia el gestor. |
+| CL-020 | El modelo de GPS configurado no es uno de los tres valores admitidos o falta su clave. | No se consulta el GPS; se informa el error de configuración (RF-016b) y el listado sigue visible. |
+| CL-021 | La API de la cátedra está detenida o no acepta conexiones. | Cada bolsín agota la espera o falla al conectar y queda sin ubicación: A3 total con reintento. |
 
 ## Criterios de finalización
 
 Se considera terminado cuando, sobre datos semilla y con `mvn test` y `npm run build` en verde:
 
 1. Con las credenciales de semilla se inicia la sesión; con credenciales inválidas se rechaza; al cerrar sesión el identificador deja de operar y la fecha/hora de fin queda registrada.
-2. El EB ingresa, ve su CM (nombre y código) y el mapa con un marcador por cada bolsín `Enviado` **con ubicación obtenida** de su CM (en la semilla, los bolsines 1001 a 1004); los bolsines de otra CM (1005) y los que no están en tránsito (1006) no aparecen.
-3. Los filtros por precinto y por CM destino —aplicados durante el recorrido de la colección en el backend, con la misma semántica que exigirá la fase 2— reducen los marcadores y el listado, se combinan y se pueden limpiar.
+2. El EB ingresa, ve su CM (nombre y código) y el mapa con un marcador por cada bolsín `Enviado` **con ubicación obtenida** de su CM (con `eb.cm-cba-01` y la API de la cátedra levantada, el bolsín 101 en el mapa y 111 y 112 en el listado sin ubicación); los bolsines de otra CM (102 a 110) y los que no están en tránsito (113) no aparecen.
+3. Los filtros por precinto y por CM destino —aplicados durante el recorrido de la colección en el backend, sin patrón Iterator— reducen los marcadores y el listado, se combinan y se pueden limpiar.
 4. La selección de un bolsín muestra su resumen y habilita la confirmación del correo; la confirmación produce el correo al GCM destino con número de bolsín, última actualización, coordenadas y detalle de la documentación del bolsín, y la evidencia queda en el registro de la aplicación.
-5. Se demuestran A1 cambiando la sesión al EB de la CMJ sin bolsines en tránsito, A2 con un precinto inexistente y A3 accionando el interruptor del simulador (fallo de un bolsín y fallo total) y su reintento, sin perder los datos ya cargados.
+5. Se demuestran A1 con `eb.cm-juj-01`, A2 con un precinto inexistente, A3 parcial con 111 y 112 (sin datos en la API) y A3 total con la API de la cátedra detenida, y el reintento recupera las ubicaciones al volver a levantarla, sin perder los datos ya cargados.
 6. A4 y A5 se comportan como se especifica: ni correo ni cambios de estado (A5 al cerrar el diálogo de confirmación sin enviar).
 7. Después de operar el CU, el estado de todos los bolsines, remitos y documentación es el mismo que antes, el historial de cambios no tiene registros nuevos y no hay notificaciones guardadas en la base.
 8. Los datos sobreviven al reinicio y una segunda carga del sistema no duplica registros.
 9. La pantalla se verifica en móvil (375 px) y la consola del navegador no muestra errores.
-10. Cada clase, atributo y operación de la **vista estática esencial** (14 clases) coincide con la tabla literal del **Anexo A.5** (nombres y conteos) y cada clase tiene su artefacto y su nota de trazabilidad en los Anexos A.1 y A.4, o su desviación registrada en la sección de convención de nombres; las clases de la vista con patrones (Anexos A.2, A.3 y A.5.1) no se implementan en esta versión y quedan para la fase 2 (D-14).
+10. Cada clase, atributo y operación de la **vista estática esencial** (14 clases) coincide con la tabla literal del **Anexo A.5** (nombres y conteos) y cada clase tiene su artefacto y su nota de trazabilidad en los Anexos A.1 y A.4, o su desviación registrada en la sección de convención de nombres; `InterfazGPS` se materializa como `IAdaptadorGPS` (D-18). Las clases del Adapter coinciden con el Anexo A.5.1, y no queda en el proyecto ninguna clase del patrón Iterator (D-20).
 11. El bolsín resuelve su estado por la cadena de cambios de estado (`buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()`) y su creación persiste el estado `Creado` resuelto desde el repositorio de estados; un estado inexistente produce error de negocio (D-16, D-17).
 12. El test de rendimiento pasa: con 100 bolsines en tránsito generados por el propio test, la consulta completa se resuelve con mediana menor a 2 s (NRF-001); la semilla de desarrollo no se agranda.
+13. **Adapter:** el gestor crea el adaptador del modelo configurado, le envía la colección en una sola llamada y no conoce ningún adaptador concreto fuera del punto de creación; cambiar la configuración a cada uno de los tres modelos devuelve filas con la misma forma; cada adaptador tiene tests de formato correcto, dato inválido, tiempo de espera y 404, y el gestor tiene un test con un adaptador simulado (D-18, D-22).
+14. No existen en el proyecto el simulador de GPS propio, su interruptor de fallos, la frontera única de GPS de la v1 ni la regla que elegía el modelo por número de bolsín (D-19, D-20, D-22).
 
 ## Dudas abiertas
 
-Ninguna pendiente (ver Decisiones).
+Pendientes de confirmar con el tutor; **no bloquean** este cambio (se trabaja con la resolución indicada):
+
+- [CONFIRMAR CON TUTOR] Que Adapter sea el patrón acordado. Resolución adoptada: sí (D-18).
+- [CONFIRMAR CON TUTOR] Que `solicitarDatosUbicacionBolsin()` y `adaptarDatosUbicacion()` formen parte de la interfaz y que `adaptarDatosUbicacion()` no reciba parámetros (estado en atributos del adaptador). Resolución adoptada: sí, tal como el diseño del grupo.
+- [CONFIRMAR CON TUTOR] Cómo se elige el modelo de GPS. Resolución adoptada: propiedad de configuración (D-22).
+- [CONFIRMAR CON TUTOR] Si el correo del CU 31 puede quedar simulado en el registro de la aplicación y si el mapa puede ser Leaflet en lugar de Google Maps. Resolución adoptada: sí (D-3, D-4).
 
 ## Anexo A — Trazabilidad diagramas → implementación
 
 > Anexo de control para la corrección del TP. No agrega requisitos: fija los nombres que deben respetarse. La organización por capas y los contratos de la API se detallan en `plan.md`.
 
-Los nombres de clases, atributos y operaciones se conservan **literalmente** como figuran en los diagramas; los paquetes son los del proyecto (`modelo`, `repositorio`, `gestor`, `api`, `patrones`, `servicio`, `config`; en el frontend `api`, `componentes`, `paginas`, `tema`). Modelo de referencia de la v1: **vista estática esencial y vista dinámica esencial**, sin patrones (D-14). Las vistas con Iterator (páginas 5 y 6) se conservan como **fase 2**.
+Los nombres de clases, atributos y operaciones se conservan **literalmente** como figuran en los diagramas; los paquetes son los del proyecto (`modelo`, `repositorio`, `gestor`, `api`, `patrones`, `servicio`, `config`; en el frontend `api`, `componentes`, `paginas`, `tema`). Modelo de referencia: **vista estática esencial y vista dinámica esencial** (D-14), con el **Adapter del GPS** de la revisión 2 (Anexos A.2 y A.5.1, D-18). El patrón Iterator se eliminó (D-20).
 
 ### A.1 Vista estática esencial (14 clases)
 
 | # | Clase del diagrama | Estereotipo | Artefacto previsto | Nombre conservado | Notas |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `InterfazConsultarSeguimientoBolsines` | Boundary | Página de la pantalla en `frontend/src/paginas` + controlador REST en `api` como puerta de entrada | Sí, en la página y en los manejadores de eventos | Los atributos `lblCMUsuarioLogueado`, `componenteMapa`, `btnConfirmar`, `datosBolsinesEnviados`, `lblMensajeExitoso` se materializan como estado o referencias del componente con el mismo nombre. Las 10 operaciones se implementan como manejadores de la pantalla (RF-006 a RF-032). |
-| 2 | `GestorConsultarSeguimientoBolsines` | Control | `gestor/GestorConsultarSeguimientoBolsines` | Sí, clase y las 11 operaciones | Sus **13 atributos** son campos privados del gestor: `usuarioLogueado`, `nombreCMUsuarioLogueado`, `codigoCM`, `encontradoEmpleado`, `arrayBolsinesCMOrigen`, `arrayBolsinesEnviados`, `cambioEstadoActualBolsin`, `apiKey`, `datosLocalizacionJSON`, `mapaObject`, `bolsinSeleccionado`, `destinoCMBolsinSeleccionado`, `emailGCM`. Orquesta el caso de uso y es el único punto transaccional. `finCU()` cierra la consulta (RF-032, RF-041). |
-| 3 | `InterfazCUNotificarUbicacionBolsin` | Boundary | `servicio/InterfazCUNotificarUbicacionBolsin` (interfaz) + una única implementación de correo de la v1 (sin la separación servicio/notificador de la fase 2) | Sí, con `enviarCorreo()` | Materializa la delegación en el CU 31 (RF-031). Las clases `ServicioNotificadorUbicacionBolsinMail` y `NotificadorUbicacionBolsinMail` quedan para la fase 2 (Anexo A.3). Ver D-2 y D-14. |
-| 4 | `InterfazGPS` | Boundary | `servicio/InterfazGPS` con `obtenerDatosLocalizacion()`, implementada por **una sola clase** que resuelve internamente el modelo (`XTR-4500L`, `NavTrack QX-7A`, `GeoPulse MTR-900`) y normaliza la respuesta | Sí | Los tres formatos se normalizan a la ubicación de cuatro datos (RF-014 a RF-016). Sin patrón Adapter en la v1 (D-15). |
+| 2 | `GestorConsultarSeguimientoBolsines` | Control | `gestor/GestorConsultarSeguimientoBolsines` | Sí, clase y las 11 operaciones | Sus **13 atributos** son campos privados del gestor: `usuarioLogueado`, `nombreCMUsuarioLogueado`, `codigoCM`, `encontradoEmpleado`, `arrayBolsinesCMOrigen`, `arrayBolsinesEnviados`, `cambioEstadoActualBolsin`, `apiKey`, `datosLocalizacionJSON`, `mapaObject`, `bolsinSeleccionado`, `destinoCMBolsinSeleccionado`, `emailGCM`. Orquesta el caso de uso y es el único punto transaccional. `finCU()` cierra la consulta (RF-032, RF-041). **Revisión 2:** es el *Client* del Adapter: `solicitarDatosLocalizacion()` crea el adaptador del modelo configurado con `new` y le envía la colección en una sola llamada (RF-014); `apiKey` guarda la clave del modelo configurado y `datosLocalizacionJSON` guarda las filas devueltas (`String[][]`). |
+| 3 | `InterfazCUNotificarUbicacionBolsin` | Boundary | `servicio/InterfazCUNotificarUbicacionBolsin` (interfaz) + una única implementación de correo de la v1 (sin la separación servicio/notificador) | Sí, con `enviarCorreo()` | Materializa la delegación en el CU 31 (RF-031). Las clases `ServicioNotificadorUbicacionBolsinMail` y `NotificadorUbicacionBolsinMail` quedan fuera de alcance (Anexo A.3). Ver D-2 y D-3. |
+| 4 | `InterfazGPS` | Boundary | **Revisión 2:** se materializa como `IAdaptadorGPS` (*Target* del Adapter) con sus tres adaptadores (Anexo A.2) | `obtenerDatosLocalizacion()` sí; la clase pasa a llamarse `IAdaptadorGPS` según el diseño del grupo | Los tres formatos se adaptan a filas de ubicación de cuatro datos (RF-014 a RF-016). Reemplaza la frontera única de la v1 (D-15 → D-18). |
 | 5 | `InterfazGoogleMaps` | Boundary | `servicio/InterfazGoogleMaps` con `obtenerMapa()` + componente de mapa en `frontend/src/componentes` | Sí | `obtenerMapa()` devuelve los parámetros de visualización (centro, zoom, marcadores), no un objeto de Google. El proveedor real es libre y sin clave (RF-019). Ver D-4. |
 | 6 | `Bolsin` | Entity | `modelo/Bolsin` | Sí, atributos y las 11 operaciones | `new()` es el constructor: recibe el `EstadoRepository` y crea el primer `CambioEstadoBolsin` con el estado `Creado` (RF-010b, D-16). `cerrar()`, `reabrir()`, `enviar()`, `recibir()`, `darDeBaja()` y `modificarBolsin()` implementan la máquina de estados del Bolsín; `obtenerBolsinXCMOrigen()`, `obtenerBolsinesEnviado()`, `buscarCambioEstadoActual()` y `obtenerCMDestino()` son de consulta (RF-010, RF-011, RF-012). `esEnviado()` (agregada, ver convención y A.4) resuelve el estado por la cadena de cambios (RF-010d, D-17). El CU 36 no invoca las de comando (RF-042). |
 | 7 | `Remito` | Entity | `modelo/Remito` | Sí, atributos y las 7 operaciones | `new()` es el constructor; el resto implementa la máquina de estados del Remito (no las invoca el CU 36). |
@@ -314,29 +349,30 @@ Los nombres de clases, atributos y operaciones se conservan **literalmente** com
 | 13 | `Usuario` | Entity | `modelo/Usuario` | Sí | Se corrige el estereotipo `<<Emtity>>` a `<<Entity>>`. `getPassword()` se usa solo para verificar credenciales (RF-001) y nunca se devuelve (NRF-006). |
 | 14 | `Sesion` | Entity | `modelo/Sesion` | Sí, con `getUsuarioLogueado()` | Resuelve el usuario de RF-004 y RF-007. La creación y el cierre son la desviación documentada de D-7 (RF-001, RF-005). |
 
-**Relaciones**: se implementan con los roles y multiplicidades del diagrama — `Remito → Estado` (`estado`, 1), `Empleado → Rol` (`rol`, 1), `Empleado → Usuario` (`usuario`), `Sesion → Usuario` (`usuario`, 1), `Empleado → ComisionMedica` (`asignadoA`, 1), `CambioEstadoBolsin → Estado` (`estado`, 1), `CambioEstadoBolsin → Empleado` (`responsableCE`, 1), `Bolsin → ComisionMedica` (`origen` y `destino`, 1), `Bolsin → Remito` (agregación, `1..*`), `Bolsin → CambioEstadoBolsin` (`cambioEstado`, 1..*), con la navegabilidad `Remito → Bolsin` a lo sumo uno. La relación **`Empleado → Usuario`** (rol `usuario`) es el sustento del login (RF-001 a RF-004) y del mensaje `esTuUsuario()` de la secuencia; `Sesion → Usuario` resuelve el usuario logueado (RF-007). Las dependencias del gestor con las interfaces (`InterfazConsultarSeguimientoBolsines`, `InterfazCUNotificarUbicacionBolsin`, `InterfazGPS`, `InterfazGoogleMaps`), con `Sesion`, `Empleado` y `Bolsin` se respetan como dependencias de uso, no como composición.
+**Relaciones**: se implementan con los roles y multiplicidades del diagrama — `Remito → Estado` (`estado`, 1), `Empleado → Rol` (`rol`, 1), `Empleado → Usuario` (`usuario`), `Sesion → Usuario` (`usuario`, 1), `Empleado → ComisionMedica` (`asignadoA`, 1), `CambioEstadoBolsin → Estado` (`estado`, 1), `CambioEstadoBolsin → Empleado` (`responsableCE`, 1), `Bolsin → ComisionMedica` (`origen` y `destino`, 1), `Bolsin → Remito` (agregación, `1..*`), `Bolsin → CambioEstadoBolsin` (`cambioEstado`, 1..*), con la navegabilidad `Remito → Bolsin` a lo sumo uno. La relación **`Empleado → Usuario`** (rol `usuario`) es el sustento del login (RF-001 a RF-004) y del mensaje `esTuUsuario()` de la secuencia; `Sesion → Usuario` resuelve el usuario logueado (RF-007). Las dependencias del gestor con las interfaces (`InterfazConsultarSeguimientoBolsines`, `InterfazCUNotificarUbicacionBolsin`, `IAdaptadorGPS`, `InterfazGoogleMaps`), con `Sesion`, `Empleado` y `Bolsin` se respetan como dependencias de uso, no como composición.
 
 **Máquinas de estados (D-11)**: `Bolsin.cerrar()`, `reabrir()`, `enviar()`, `recibir()`, `darDeBaja()`, `modificarBolsin()` y `Remito.agregarABolsin()`, `quitarDeBolsin()`, `enviarBolsin()`, `recibirYAceptar()`, `recibirYAceptarParcialmente()`, `cancelar()` se implementan y se validan **en el modelo**, con tests de dominio que rechazan las transiciones inválidas. Quedan **fuera de los RF y de los criterios de aceptación de esta spec** por decisión del usuario, y el CU 36 no las invoca: solo lee el estado actual (RF-010, RF-042).
 
-### A.2 Vista estática con Iterator — fase 2, no aplica a la v1
+### A.2 Vista con Adapter del GPS Tracker (revisión 2)
 
-> **Fase 2 (D-14).** Esta vista y sus clases **no se implementan funcionalmente en la v1**: `IIterador` e `IAgregado` quedan como transcripción del diagrama y no se crean en `patrones`. Se retoman cuando se incorpore el patrón, después de la versión funcional. Origen: páginas 5 y 6 del documento de Lucidchart ("Copia de PPAI - Bolsines", 6 páginas); en `DocumentosBase/Diagramas/` solo están las versiones `-Base`, por eso se transcribe de la sesión de Lucidchart.
+> **Revisión 2 (D-18).** Origen: diseño del grupo (`CAMBIOS_ADAPTER_GPS.md` §2). Roles del patrón: `GestorConsultarSeguimientoBolsines` = *Client*, `IAdaptadorGPS` = *Target*, los tres adaptadores = *Adapter* y las operaciones de la API de GPS de la cátedra = *Adaptee*.
 
-| # | Clase del diagrama | Estereotipo | Artefacto previsto (fase 2) | Nombre conservado | Notas |
+| # | Clase del diseño | Estereotipo / rol | Artefacto previsto | Nombre conservado | Notas |
 | --- | --- | --- | --- | --- | --- |
-| 15 | `IIterador` | Interface | `patrones` — interfaz del iterador. **No implementada en la v1 (fase 2)** | Sí: `posicion`, `primero()`, `siguiente()`, `haFinalizado()`, `comprobarFiltro()`, `elementoActual()` | En la fase 2, `comprobarFiltro()` será el punto del filtro por precinto y CM destino (RF-023, RF-024) y `haFinalizado()` cortará el recorrido. En la v1 el filtro se aplica durante el recorrido directo (RF-022b). |
-| 16 | `IAgregado` | Interface | `patrones` — interfaz del agregado. **No implementada en la v1 (fase 2)** | Sí: `crearIterador(elementos)` | En la fase 2 se implementarán las realizaciones `GestorConsultarSeguimientoBolsines ⇢ IAgregado`, `Bolsin ⇢ IAgregado`, `Bolsin ⇢ IIterador`, `CambioEstadoBolsin ⇢ IIterador` y la dependencia `IAgregado ⤳ IIterador`. |
+| 15 | `IAdaptadorGPS` | Interface / *Target* | Interfaz en `servicio` (o paquete a definir en `plan.md`) | Sí, con sus tres operaciones | El gestor solo depende de esta interfaz, salvo en el punto donde crea el adaptador concreto (RF-014). |
+| 16 | `AdaptadorXTR4500L` | *Adapter* | Implementación de `IAdaptadorGPS` | Sí | Se crea con la clave de API y el **código de la CM origen del usuario logueado**, que usa en todas las invocaciones de la consulta. |
+| 17 | `AdaptadorNavTrackQX7A` | *Adapter* | Implementación de `IAdaptadorGPS` | Sí | Se crea solo con la clave; el código de CM destino se lo pide a cada `Bolsin`, porque cambia por bolsín. |
+| 18 | `AdaptadorGeoPulseMTR900` | *Adapter* | Implementación de `IAdaptadorGPS` | Sí | Se crea solo con la clave; su respuesta cruda es una matriz (`String[][]`). |
 
-### A.3 Clases que aparecen en los diagramas de secuencia y no en el de clases — fase 2, no aplica a la v1
+Los adaptadores son **de uso único por consulta** (RF-014c): se crean con `new` en cada consulta y no son componentes compartidos con estado. Para que los adaptadores pidan los códigos de CM, `Bolsin` expone `obtenerCodigoCMOrigen()` y `obtenerCodigoCMDestino()`, que delegan en `ComisionMedica.getCodigo()` (agregadas, ver A.4).
 
-> **Fase 2 (D-14).** `IteradorBolsines`, `IteradorCambiosEstado`, `ServicioNotificadorUbicacionBolsinMail` y `NotificadorUbicacionBolsinMail` **no se implementan funcionalmente en la v1**. La notificación de la v1 se resuelve con una única implementación de `InterfazCUNotificarUbicacionBolsin` (Anexo A.1 #3). Origen: la secuencia con patrones (páginas 4 y 6 del documento de Lucidchart); en `DocumentosBase/Diagramas/` solo está la secuencia `-Base` (página 3).
+### A.3 Clases eliminadas o fuera de alcance
 
-| # | Clase de la secuencia | Artefacto previsto (fase 2) | Justificación |
-| --- | --- | --- | --- |
-| 17 | `IteradorBolsines` | `patrones` — implementación concreta de `IIterador` sobre bolsines. **No implementada en la v1 (fase 2)** | Es la realización concreta del iterador; en el diagrama de clases solo figuran la interfaz y las realizaciones. En la fase 2 recorrerá los bolsines con `[mientras haFinalizado() = false]`. |
-| 18 | `IteradorCambiosEstado` | `patrones` — implementación concreta de `IIterador` sobre cambios de estado. **No implementada en la v1 (fase 2)** | Idem; en la fase 2 recorrerá los `CambioEstadoBolsin` de un bolsín para encontrar el actual. |
-| 19 | `ServicioNotificadorUbicacionBolsinMail` | `servicio` — implementación de `InterfazCUNotificarUbicacionBolsin`. **No implementada en la v1 (fase 2)** | La interfaz de frontera es parte de la vista esencial (Anexo A.1 #3) y en la v1 tiene una única implementación de correo; la separación servicio/notificador llega con la fase 2. |
-| 20 | `NotificadorUbicacionBolsinMail` | `servicio` — componente que arma el mensaje y lo entrega al servidor de correo. **No implementado en la v1 (fase 2)** | Corresponde al detalle del paso de `enviarCorreo()` en la secuencia con patrones; en la v1 el mensaje se arma en la única implementación de la frontera y deja la evidencia en el registro de la aplicación (RF-043). |
+| Clase | Situación | Motivo |
+| --- | --- | --- |
+| `IIterador`, `IAgregado`, `IteradorBolsines`, `IteradorCambiosEstado` | **Eliminadas** (D-20) | El diseño del grupo usa Adapter; el código sin uso se elimina para no confundir en la defensa. |
+| `ServicioNotificadorUbicacionBolsinMail`, `NotificadorUbicacionBolsinMail` | Fuera de alcance | La notificación se resuelve con una única implementación de `InterfazCUNotificarUbicacionBolsin` (Anexo A.1 #3, D-3). |
+| Frontera única de GPS de la v1 y simulador de GPS propio | **Eliminados** (D-19) | La API de la cátedra y los adaptadores los reemplazan. |
 
 ### A.4 Artefactos añadidos que no están en los diagramas
 
@@ -345,6 +381,8 @@ Los nombres de clases, atributos y operaciones se conservan **literalmente** com
 | Repositorios de persistencia (`Bolsin`, `Remito`, `Estado`, `CambioEstadoBolsin`, `ComisionMedica`, `Empleado`, `Rol`, `Usuario`, `Sesion` y, por D-12, `Documentacion`, `DetalleRemito`, `TipoDocumento`) | No existe capa de persistencia en los diagramas, pero la entrega exige persistencia real. | Se agregan en `repositorio` como acceso a datos; no contienen reglas de negocio. Se listan en `plan.md`. |
 | `EstadoRepository` en los constructores de `Bolsin` y `Remito` | D-16: el estado inicial `Creado` se resuelve desde la base al crear la entidad, no con una cadena escrita en el código. | Consecuencia aceptada y explícita: el paquete `modelo` **depende de `repositorio`** y los tests de dominio necesitan un doble de `EstadoRepository`. Si el estado `Creado` del ámbito no existe, la creación falla con error de negocio (RF-010b, RF-010c). |
 | `Bolsin.esEnviado()` | No figura en el diagrama, que solo declara `buscarCambioEstadoActual()`; el gestor necesita preguntar si el bolsín está en tránsito sin comparar nombres de estado. | Se agrega a `modelo/Bolsin` y resuelve la cadena `buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()` (RF-010d, D-17). Registrada también en la convención de nombres. |
+| `Bolsin.obtenerCodigoCMOrigen()` y `Bolsin.obtenerCodigoCMDestino()` (revisión 2) | Los adaptadores `XTR-4500L` y `NavTrack QX-7A` necesitan el código de CM de cada bolsín, y el diseño no declara cómo obtenerlo. | Se agregan a `modelo/Bolsin` como consultas que delegan en `ComisionMedica.getCodigo()`; no cambian el estado (D-18). |
+| Configuración del GPS (revisión 2) | La API de la cátedra exige una clave por modelo y el modelo se elige por configuración. | URL base, modelo configurado, una clave de API por modelo y tiempo de espera, todo por configuración (D-19, D-22). |
 | DTOs de la API | Las entidades no se serializan. | Clases de transferencia en `api`; no alteran los nombres del dominio. |
 | Datos semilla | Requisito de la entrega (RF-044 a RF-046). | Se cargan desde la configuración de arranque, de forma idempotente, incluidas las credenciales de demostración. |
 | Pantalla y operaciones de inicio y cierre de sesión | Los diagramas del RCU36 no tienen clase de frontera de login: asumen la sesión abierta. | Se implementan en `frontend/src/paginas` + `api` + `gestor` como consecuencia de D-7 (RF-001 a RF-005); la desviación queda anotada acá y no altera ninguna clase del diagrama. |
@@ -359,7 +397,7 @@ Transcripción literal de la vista estática (páginas 2 y 3). Es la referencia 
 | 1 | `InterfazConsultarSeguimientoBolsines` | Boundary | `lblCMUsuarioLogueado`, `componenteMapa`, `btnConfirmar`, `datosBolsinesEnviados`, `lblMensajeExitoso` (5) | `opcionConsultarUbicacionBolsines()`, `habilitarPantalla()`, `crearPantallaUbicacionBolsines()`, `mostrarCMUsuarioLogueado()`, `mostrarBolsinesEnMapa()`, `habilitarSeleccionBolsinYFiltros()`, `tomarSeleccionBolsin()`, `confirmarInformeGCM()`, `tomarConfirmacion()`, `informarEjecucionExitosa()` (10) |
 | 2 | `GestorConsultarSeguimientoBolsines` | Control | `usuarioLogueado`, `nombreCMUsuarioLogueado`, `codigoCM`, `encontradoEmpleado`, `arrayBolsinesCMOrigen`, `arrayBolsinesEnviados`, `cambioEstadoActualBolsin`, `apiKey`, `datosLocalizacionJSON`, `mapaObject`, `bolsinSeleccionado`, `destinoCMBolsinSeleccionado`, `emailGCM` (13) | `tomarOpcionConsultarUbicacionBolsines()`, `comprobarEBLogueadoYBuscarSuCM()`, `obtenerBolsinesCMUsuarioLogueado()`, `obtenerBolsinesEnviados()`, `solicitarDatosLocalizacion()`, `obtenerMapa()`, `tomarSeleccionBolsinYFiltros()`, `tomarConfirmacion()`, `notificarGCMDestino()`, `informarEjecucionExitosa()`, `finCU()` (11) |
 | 3 | `InterfazCUNotificarUbicacionBolsin` | Boundary | — (0 en el diagrama) | `enviarCorreo()` (1) |
-| 4 | `InterfazGPS` | Boundary | — (0) | `obtenerDatosLocalizacion()` (1) |
+| 4 | `InterfazGPS` → `IAdaptadorGPS` (revisión 2) | Boundary | — (0) | `obtenerDatosLocalizacion()` (1); el detalle del Adapter está en A.5.1 |
 | 5 | `InterfazGoogleMaps` | Boundary | — (0) | `obtenerMapa()` (1) |
 | 6 | `Bolsin` | Entity | `fecha`, `numeroBolsin`, `numeroPrecinto`, `peso` (4) | `obtenerBolsinXCMOrigen()`, `obtenerBolsinesEnviado()`, `buscarCambioEstadoActual()`, `obtenerCMDestino()`, `new()`, `modificarBolsin()`, `cerrar()`, `reabrir()`, `enviar()`, `recibir()`, `darDeBaja()` (11) |
 | 7 | `Remito` | Entity | `fecha`, `numero` (2) | `new()`, `agregarABolsin()`, `quitarDeBolsin()`, `enviarBolsin()`, `recibirYAceptar()`, `recibirYAceptarParcialmente()`, `cancelar()` (7) |
@@ -373,14 +411,18 @@ Transcripción literal de la vista estática (páginas 2 y 3). Es la referencia 
 
 **Dato verificado contra el diagrama:** el usuario confirmó que las tres interfaces de frontera —`InterfazCUNotificarUbicacionBolsin`, `InterfazGPS` e `InterfazGoogleMaps`— van **sin atributos**, igual que en el diagrama `-Base`. Los conteos de esta tabla (0) quedan cerrados y no hay diferencia pendiente con la auditoría.
 
-#### A.5.1 Interfaces del iterador (páginas 5 y 6) — fase 2
+#### A.5.1 Clases del Adapter (revisión 2)
 
-> Transcripción literal de las interfaces de la vista con Iterator. **No se implementan en la v1** (D-14); se listan para conservar la trazabilidad del diagrama y se retoman en la fase 2.
+> Transcripción literal del diseño del grupo (`CAMBIOS_ADAPTER_GPS.md` §2). Referencia de nombres y conteos para la corrección.
 
 | # | Clase | Estereotipo | Atributos (cantidad) | Operaciones (cantidad) |
 | --- | --- | --- | --- | --- |
-| 15 | `IIterador` | Interface | `posicion: int` (1) | `primero(): void`, `siguiente(): void`, `haFinalizado(): boolean`, `comprobarFiltro(): boolean`, `elementoActual(): Object` (5) |
-| 16 | `IAgregado` | Interface | `iterador: Iterador[ ]` (1) | `crearIterador(elementos: Object[ ]): IIterador` (1) |
+| 15 | `IAdaptadorGPS` | Interface | — (0) | `obtenerDatosLocalizacion(bolsines: Bolsin[]): String[][]`, `solicitarDatosUbicacionBolsin(bolsines: Bolsin[]): void`, `adaptarDatosUbicacion(): void` (3) |
+| 16 | `AdaptadorXTR4500L` | Class | `apiKey: String`, `codigoCM: String`, `respuestaServicio: String`, `datosAdaptados: String[][]` (4) | `new(apiKey: String, codigoCM: String)` + las 3 de la interfaz |
+| 17 | `AdaptadorNavTrackQX7A` | Class | `apiKey: String`, `respuestaServicio: String`, `datosAdaptados: String[][]` (3) | `new(apiKey: String)` + las 3 de la interfaz |
+| 18 | `AdaptadorGeoPulseMTR900` | Class | `apiKey: String`, `respuestaServicio: String[][]`, `datosAdaptados: String[][]` (3) | `new(apiKey: String)` + las 3 de la interfaz |
+
+Comportamiento: `obtenerDatosLocalizacion(bolsines)` llama a `solicitarDatosUbicacionBolsin(bolsines)`, que recorre los bolsines; por cada uno obtiene el número con `getNumeroBolsin()`, invoca la operación de su modelo, guarda la respuesta en `respuestaServicio` y llama a `adaptarDatosUbicacion()`, que agrega la fila `[numero, latitud, longitud, fechaHora]` a `datosAdaptados`. Al final devuelve `datosAdaptados` (RF-014b, RF-015).
 
 ## Anexo B — Operaciones de los diagramas: consulta o comando
 
@@ -391,7 +433,7 @@ Clasificación: **C** = consulta (no modifica estado), **M** = comando (modifica
 | `InterfazConsultarSeguimientoBolsines` | — | — | UI: las 10 operaciones son de pantalla; `informarEjecucionExitosa()` y `mostrarBolsinesEnMapa()` solo presentan. |
 | `GestorConsultarSeguimientoBolsines` | `comprobarEBLogueadoYBuscarSuCM()`, `obtenerBolsinesCMUsuarioLogueado()`, `obtenerBolsinesEnviados()`, `solicitarDatosLocalizacion()` (consulta externa), `obtenerMapa()` (consulta externa) | `notificarGCMDestino()` (efecto externo: correo) | UI/control: `tomarOpcionConsultarUbicacionBolsines()`, `tomarSeleccionBolsinYFiltros()`, `tomarConfirmacion()`, `informarEjecucionExitosa()`, `finCU()` |
 | `InterfazCUNotificarUbicacionBolsin` | — | `enviarCorreo()` (efecto externo; incluye el detalle de documentación de RF-031b) | — |
-| `InterfazGPS` | `obtenerDatosLocalizacion()` | — | — |
+| `IAdaptadorGPS` y sus tres adaptadores | `obtenerDatosLocalizacion(bolsines)` (consulta externa) | `solicitarDatosUbicacionBolsin(bolsines)` y `adaptarDatosUbicacion()` modifican solo el estado interno del adaptador (`respuestaServicio`, `datosAdaptados`), no datos de negocio | F: `new(apiKey[, codigoCM])` |
 | `InterfazGoogleMaps` | `obtenerMapa()` | — | — |
 | `Bolsin` | `obtenerBolsinXCMOrigen()`, `obtenerBolsinesEnviado()`, `buscarCambioEstadoActual()`, `obtenerCMDestino()`, `esEnviado()` (agregada, D-17) | `modificarBolsin()`, `cerrar()`, `reabrir()`, `enviar()`, `recibir()`, `darDeBaja()` (máquina de estados; el CU 36 no las invoca, RF-042 y D-11) | F: `new()` (recibe `EstadoRepository`, D-16) |
 | `Remito` | — | `agregarABolsin()`, `quitarDeBolsin()`, `enviarBolsin()`, `recibirYAceptar()`, `recibirYAceptarParcialmente()`, `cancelar()` (máquina de estados del Remito; sin RF por D-11) | F: `new()` |
@@ -402,10 +444,8 @@ Clasificación: **C** = consulta (no modifica estado), **M** = comando (modifica
 | `Rol` | `esGCM()` | — | — |
 | `Usuario` | `getNombre()`, `getPassword()` (solo verificación de credenciales, NRF-006) | `setNombre()`, `setPassword()` | F: `new()` |
 | `Sesion` | `getUsuarioLogueado()` | — | La creación y el cierre de sesión no figuran en el diagrama: los incorpora D-7 y se registran como desviación documentada (RF-001, RF-005). |
-| `IIterador` — **fase 2, no implementada en la v1** | `haFinalizado()`, `comprobarFiltro()`, `elementoActual()` | `primero()`, `siguiente()` (avanzan la posición del iterador) | — |
-| `IAgregado` — **fase 2, no implementada en la v1** | — | — | F: `crearIterador(elementos)` |
 
-> `Bolsin.esEnviado()` es una operación de consulta agregada por D-17 (ver Anexo A.4); las filas `IIterador` e `IAgregado` corresponden a la fase 2 (D-14) y no se implementan en la v1.
+> `Bolsin.esEnviado()` es una operación de consulta agregada por D-17 (ver Anexo A.4); `obtenerCodigoCMOrigen()` y `obtenerCodigoCMDestino()` son consultas agregadas por D-18.
 
 **Conclusión de trazabilidad:** todas las operaciones que el CU 36 necesita sobre el dominio son de consulta, más una sola de comando externo (`notificarGCMDestino()` → `enviarCorreo()`) que no toca datos de negocio ni deja registros en la base. Eso es exactamente lo que exigen RF-042 y RF-043, y lo que permite implementar el caso de uso sin inventar transiciones de estado. Las únicas escrituras del sistema son las de la sesión (RF-001, RF-005) y la carga inicial de datos (RF-044, RF-045).
 
@@ -420,14 +460,14 @@ Cada decisión quedó aprobada; se registra la resolución adoptada y su motivo.
 - **D-2. Clases de la secuencia que no están en el diagrama de clases.**
   *Resolución:* `IteradorBolsines` e `IteradorCambiosEstado` son las implementaciones concretas de `IIterador`; `ServicioNotificadorUbicacionBolsinMail` es la implementación de `InterfazCUNotificarUbicacionBolsin` y `NotificadorUbicacionBolsinMail` es el componente que arma y entrega el mensaje. Las cuatro se documentan en el Anexo A.3.
   *Motivo:* el diagrama de clases muestra interfaces y realizaciones, no las clases concretas; así queda explicada la diferencia sin tocar los diagramas.
-  *Actualización por D-14 (v1):* las clases de esta decisión pertenecen a la vista con patrones y **no se implementan en la v1**; quedan para la fase 2. La notificación de la v1 se resuelve con una única implementación de `InterfazCUNotificarUbicacionBolsin`.
+  *Actualización por D-14 y D-20:* las clases de esta decisión **no se implementan**: los iteradores se eliminan (D-20) y la separación servicio/notificador queda fuera de alcance. La notificación de la v1 se resuelve con una única implementación de `InterfazCUNotificarUbicacionBolsin`.
 
 - **D-3. Alcance del CU 31 en la notificación.**
   *Resolución:* `InterfazCUNotificarUbicacionBolsin` materializa del CU 31 **solo el paso de envío**: buscar el GCM destino, armar el mensaje con número de bolsín, última actualización, coordenadas y detalle de documentación, y entregarlo. No se implementa la pantalla del CU 31; el envío real se sustituye por una implementación de correo configurable que en desarrollo registra el mensaje. En la v1 esa implementación es una sola clase (D-14).
   *Motivo:* el CU 36 delega en el CU 31 y la entrega exige una versión funcional, sin credenciales de correo corporativas.
 
-- **D-4. Simulación del GPS Tracker y de los mapas.**
-  *Resolución:* **GPS:** simulador REST propio en el backend con los tres endpoints del ERS (`getBolsinLocation`, `retrieveTrackingData`, `fetchCargoPositions`), clave de API por entorno, coordenadas deterministas por bolsín (interpoladas entre CM origen y CM destino) y un interruptor para forzar fallos parciales o totales. **Mapas:** servidor de mapas libre con marcadores, sin clave de API, consumido desde el frontend, manteniendo `InterfazGoogleMaps` como frontera.
+- **D-4. Simulación del GPS Tracker y de los mapas. — PARTE DE GPS REEMPLAZADA POR D-19** (la parte de mapas sigue vigente).
+  *Resolución original:* **GPS:** simulador REST propio en el backend con los tres endpoints del ERS (`getBolsinLocation`, `retrieveTrackingData`, `fetchCargoPositions`), clave de API por entorno, coordenadas deterministas por bolsín (interpoladas entre CM origen y CM destino) y un interruptor para forzar fallos parciales o totales. **Mapas:** servidor de mapas libre con marcadores, sin clave de API, consumido desde el frontend, manteniendo `InterfazGoogleMaps` como frontera.
   *Motivo:* permite demostrar los tres formatos y el flujo A3 sin hardware ni credenciales, y sostiene la trazabilidad del diagrama.
 
 - **D-5. Alcance del frontend.**
@@ -466,13 +506,14 @@ Cada decisión quedó aprobada; se registra la resolución adoptada y su motivo.
   *Resolución:* la CM del EB logueado es la **CMC**; las CMJ son los destinos. El bolsín excluido por CM origen (1005) pertenece a otra CM distinta de la CMC (sale de CMJ1 hacia CMJ3) y el segundo EB para A1 pertenece a la CMJ3, que no tiene bolsines en tránsito.
   *Motivo:* refleja el escenario real del negocio (la CMC centraliza los envíos a las delegaciones) y hace verificable la exclusión por CM origen y el vacío de A1 sin datos artificiales.
 
-- **D-14. v1 sin patrones de diseño.**
+- **D-14. v1 sin patrones de diseño. — REEMPLAZADA EN PARTE POR D-18 Y D-20** (Adapter se incorpora; Iterator se elimina; la vista esencial sigue siendo la referencia del resto).
   *Resolución:* la versión de referencia pasa a ser la **vista estática esencial** (14 clases), la **vista dinámica esencial** y las **máquinas de estado**: los tres diagramas sin patrones (`RCU36-VistaEstatica-Escencial-Base`, `RCU36-VistaDinamica-Base`, `MaquinasDeEstadoBolsinRemito-Base`). Iterator, Adapter y cualquier otro patrón GoF quedan **fuera del alcance de la v1** y se incorporan después, uno por vez, en iteraciones posteriores. Esta decisión reemplaza a D-1.
   *Motivo:* el usuario quiere primero una versión funcional y verificable, y solo tres de los diagramas de Lucidchart corresponden a las vistas sin patrones; sumar patrones antes de tener el CU funcionando agrega complejidad sin valor demostrable.
 
-- **D-15. GPS sin Adapter.**
-  *Resolución:* se mantiene la frontera `InterfazGPS` con `obtenerDatosLocalizacion()`, pero como **una sola clase** que internamente resuelve a cuál de los tres modelos del ERS llamar (decisión por modelo) y normaliza la respuesta. No hay una clase por modelo ni una interfaz común de adaptadores. `InterfazGoogleMaps` sigue igual.
+- **D-15. GPS sin Adapter. — REEMPLAZADA POR D-18.**
+  *Resolución original (sin efecto):* se mantiene la frontera `InterfazGPS` con `obtenerDatosLocalizacion()`, pero como **una sola clase** que internamente resuelve a cuál de los tres modelos del ERS llamar (decisión por modelo) y normaliza la respuesta. No hay una clase por modelo ni una interfaz común de adaptadores. `InterfazGoogleMaps` sigue igual.
   *Motivo:* conserva el aislamiento del GPS y los tres formatos exigibles sin introducir el patrón antes de la fase 2.
+  *Motivo del reemplazo:* la 2da entrega exige implementar el patrón acordado con el tutor (Adapter).
 
 - **D-16. El estado inicial lo resuelve la entidad con `EstadoRepository`.**
   *Resolución:* el constructor de `Bolsin` y el de `Remito` reciben `EstadoRepository`, buscan el estado `Creado` de su ámbito (`BOLSON` / `REMITO`) y se lo asignan al primer `CambioEstadoBolsin` (en `Bolsin`) o a su atributo `estado` (en `Remito`). Si el estado no existe en la base, es error de negocio. **Consecuencia aceptada y explícita:** el paquete `modelo` pasa a depender de `repositorio` y los tests de dominio necesitan un doble de `EstadoRepository`.
@@ -482,14 +523,30 @@ Cada decisión quedó aprobada; se registra la resolución adoptada y su motivo.
   *Resolución:* `Bolsin` no guarda ni interpreta un estado: recorre sus `CambioEstadoBolsin`, pide a cada uno `sosActual()` (verdadero cuando `fechaHoraFin` es nula) y, sobre el actual, `sosEnviado()`; `CambioEstadoBolsin.sosEnviado()` le pregunta a su `Estado` con `esEnviado()`. `Bolsin` expone la resolución en una operación `esEnviado()` (no figura en el diagrama: desviación documentada en la convención de nombres y en el Anexo A.4) y `obtenerBolsinesEnviado(candidatos)` filtra usándola.
   *Motivo:* es exactamente la cadena `buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()` de la vista dinámica esencial; una sola fuente de verdad y ninguna comparación de cadenas fuera del modelo.
 
-### Consecuencias documentales pendientes (fuera de esta fase)
+- **D-18. Patrón Adapter para el GPS Tracker.** *(revisión 2)*
+  *Resolución:* el gestor (*Client*) depende de `IAdaptadorGPS` (*Target*) con `obtenerDatosLocalizacion(bolsines)`, `solicitarDatosUbicacionBolsin(bolsines)` y `adaptarDatosUbicacion()`. Hay tres adaptadores —`AdaptadorXTR4500L`, `AdaptadorNavTrackQX7A`, `AdaptadorGeoPulseMTR900`—, uno por modelo, que invocan la API de la cátedra (*Adaptee*). El gestor crea el adaptador con `new` en cada consulta y le envía la colección completa en una sola llamada; el recorrido por bolsín vive en el adaptador. Cada adaptador conserva la validación defensiva de la v1 (rangos, datos incompletos, tiempo de espera), omite la fila del bolsín que falla y sigue con el siguiente. El gestor deja de usar el resultado tipado de la v1 y arma, a partir de las filas, lo que necesitan el mapa y la notificación.
+  *Motivo:* es el patrón acordado con el tutor y el diseño de los diagramas del grupo; aísla los tres formatos de la API detrás de una sola interfaz. *Alternativa descartada:* mantener la frontera única de D-15, que no demuestra el patrón.
 
-> Estado al 2026-11-16: resueltos 2, 4, 6 y 7; quedan 1, 3 y 5 para T11.
+- **D-19. GPS contra la API de la cátedra.** *(revisión 2)*
+  *Resolución:* se consume la API de GPS provista por la cátedra (`LiberaeMentis/dsi-api-bolsines`) con sus tres operaciones, la clave en el encabezado `X-API-Key` y una clave por modelo. Se eliminan el simulador propio y su interruptor de fallos. A3 parcial se demuestra con bolsines que la API no conoce y A3 total deteniendo la API. Como la API ocupa el puerto 8080, **el backend del sistema pasa a otro puerto (8081)** y se actualizan los orígenes permitidos, el frontend y la documentación.
+  *Motivo:* la consigna exige usar la API de la cátedra y la defensa se hace contra su versión. *Alternativa descartada:* conservar el simulador propio para forzar fallos, que duplica una integración que la consigna reemplaza.
 
-1. **ADR-004** (Observer) queda fuera de alcance por D-14, y el ADR del **patrón Iterator** que lo reemplaza pasa a **"Accepted — implementación diferida a la fase 2"**. Si existe un ADR del **Adapter** de GPS, se difiere con la misma nota. Este documento no los edita.
-2. **ADR nuevo para el inicio de sesión mínimo** (D-7), porque la autenticación afecta a más de una funcionalidad y la constitución pide un ADR en ese caso. Este documento no lo crea.
-3. El diagrama de máquinas de estados del Remito debería incorporar `Recibido y rechazado` (D-9) cuando se actualice la documentación de Lucidchart; la desviación ya está anotada en la convención de nombres.
-4. Actualizar `specs/INDEX.md`: el estado `Pendiente` no existe en su convención (`borrador` → `aprobada` → `implementada`), y la spec ya está en borrador avanzado.
-5. Actualizar `docs/architecture.md`: declara Observer como patrón principal, menciona "decisiones abiertas" que esta spec ya resolvió (autenticación, proveedor de mapas, alcance del seguimiento, patrón definitivo), no incluye las entidades mínimas de documentación y debe registrar D-16/D-17: la dependencia **`modelo` → `repositorio`** y la resolución del estado del bolsín por la cadena de cambios de estado. También debe indicar que Iterator y Adapter se implementan en la fase 2.
-6. **Reescribir `plan.md` y `tasks.md`** de esta spec para la v1 sin patrones (recién después de que el usuario apruebe este cambio de alcance).
-7. Actualizar `MEMORY.md` al cerrar la fase.
+- **D-20. Eliminar el patrón Iterator.** *(revisión 2)*
+  *Resolución:* se eliminan `IIterador`, `IAgregado`, `IteradorBolsines`, `IteradorCambiosEstado` y sus tests; RF-022 queda sin efecto y el recorrido sigue siendo directo (RF-022b).
+  *Motivo:* el diseño del grupo usa Adapter; conservar código de otro patrón sin uso confunde en la defensa. *Alternativa descartada:* conservarlo sin uso.
+
+- **D-21. Semilla alineada con la API de la cátedra.** *(revisión 2)*
+  *Resolución:* la semilla se reemplaza por las once CM y los diez bolsines (101 a 110) de la API, con la misma CM origen y destino, un EB por CM origen, un GCM por CM destino, un EB sin bolsines en tránsito (`CM-JUJ-01`, A1), un ED y tres bolsines propios de `CM-CBA-01`: 111 y 112 `Enviado` que la API no conoce (A3 parcial y filtros) y 113 `Cerrado` (exclusión por estado). La regla de credenciales se mantiene. La base de desarrollo se recrea una vez borrando la base local (RF-045b).
+  *Motivo:* con números o códigos distintos la API responde 404 y no se puede demostrar el flujo principal. Los bolsines 111 y 112 compensan que la API tenga un solo bolsín por CM origen, lo que impediría mostrar filtros y A3 parcial. *Alternativa descartada:* convivir con la semilla de la revisión 1, que dejaría a sus usuarios siempre en A3.
+
+- **D-22. Modelo de GPS por configuración.** *(revisión 2)*
+  *Resolución:* el modelo se fija con una propiedad de configuración con tres valores (`XTR_4500L`, `NAVTRACK_QX_7A`, `GEOPULSE_MTR_900`) y vale para todas las consultas. Se elimina la regla de la v1 que elegía el modelo por número de bolsín. Un valor inválido o una clave faltante es un error de configuración informado al EB (RF-016b).
+  *Motivo:* los bolsines de la API responden en los tres modelos; elegir por configuración permite demostrar cada formato sin cambiar datos. *Alternativa descartada:* modelo por bolsín, que no figura en el diseño del grupo. Pendiente de confirmar con el tutor (Dudas abiertas).
+
+### Consecuencias documentales de la revisión 2 (se resuelven en el plan y las tareas)
+
+1. **ADR nuevo** del Adapter y de la API de la cátedra, que reemplaza a ADR-005 en lo que respecta a patrones y a ADR-003 en lo que respecta al simulador; marcar ambos como reemplazados y sumarlo a `docs/decisions/README.md`.
+2. Actualizar `docs/architecture.md`, `manifest.md` (puerto 8081, variables de GPS), `.env.example`, el proxy del frontend y `MEMORY.md`.
+3. Reescribir las secciones de GPS, semilla y pruebas de `plan.md` y agregar las tareas T12 en adelante en `tasks.md`.
+
+> Las consecuencias documentales de la revisión 1 quedaron resueltas en T11; el diagrama de máquinas del Remito sigue sin `Recibido y rechazado` (D-9), desviación ya anotada.
