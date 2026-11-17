@@ -2,7 +2,7 @@
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
 Estado: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados).
-Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas; T12 a T16 hechas.
+Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas y hechas.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -233,7 +233,8 @@ Spec: revisión 2 aprobada (D-18 a D-22) · Plan: `plan.md` §13. Mismo orden es
 
 ## T17 — Documentación y verificación de punta a punta
 
-- [ ] **Objetivo:** registrar las decisiones de la revisión 2 y demostrar el CU contra la API de la cátedra.
+- **Estado actual (2026-11-17):** hecha. ADR-007 creado y en el índice; ADR-003 (parte GPS) y ADR-005 marcados como reemplazados; arquitectura, INDEX, spec y plan actualizados. Contra la API de la cátedra: los tres valores de `app.gps.modelo` devuelven la misma fila del 101; A3 parcial (111 y 112); A3 total con la API detenida y reintento que recupera el 101; A1 con `eb.cm-juj-01`; correo de 101 al GCM de `CM-ROS-02`; ninguna clave en los logs. La vista en navegador (escritorio) la verificó el usuario; queda pendiente la revisión a 375 px con DevTools.
+- [x] **Objetivo:** registrar las decisiones de la revisión 2 y demostrar el CU contra la API de la cátedra.
 - **Archivos:** `docs/decisions/007-patron-adapter-gps-catedra.md` (nuevo), `docs/decisions/005-patron-gof-iterator.md` y `003-integraciones-externas.md` (marcar como reemplazados en lo que corresponde), `docs/decisions/README.md`, `docs/architecture.md`, `manifest.md`, `MEMORY.md`, `specs/INDEX.md`, estado de `spec.md` y `plan.md`.
 - **Cubre:** consecuencias documentales de la revisión 2; criterios 2, 5, 9 y 13 (verificación manual).
 - **Depende de:** T16

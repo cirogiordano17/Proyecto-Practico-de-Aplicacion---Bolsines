@@ -27,10 +27,10 @@ Paquete base: `com.utn.bolsines`.
 | --- | --- | --- |
 | `modelo` | Entidades JPA con su lógica: máquinas de estados, reglas de negocio, invariantes. | `repositorio` solo para `EstadoRepository` en los constructores (D-16); utilidades de dominio. |
 | `repositorio` | Interfaces `JpaRepository` y consultas derivadas. | `modelo`. |
-| `gestor` | Casos de uso: orquestan repositorios, validan permisos y aplican `@Transactional`. | `modelo`, `repositorio`, `servicio`. |
+| `gestor` | Casos de uso: orquestan repositorios, validan permisos y aplican `@Transactional`. | `modelo`, `repositorio`, `servicio`, `patrones`. |
 | `api` | Controllers REST, DTOs de entrada/salida y manejo de errores HTTP. | `gestor`, DTOs. |
-| `patrones` | Código de Iterator conservado como respaldo de la fase 2; **sin uso en la v1**. | `modelo`. |
-| `servicio` | Fronteras con lo externo y sus implementaciones concretas (GPS, correo, mapa) y simuladores. | `modelo`, configuración. |
+| `patrones` | Patrón Adapter del GPS: `IAdaptadorGPS`, los tres adaptadores y `ValidadorUbicacion` (ADR-007). | `modelo`, `servicio` (`ClienteApiGps`). |
+| `servicio` | Fronteras con lo externo y sus implementaciones concretas (correo, mapa) y el cliente HTTP de la API de GPS de la cátedra. | `modelo`, configuración. |
 | `config` | `BootstrapData`, CORS, reloj, configuración de beans y de la aplicación. | Todo lo anterior. |
 
 Reglas de dependencia:
@@ -65,17 +65,18 @@ El historial `cambioEstado` se mapea unidireccional con `@JoinColumn(name = "bol
 
 - Errores de negocio (transición inválida, bolsín inexistente, sin permiso): excepción de dominio y respuesta 400/404/409 con un mensaje claro.
 - Errores de validación: 400 con el detalle de los campos.
+- Ruta inexistente: 404 `RECURSO_NO_ENCONTRADO`; método no admitido: 405 `METODO_NO_PERMITIDO`.
 - Errores inesperados: 500 sin filtrar detalles internos.
 - El frontend muestra el mensaje del backend, no un texto genérico.
 
 ### Patrones GoF
 
-La v1 no usa patrones GoF (D-14, D-15). Ver `docs/decisions/005-patron-gof-iterator.md`.
+**Adapter** para el GPS Tracker (D-18 a D-22 de la spec 001; `docs/decisions/007-patron-adapter-gps-catedra.md`).
 
-- `GestorConsultarSeguimientoBolsines` recorre directamente los bolsines y sus cambios de estado, y aplica el filtro por precinto normalizado y CM destino durante el recorrido.
-- `InterfazGPS` tiene una sola implementación, `GpsTrackerClient`, que resuelve internamente los tres modelos del ERS. No hay adaptadores por modelo ni selector de adaptadores.
-- El paquete `patrones` conserva `IIterador`, `IAgregado`, `IteradorBolsines` e `IteradorCambiosEstado` como respaldo de la fase 2, pero ninguna clase de `modelo`, `gestor`, `servicio` o `api` lo importa.
-- Iterator y Adapter quedan **diferidos a la fase 2**; Observer queda fuera de alcance. El ADR-004 permanece reemplazado por el ADR-005.
+- Roles: `GestorConsultarSeguimientoBolsines` es el *Client*, `IAdaptadorGPS` el *Target*, `AdaptadorXTR4500L`, `AdaptadorNavTrackQX7A` y `AdaptadorGeoPulseMTR900` los *Adapter*, y las operaciones de la API de GPS de la cátedra el *Adaptee*.
+- El gestor crea el adaptador del modelo configurado (`app.gps.modelo`) con `new` en `crearAdaptadorGPS()`, único lugar donde conoce los adaptadores concretos, y le envía toda la colección en una sola llamada. El recorrido por bolsín vive en el adaptador, que devuelve filas `[numero, latitud, longitud, fechaHora]`.
+- Los adaptadores son de uso único por consulta y reciben `ClienteApiGps` (clave en `X-API-Key`, URL base y tiempo de espera) como infraestructura.
+- El recorrido de bolsines y cambios de estado sigue siendo directo, sin Iterator; el Iterator se eliminó del proyecto. Observer queda fuera de alcance (ADR-004 reemplazado).
 
 ### Autenticación y sesión
 
@@ -102,7 +103,7 @@ La v1 no usa patrones GoF (D-14, D-15). Ver `docs/decisions/005-patron-gof-itera
 ## Persistencia
 
 - H2 en archivo (`backend/data/bolsines.mv.db`) con `ddl-auto=update` durante el desarrollo.
-- Datos semilla idempotentes en `config/BootstrapData`: comisiones médicas, empleados, roles, usuarios, estados de bolsín y de remito, tipos de documento, y bolsines con sus remitos, documentaciones y cambios de estado.
+- Datos semilla idempotentes en `config/BootstrapData`, alineados con la API de GPS de la cátedra (las 11 CM y los bolsines 101 a 110, más 111 a 113): comisiones médicas, empleados, roles, usuarios, estados de bolsín y de remito, tipos de documento, y bolsines con sus remitos, documentaciones y cambios de estado.
 - **Entidades mínimas de documentación:** además de las entidades que opera el CU (`Usuario`, `Rol`, `ComisionMedica`, `Empleado`, `Sesion`, `Estado`, `Bolsin`, `Remito`, `CambioEstadoBolsin`), el modelo incluye `Documentacion`, `DetalleRemito` y `TipoDocumento` con las relaciones `Documentacion → TipoDocumento`, `Documentacion → ComisionMedica` (origen), `DetalleRemito → Remito` y `DetalleRemito → Documentacion`. No tienen CU ni pantalla de alta: existen por el modelo de dominio y la semilla, y alimentan el detalle de la notificación al GCM (D-12 de la spec 001).
 - La base local no se versiona; se recrea borrando `backend/data/`.
 - Ver `docs/decisions/002-persistencia-h2-archivo.md`.
@@ -112,7 +113,7 @@ La v1 no usa patrones GoF (D-14, D-15). Ver `docs/decisions/005-patron-gof-itera
 | Integración | Implementación en el PPAI | Alternativa real |
 | --- | --- | --- |
 | Email al GCM | Spring Mail con SMTP configurable; en desarrollo, implementación que registra el correo en el log. | Microsoft Graph / Outlook. |
-| GPS Tracker | Simulador REST propio que implementa los tres modelos del ERS. | Dispositivo físico o servicio de geolocalización. |
+| GPS Tracker | API de GPS de la cátedra (`LiberaeMentis/dsi-api-bolsines`, puerto 8080) con los tres modelos del ERS, consumida con el patrón Adapter (ADR-007). | Dispositivo físico o servicio de geolocalización. |
 | Mapas | Leaflet + OpenStreetMap. | Google Maps (requiere API key). |
 | Power BI | Fuera de alcance de esta entrega. | Conexión directa a la base. |
 
@@ -134,8 +135,8 @@ Las decisiones que este documento dejaba pendientes quedaron cerradas por la spe
 | --- | --- | --- |
 | Autenticación y sesión | Inicio de sesión mínimo con la entidad `Sesion` persistida y el identificador solo en memoria del navegador; sin JWT ni SSO corporativo. | D-7 de la spec 001; ADR-006 |
 | Proveedor de mapas | Leaflet + OpenStreetMap en el frontend, sin clave de API; Google Maps queda como alternativa real. | D-4 de la spec 001; ADR-003 |
-| GPS y correo | Simulados: simulador REST propio con los tres formatos del ERS, una sola implementación de `InterfazGPS` y una implementación de correo que registra el mensaje en el log. | D-3, D-4 y D-15 de la spec 001; ADR-003 |
+| GPS y correo | GPS: API de la cátedra con un adaptador por modelo. Correo: implementación que registra el mensaje en el log. | D-3 y D-18 a D-22 de la spec 001; ADR-003 y ADR-007 |
 | Alcance del seguimiento | Solo los bolsines `Enviado` de la CM del usuario logueado; los recibidos y el histórico quedan fuera de alcance. | RF-010 a RF-013 de la spec 001 |
 | Estado del bolsín | No se guarda en la entidad: se resuelve por la cadena de cambios `buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()`. | D-17 de la spec 001 |
-| Patrón GoF | La v1 no usa patrones: recorrido directo y una única implementación de GPS. Iterator y Adapter quedan diferidos a la fase 2; Observer fuera de alcance. | D-14 y D-15 de la spec 001; ADR-005 (reemplaza el ADR-004) |
+| Patrón GoF | Adapter para los tres modelos de GPS; el Iterator se eliminó y Observer queda fuera de alcance. | D-18 y D-20 de la spec 001; ADR-007 (reemplaza el ADR-005) |
 | Persistencia | H2 en archivo con JPA y datos semilla idempotentes. | ADR-002 |

@@ -10,6 +10,7 @@
 - **T14 hecha (2026-11-17):** el gestor es el *Client*: `crearAdaptadorGPS()` según `app.gps.modelo`, una sola llamada, sin ubicación por diferencia y error de configuración (RF-016b); 262 tests verdes. Tests de Spring simulan `ClienteApiGps`, no el gestor.
 - **T15 hecha (2026-11-17):** semilla de la API de la cátedra (11 CM, bolsines 101 a 113, usuarios `rol.cm-xxx-nn` / código de CM); `backend/data/` recreada una vez (RF-045b); 265 tests verdes y flujo verificado contra la API real.
 - **T16 hecha (2026-11-17):** sin `InterfazGPS`, `GpsTrackerClient`, simulador ni Iterator; `Ubicacion` vive en `InterfazGoogleMaps`; `patrones/` solo tiene el Adapter; 222 tests verdes.
+- **T17 hecha (2026-11-17):** ADR-007 (Adapter + API de la cátedra; reemplaza ADR-005 y la parte GPS de ADR-003), arquitectura e INDEX actualizados; verificados los tres modelos, A1, A3 parcial/total con reintento y la notificación. Además: rutas inexistentes dan 404 y métodos no admitidos 405.
 - Caso de uso asignado: CU 36 — Consultar seguimiento de bolsines (grupo impar).
 
 ## Decisiones
@@ -27,7 +28,7 @@
 - `docs/historial/2026-11-13-inicializacion.md`: qué se hizo y resolvió en el arranque del proyecto.
 
 ## Próximos pasos
-- Siguiente: **T17** (ADR-007, ADR-003/005 reemplazados, arquitectura, manifest, INDEX y verificación de punta a punta con la API de la cátedra, incluidos los tres modelos y A3 total).
+- Siguiente: validación RF por RF de la revisión 2 (`sdd-validate`) y revisión a 375 px con DevTools; luego pasar 001 a `implementada`. Confirmar con el tutor las dudas abiertas de la spec (Adapter, firma de `adaptarDatosUbicacion()`, modelo por configuración).
 - Una tarea por sesión; ninguna se cierra con tests en rojo.
 
 ## Errores a evitar

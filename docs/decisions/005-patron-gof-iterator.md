@@ -1,10 +1,12 @@
 # ADR-005 — Patrón GoF: Iterator y Adapter diferidos a la fase 2
 
-- **Estado:** Accepted — implementación diferida a la fase 2
+- **Estado:** Superseded — reemplazado por el ADR-007 (2026-11-17)
 - **Fecha:** 2026-11-15
 - **Actualizado:** 2026-11-16
 - **Decisores:** equipo de desarrollo
 - **Reemplaza a:** ADR-004
+
+> **Reemplazado por el ADR-007.** La revisión 2 de la spec 001 implementa **Adapter** para el GPS contra la API de la cátedra y **elimina** el código de Iterator. Lo que sigue se conserva como registro de la decisión de la v1.
 
 ## Contexto
 

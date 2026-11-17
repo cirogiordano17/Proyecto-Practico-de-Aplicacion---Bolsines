@@ -10,10 +10,11 @@ Las decisiones que solo afectan a una funcionalidad **no** van aquí: viven en e
 | --- | --- | --- |
 | [001](001-stack-spring-boot-react.md) | Spring Boot en el backend y React + Vite + MUI en el frontend | Accepted |
 | [002](002-persistencia-h2-archivo.md) | Persistencia con H2 en archivo y JPA | Accepted |
-| [003](003-integraciones-externas.md) | GPS, mapas y correo simulados | Proposed |
+| [003](003-integraciones-externas.md) | GPS, mapas y correo simulados | Proposed — parte de GPS reemplazada por 007 |
 | [004](004-patron-gof-observer.md) | Patrón GoF: Observer para notificaciones | Superseded (reemplazado por 005) |
-| [005](005-patron-gof-iterator.md) | Patrón GoF: Iterator y Adapter diferidos a la fase 2 | Accepted — implementación diferida |
+| [005](005-patron-gof-iterator.md) | Patrón GoF: Iterator y Adapter diferidos a la fase 2 | Superseded (reemplazado por 007) |
 | [006](006-inicio-sesion-minimo.md) | Inicio de sesión mínimo con la entidad `Sesion` | Accepted |
+| [007](007-patron-adapter-gps-catedra.md) | Patrón Adapter para el GPS Tracker contra la API de la cátedra | Accepted |
 
 ## Cuándo crear uno
 

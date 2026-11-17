@@ -1,6 +1,6 @@
 # Plan 001 — Consultar seguimiento de bolsines (CU 36)
 
-Estado: aprobado — revisión 2 (Adapter + API de GPS de la cátedra) aprobada el 2026-11-17; la v1 está implementada
+Estado: aprobado — revisión 2 (Adapter + API de GPS de la cátedra) implementada el 2026-11-17 (T12 a T17)
 Spec de referencia: `specs/001-seguimiento-bolsines/spec.md` (revisión 2 aprobada, D-18 a D-22)
 Alcance del plan: **v1 sin patrones de diseño** (secciones 1 a 12) + **revisión 2** (sección 13, que **prevalece** sobre lo que contradiga en las secciones anteriores). Estado real: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados en escritorio y 375 px).
 

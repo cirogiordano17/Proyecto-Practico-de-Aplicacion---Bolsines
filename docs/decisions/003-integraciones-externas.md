@@ -1,8 +1,10 @@
 # ADR-003 — Integraciones externas simuladas
 
-- **Estado:** Proposed (pendiente de confirmación del tutor)
+- **Estado:** Proposed (pendiente de confirmación del tutor) — la parte de GPS fue reemplazada por el ADR-007 (2026-11-17)
 - **Fecha:** 2026-11-13
 - **Decisores:** equipo de desarrollo
+
+> **GPS reemplazado por el ADR-007.** El simulador propio, `GpsTrackerClient` e `InterfazGPS` se eliminaron: el GPS se consume desde la API de la cátedra con el patrón Adapter. Las decisiones de mapas y correo de este ADR siguen vigentes.
 
 ## Contexto
 

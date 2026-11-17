@@ -6,7 +6,7 @@ Cada spec vive en `specs/NNN-nombre/` con `spec.md`, `plan.md` y `tasks.md`. El 
 | --- | --- | --- | --- | --- |
 | 001 | Seguimiento de bolsines | CU 36 | aprobada | `specs/001-seguimiento-bolsines/` |
 
-Implementación: `001` completa; T1 a T11 cerradas (2026-11-16).
+Implementación: `001` completa; v1 (T1 a T11, 2026-11-16) y revisión 2 con Adapter y API de GPS de la cátedra (T12 a T17, 2026-11-17). Pendiente: validación RF por RF antes de pasar a `implementada`.
 
 ## Convenciones
 
@@ -17,4 +17,4 @@ Implementación: `001` completa; T1 a T11 cerradas (2026-11-16).
 
 ## Próxima spec sugerida
 
-Ninguna por ahora. `001-seguimiento-bolsines` está aprobada y su implementación v1 está completa.
+Ninguna por ahora. Antes, validar la revisión 2 de `001-seguimiento-bolsines` con `sdd-validate`.
