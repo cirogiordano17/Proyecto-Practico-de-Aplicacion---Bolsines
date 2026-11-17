@@ -3,7 +3,7 @@
 Estado: aprobada — revisión 2 implementada el 2026-11-17 (T12 a T17); pendiente la validación RF por RF (`sdd-validate`)
 Revisión 2 (2da entrega): **patrón Adapter para el GPS Tracker** contra la **API de GPS provista por la cátedra** (D-18 a D-22). Reemplaza D-15 y la parte de GPS de D-4, y reemplaza D-14 en lo que respecta al Adapter. El patrón Iterator se elimina del proyecto (D-20). Revisión 1: v1 sin patrones (D-14 a D-17).
 Caso de uso: **CU 36 — Consultar seguimiento de bolsines** (grupo impar), con las máquinas de estados de **Remito** y **Bolsín**.
-Fuentes: `docs/requirements/casos-de-uso.md` (CU 36, CU 19, CU 28, CU 31), `docs/requirements/reglas-de-negocio.md`, `docs/requirements/requerimientos-no-funcionales.md`, `docs/domain.md`, los **tres diagramas sin patrones** de `DocumentosBase/Diagramas/` —`RCU36-VistaEstatica-Escencial-Base`, `RCU36-VistaDinamica-Base` y `MaquinasDeEstadoBolsinRemito-Base`—, el **diseño del Adapter del grupo** (`CAMBIOS_ADAPTER_GPS.md` §2: `IAdaptadorGPS` y los tres adaptadores), el **contrato de la API de GPS de la cátedra** (repositorio `LiberaeMentis/dsi-api-bolsines`) y las decisiones D-1 a D-22 de esta spec.
+Fuentes: `docs/requirements/casos-de-uso.md` (CU 36, CU 19, CU 28, CU 31), `docs/requirements/reglas-de-negocio.md`, `docs/requirements/requerimientos-no-funcionales.md`, `docs/domain.md`, los **tres diagramas sin patrones** de `DocumentosBase/Diagramas/` —`RCU36-VistaEstatica-Escencial-Base`, `RCU36-VistaDinamica-Base` y `MaquinasDeEstadoBolsinRemito-Base`—, el **diseño del Adapter del grupo** (`docs/historial/2026-11-17-cambios-adapter-gps.md` §2: `IAdaptadorGPS` y los tres adaptadores), el **contrato de la API de GPS de la cátedra** (repositorio `LiberaeMentis/dsi-api-bolsines`) y las decisiones D-1 a D-22 de esta spec.
 
 ## Contexto y objetivo
 
@@ -356,7 +356,7 @@ Los nombres de clases, atributos y operaciones se conservan **literalmente** com
 
 ### A.2 Vista con Adapter del GPS Tracker (revisión 2)
 
-> **Revisión 2 (D-18).** Origen: diseño del grupo (`CAMBIOS_ADAPTER_GPS.md` §2). Roles del patrón: `GestorConsultarSeguimientoBolsines` = *Client*, `IAdaptadorGPS` = *Target*, los tres adaptadores = *Adapter* y las operaciones de la API de GPS de la cátedra = *Adaptee*.
+> **Revisión 2 (D-18).** Origen: diseño del grupo (`docs/historial/2026-11-17-cambios-adapter-gps.md` §2). Roles del patrón: `GestorConsultarSeguimientoBolsines` = *Client*, `IAdaptadorGPS` = *Target*, los tres adaptadores = *Adapter* y las operaciones de la API de GPS de la cátedra = *Adaptee*.
 
 | # | Clase del diseño | Estereotipo / rol | Artefacto previsto | Nombre conservado | Notas |
 | --- | --- | --- | --- | --- | --- |
@@ -414,7 +414,7 @@ Transcripción literal de la vista estática (páginas 2 y 3). Es la referencia 
 
 #### A.5.1 Clases del Adapter (revisión 2)
 
-> Transcripción literal del diseño del grupo (`CAMBIOS_ADAPTER_GPS.md` §2). Referencia de nombres y conteos para la corrección.
+> Transcripción literal del diseño del grupo (`docs/historial/2026-11-17-cambios-adapter-gps.md` §2). Referencia de nombres y conteos para la corrección.
 
 | # | Clase | Estereotipo | Atributos (cantidad) | Operaciones (cantidad) |
 | --- | --- | --- | --- | --- |
