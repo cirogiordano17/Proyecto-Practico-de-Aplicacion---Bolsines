@@ -2,7 +2,7 @@
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
 Estado: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados).
-Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas; T12 a T14 hechas.
+Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas; T12 a T15 hechas.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -209,7 +209,8 @@ Spec: revisión 2 aprobada (D-18 a D-22) · Plan: `plan.md` §13. Mismo orden es
 
 ## T15 — Semilla alineada con la API de la cátedra
 
-- [ ] **Objetivo:** reemplazar la semilla de la revisión 1 por la de la spec (D-21).
+- **Estado actual (2026-11-17):** hecha. Semilla con las 11 CM de la API, 19 usuarios (EB por CM origen, GCM por CM destino, `eb.cm-juj-01` y `ed.cm-cba-01`) y bolsines 101 a 113; tests de semilla, aceptación y rendimiento ajustados; 265 tests verdes. Tras borrar `backend/data/`, contra la API de la cátedra: 101 en el mapa, 111 y 112 sin ubicación, A1 con `eb.cm-juj-01`, 102 ubicado para `eb.cm-ros-02` y correo de 101 al GCM de `CM-ROS-02`.
+- [x] **Objetivo:** reemplazar la semilla de la revisión 1 por la de la spec (D-21).
 - **Archivos (lógica):** `config/BootstrapData.java`.
 - **Tests (ajuste a la semilla nueva):** `config/BootstrapDataTest.java`, `api/SeguimientoControllerTest.java` (aceptación con 101, 111, 112 y 113), `api/SesionControllerTest.java`, `gestor/GestorSesionTest.java` si usa credenciales de semilla.
 - **Archivos que no cuentan para el tope:** `README.md` (migración de RF-045b: borrar `backend/data/` una vez).

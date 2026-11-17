@@ -70,6 +70,17 @@ mvn spring-boot:run
 
 La API queda en `http://localhost:8081/api`. La base H2 se crea en `backend/data/bolsines.mv.db` y los datos semilla se cargan al arrancar.
 
+**Migración a la semilla de la revisión 2 (una sola vez):** si tu base todavía tiene los datos anteriores (CMC, CMJ1 a CMJ3 y bolsines 1001 a 1006), detené el backend, borrá la carpeta `backend/data/` y volvé a levantarlo. La semilla no borra datos por su cuenta.
+
+Usuarios de demostración (contraseña = código de la CM):
+
+| Usuario | Contraseña | Qué demuestra |
+| --- | --- | --- |
+| `eb.cm-cba-01` | `CM-CBA-01` | Flujo principal: 101 en el mapa; 111 y 112 sin ubicación (A3 parcial) |
+| `eb.cm-juj-01` | `CM-JUJ-01` | A1: sin bolsines en tránsito |
+| `ed.cm-cba-01` | `CM-CBA-01` | Sesión válida sin permiso para el CU |
+| `eb.cm-ros-02`, `eb.cm-mdz-03`, … | Código de su CM | Un bolsín de la API por cada CM origen (102 a 110) |
+
 ### Frontend
 
 ```bash

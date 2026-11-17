@@ -25,8 +25,13 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.boot.ApplicationArguments;
@@ -35,11 +40,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Carga los datos de demostración del CU 36 (RF-044 a RF-046, NRF-008).
+ * Carga los datos de demostración del CU 36 (RF-044 a RF-046, NRF-008),
+ * alineados con la API de GPS de la cátedra (D-21).
  *
  * <p>La semilla se busca por clave natural antes de crear cada entidad. Nunca
  * borra ni recrea: dos ejecuciones dejan exactamente las mismas filas, y las
- * fechas se calculan con el {@link Clock} inyectado solo la primera vez.</p>
+ * fechas se calculan con el {@link Clock} inyectado solo la primera vez. Para
+ * pasar de la semilla de la revisión 1 se borra la base local una única vez
+ * (RF-045b): esta clase no borra datos.</p>
  */
 @Component
 public class BootstrapData implements ApplicationRunner {
@@ -85,65 +93,113 @@ public class BootstrapData implements ApplicationRunner {
         cargar();
     }
 
+    /**
+     * Comisiones médicas de la API de GPS de la cátedra (D-21): código, nombre,
+     * dirección y teléfono. Los códigos deben coincidir con los de la API.
+     */
+    private static final String[][] COMISIONES = {
+            {"CM-CBA-01", "Comisión Médica Córdoba 1", "Av. Colón 1200, Córdoba", "0351-422-0101"},
+            {"CM-ROS-02", "Comisión Médica Rosario 2", "Bv. Oroño 1200, Rosario", "0341-472-0202"},
+            {"CM-MDZ-03", "Comisión Médica Mendoza 3", "Av. San Martín 900, Mendoza", "0261-423-0303"},
+            {"CM-BA-01", "Comisión Médica Buenos Aires 1", "Av. Caseros 2100, CABA", "011-4304-0101"},
+            {"CM-TUC-01", "Comisión Médica Tucumán 1", "Av. Mate de Luna 1800, San Miguel de Tucumán",
+                    "0381-421-0101"},
+            {"CM-SLA-01", "Comisión Médica Salta 1", "Av. Belgrano 700, Salta", "0387-431-0101"},
+            {"CM-JUJ-01", "Comisión Médica Jujuy 1", "Av. 19 de Abril 500, San Salvador de Jujuy",
+                    "0388-422-0101"},
+            {"CM-NQN-01", "Comisión Médica Neuquén 1", "Av. Argentina 300, Neuquén", "0299-443-0101"},
+            {"CM-MDQ-01", "Comisión Médica Mar del Plata 1", "Av. Luro 3200, Mar del Plata", "0223-495-0101"},
+            {"CM-LPL-01", "Comisión Médica La Plata 1", "Calle 7 nro. 800, La Plata", "0221-421-0101"},
+            {"CM-CBA-02", "Comisión Médica Córdoba 2", "Av. Vélez Sarsfield 1500, Córdoba", "0351-422-0202"}};
+
+    /**
+     * Bolsines: número, CM origen, CM destino y si quedan {@code Enviado}. Del
+     * 101 al 110 son los de la API de la cátedra, con su mismo origen y destino;
+     * 111 y 112 no existen en la API (A3 parcial y filtros) y 113 queda Cerrado.
+     */
+    private static final Object[][] BOLSINES = {
+            {101, "CM-CBA-01", "CM-ROS-02", true}, {102, "CM-ROS-02", "CM-MDZ-03", true},
+            {103, "CM-MDZ-03", "CM-BA-01", true}, {104, "CM-BA-01", "CM-CBA-01", true},
+            {105, "CM-TUC-01", "CM-SLA-01", true}, {106, "CM-SLA-01", "CM-JUJ-01", true},
+            {107, "CM-NQN-01", "CM-MDQ-01", true}, {108, "CM-MDQ-01", "CM-BA-01", true},
+            {109, "CM-LPL-01", "CM-CBA-01", true}, {110, "CM-CBA-02", "CM-ROS-02", true},
+            {111, "CM-CBA-01", "CM-MDZ-03", true}, {112, "CM-CBA-01", "CM-ROS-02", true},
+            {113, "CM-CBA-01", "CM-ROS-02", false}};
+
+    /** Bolsines que llevan además un oficio en su remito. */
+    private static final List<Integer> CON_OFICIO = List.of(101, 112);
+
+    /** CM sin bolsines de origen cuyo EB demuestra A1 (RF-046). */
+    private static final String CM_A1 = "CM-JUJ-01";
+
+    /** CM del Encargado de Documentación de CL-001. */
+    private static final String CM_ED = "CM-CBA-01";
+
     /** Ejecuta la semilla completa dentro de la transacción del llamador. */
     @Transactional
     public void cargar() {
         LocalDateTime ahora = LocalDateTime.now(clock).withSecond(0).withNano(0);
         LocalDate hoy = LocalDate.now(clock);
 
-        ComisionMedica cmc = comision("CMC", "Comisión Médica Central",
-                "Av. Caseros 2100, CABA", "011-4304-0000", "cmc@cmc.gob.ar");
-        ComisionMedica cmj1 = comision("CMJ1", "Comisión Médica Jurisdiccional 1",
-                "Av. Calchaquí 3900, Quilmes", "011-4257-0001", "cmj1@cmj1.gob.ar");
-        ComisionMedica cmj2 = comision("CMJ2", "Comisión Médica Jurisdiccional 2",
-                "Av. Luro 3200, Mar del Plata", "0223-495-0002", "cmj2@cmj2.gob.ar");
-        ComisionMedica cmj3 = comision("CMJ3", "Comisión Médica Jurisdiccional 3",
-                "Bv. Oroño 1200, Rosario", "0341-472-0003", "cmj3@cmj3.gob.ar");
+        Map<String, ComisionMedica> comisiones = new LinkedHashMap<>();
+        for (String[] datos : COMISIONES) {
+            comisiones.put(datos[0], comision(datos[0], datos[1], datos[2], datos[3],
+                    "mesa@" + datos[0].toLowerCase(Locale.ROOT) + ".gob.ar"));
+        }
 
         Rol eb = rol(Rol.EB, "Encargado de Bolsines");
         Rol ed = rol("ED", "Encargado de Documentación");
         Rol gcm = rol(Rol.GCM, "Gerente de Comisión Médica");
 
-        Usuario usuarioEb = usuario("eb", "CMC");
-        Usuario usuarioGcmCmj1 = usuario("gcm.cmj1", "CMJ1");
-        Usuario usuarioGcmCmj2 = usuario("gcm.cmj2", "CMJ2");
-        Usuario usuarioEbCmj3 = usuario("eb.cmj3", "CMJ3");
-        Usuario usuarioEdCmc = usuario("ed.cmc", "CMC");
+        Set<String> origenes = new LinkedHashSet<>();
+        Set<String> destinos = new LinkedHashSet<>();
+        for (Object[] datos : BOLSINES) {
+            origenes.add((String) datos[1]);
+            destinos.add((String) datos[2]);
+        }
+        origenes.add(CM_A1);
 
-        Empleado ebCmc = empleado("Ana", "Pérez", "eb@cmc.gob.ar", eb, usuarioEb, cmc);
-        Empleado gcmCmj1 = empleado("Gerardo", "Gómez", "gcm.cmj1@cmj1.gob.ar", gcm, usuarioGcmCmj1, cmj1);
-        Empleado gcmCmj2 = empleado("Gabriela", "Martínez", "gcm.cmj2@cmj2.gob.ar", gcm, usuarioGcmCmj2, cmj2);
-        Empleado ebCmj3 = empleado("Elena", "Benítez", "eb.cmj3@cmj3.gob.ar", eb, usuarioEbCmj3, cmj3);
-        empleado("Eduardo", "Díaz", "ed.cmc@cmc.gob.ar", ed, usuarioEdCmc, cmc);
+        Map<String, Empleado> encargados = new LinkedHashMap<>();
+        for (String codigo : origenes) {
+            encargados.put(codigo, empleadoDeDemostracion("eb", "Encargado de Bolsines", eb, comisiones.get(codigo)));
+        }
+        for (String codigo : destinos) {
+            empleadoDeDemostracion("gcm", "Gerente", gcm, comisiones.get(codigo));
+        }
+        empleadoDeDemostracion("ed", "Encargado de Documentación", ed, comisiones.get(CM_ED));
 
         Map<String, Estado> estados = estadosBolson();
         Map<String, Estado> estadosRemito = estadosRemito();
         TipoDocumento expediente = tipoDocumento("EXP", "Expediente");
         TipoDocumento oficio = tipoDocumento("OFI", "Oficio");
 
-        Documentacion exp1 = documentacion("EXP-2026-0001", expediente, cmc);
-        Documentacion exp2 = documentacion("EXP-2026-0002", expediente, cmc);
-        Documentacion exp3 = documentacion("EXP-2026-0003", expediente, cmc);
-        Documentacion exp4 = documentacion("EXP-2026-0004", expediente, cmc);
-        Documentacion exp5 = documentacion("EXP-2026-0005", expediente, cmj1);
-        Documentacion exp6 = documentacion("EXP-2026-0006", expediente, cmc);
-        Documentacion ofi7 = documentacion("OFI-2026-0007", oficio, cmc);
-        Documentacion ofi8 = documentacion("OFI-2026-0008", oficio, cmc);
-
         LocalDateTime base = ahora.minusDays(3);
-        Bolsin b1001 = bolsin(1001, "500101", cmc, cmj1, ebCmc, true, base, estados, hoy);
-        Bolsin b1002 = bolsin(1002, "500102", cmc, cmj2, ebCmc, true, base, estados, hoy);
-        Bolsin b1003 = bolsin(1003, "500103", cmc, cmj1, ebCmc, true, base, estados, hoy);
-        Bolsin b1004 = bolsin(1004, "500104", cmc, cmj2, ebCmc, true, base, estados, hoy);
-        Bolsin b1005 = bolsin(1005, "500201", cmj1, cmj3, gcmCmj1, true, base, estados, hoy);
-        Bolsin b1006 = bolsin(1006, "500301", cmc, cmj1, ebCmc, false, base, estados, hoy);
+        for (Object[] datos : BOLSINES) {
+            int numero = (Integer) datos[0];
+            ComisionMedica origen = comisiones.get((String) datos[1]);
+            ComisionMedica destino = comisiones.get((String) datos[2]);
+            Bolsin bolsin = bolsin(numero, "600" + numero, origen, destino, encargados.get(origen.getCodigo()),
+                    (Boolean) datos[3], base, estados, hoy);
+            List<Documentacion> documentaciones = new ArrayList<>();
+            documentaciones.add(documentacion("EXP-2026-0" + numero, expediente, origen));
+            if (CON_OFICIO.contains(numero)) {
+                documentaciones.add(documentacion("OFI-2026-0" + numero, oficio, origen));
+            }
+            remito("R-7" + numero, bolsin, documentaciones, estadosRemito, hoy);
+        }
+    }
 
-        remito("R-7001", b1001, List.of(exp1, ofi7), estadosRemito, hoy);
-        remito("R-7002", b1002, List.of(exp2), estadosRemito, hoy);
-        remito("R-7003", b1003, List.of(exp3, ofi8), estadosRemito, hoy);
-        remito("R-7004", b1004, List.of(exp4), estadosRemito, hoy);
-        remito("R-7005", b1005, List.of(exp5), estadosRemito, hoy);
-        remito("R-7006", b1006, List.of(exp6), estadosRemito, hoy);
+    /**
+     * Usuario y empleado de demostración: usuario = rol + código de CM en
+     * minúsculas, contraseña = código de CM (regla de la spec) y correo
+     * {@code usuario@codigo.gob.ar}.
+     */
+    private Empleado empleadoDeDemostracion(String prefijo, String nombre, Rol rol, ComisionMedica comision) {
+        String codigo = comision.getCodigo();
+        String nombreUsuario = prefijo + "." + codigo.toLowerCase(Locale.ROOT);
+        Usuario usuario = usuario(nombreUsuario, codigo);
+        return empleado(nombre, codigo, nombreUsuario + "@" + codigo.toLowerCase(Locale.ROOT) + ".gob.ar",
+                rol, usuario, comision);
     }
 
     private ComisionMedica comision(String codigo, String nombre, String direccion, String telefono,
@@ -216,7 +272,7 @@ public class BootstrapData implements ApplicationRunner {
                           Empleado responsable, boolean enviado, LocalDateTime base,
                           Map<String, Estado> estados, LocalDate fecha) {
         return bolsinRepository.findByNumeroBolsin(numero).orElseGet(() -> {
-            LocalDateTime inicio = base.plusMinutes(numero - 1001L);
+            LocalDateTime inicio = base.plusMinutes(numero - 101L);
             Bolsin bolsin = new Bolsin(numero, fecha, PESO, origen, destino, estadoRepository, responsable, inicio);
             bolsin.cerrar(precinto, estados.get(Estado.BOLSON_CERRADO), responsable, inicio.plusHours(1));
             if (enviado) {

@@ -83,7 +83,7 @@ class RendimientoConsultaTest {
                             + "\"fechaHoraUltimaActualizacion\":\"" + LocalDateTime.of(2026, 11, 15, 10, 5) + "\"}]}";
                 });
 
-        String sesion = gestorSesion.iniciarSesion("eb", "CMC").sesionId();
+        String sesion = gestorSesion.iniciarSesion("eb.cm-cba-01", "CM-CBA-01").sesionId();
         long[] tiempos = new long[10];
 
         for (int i = 0; i < tiempos.length; i++) {
@@ -96,8 +96,8 @@ class RendimientoConsultaTest {
             ResultadoUbicaciones ubicaciones = gestor.obtenerUbicaciones(sesion, numeros);
             tiempos[i] = System.nanoTime() - inicio;
 
-            assertEquals(BOLSINES_GENERADOS + 4, listado.total());
-            assertEquals(BOLSINES_GENERADOS + 4, ubicaciones.ubicaciones().size());
+            assertEquals(BOLSINES_GENERADOS + 3, listado.total(), "los 100 generados más 101, 111 y 112");
+            assertEquals(BOLSINES_GENERADOS + 3, ubicaciones.ubicaciones().size());
             assertNotNull(ubicaciones.mapa());
         }
 
@@ -110,9 +110,9 @@ class RendimientoConsultaTest {
         if (bolsinRepository.findByNumeroBolsin(2001).isPresent()) {
             return;
         }
-        ComisionMedica cmc = comisionMedicaRepository.findByCodigo("CMC").orElseThrow();
-        ComisionMedica cmj1 = comisionMedicaRepository.findByCodigo("CMJ1").orElseThrow();
-        Empleado responsable = empleadoRepository.findByUsuarioNombre("eb").orElseThrow();
+        ComisionMedica cmc = comisionMedicaRepository.findByCodigo("CM-CBA-01").orElseThrow();
+        ComisionMedica cmj1 = comisionMedicaRepository.findByCodigo("CM-ROS-02").orElseThrow();
+        Empleado responsable = empleadoRepository.findByUsuarioNombre("eb.cm-cba-01").orElseThrow();
         Estado cerrado = estadoRepository
                 .findByNombreAndAmbito(Estado.BOLSON_CERRADO, Estado.AMBITO_BOLSIN).orElseThrow();
         Estado enviado = estadoRepository

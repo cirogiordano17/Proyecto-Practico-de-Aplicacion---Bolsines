@@ -85,74 +85,116 @@ class BootstrapDataTest {
         bootstrapData.cargar();
         bootstrapData.cargar();
 
-        assertEquals(4, comisionMedicaRepository.count(), "cuatro comisiones médicas");
+        assertEquals(11, comisionMedicaRepository.count(), "las once CM de la API de la cátedra");
         assertEquals(3, rolRepository.count(), "roles EB, ED y GCM");
-        assertEquals(5, usuarioRepository.count(), "cinco usuarios de demostración");
-        assertEquals(5, empleadoRepository.count(), "un empleado por usuario");
+        assertEquals(19, usuarioRepository.count(), "10 EB de origen, el EB de A1, 7 GCM y el ED");
+        assertEquals(19, empleadoRepository.count(), "un empleado por usuario");
         assertEquals(12, estadoRepository.count(), "cinco estados de bolsín y siete de remito");
         assertEquals(2, tipoDocumentoRepository.count(), "tipos EXP y OFI");
-        assertEquals(8, documentacionRepository.count(), "seis expedientes y dos oficios");
-        assertEquals(6, bolsinRepository.count(), "bolsines 1001 a 1006");
-        assertEquals(6, remitoRepository.count(), "remitos R-7001 a R-7006");
-        assertEquals(8, detalleRemitoRepository.count(), "cada documentación en su remito");
-        assertEquals(17, cambioEstadoBolsinRepository.count(),
-                "tres cambios por bolsín enviado y dos por el cerrado");
+        assertEquals(15, documentacionRepository.count(), "trece expedientes y dos oficios");
+        assertEquals(13, bolsinRepository.count(), "bolsines 101 a 113");
+        assertEquals(13, remitoRepository.count(), "un remito por bolsín");
+        assertEquals(15, detalleRemitoRepository.count(), "cada documentación en su remito");
+        assertEquals(38, cambioEstadoBolsinRepository.count(),
+                "tres cambios por cada uno de los 12 bolsines enviados y dos por el cerrado");
     }
 
     @Test
-    void losBolsinesDeLaSemillaTienenElEstadoYLaComisionEsperados() {
+    void losBolsinesDeLaApiTienenElMismoOrigenYDestinoQueLaApi() {
         bootstrapData.cargar();
 
-        for (int numero : new int[] {1001, 1002, 1003, 1004, 1005}) {
-            Bolsin bolsin = bolsin(numero);
-            assertTrue(bolsin.esEnviado(), "el bolsín " + numero + " debe estar Enviado");
+        String[][] esperados = {
+                {"101", "CM-CBA-01", "CM-ROS-02"}, {"102", "CM-ROS-02", "CM-MDZ-03"},
+                {"103", "CM-MDZ-03", "CM-BA-01"}, {"104", "CM-BA-01", "CM-CBA-01"},
+                {"105", "CM-TUC-01", "CM-SLA-01"}, {"106", "CM-SLA-01", "CM-JUJ-01"},
+                {"107", "CM-NQN-01", "CM-MDQ-01"}, {"108", "CM-MDQ-01", "CM-BA-01"},
+                {"109", "CM-LPL-01", "CM-CBA-01"}, {"110", "CM-CBA-02", "CM-ROS-02"}};
+        for (String[] esperado : esperados) {
+            Bolsin bolsin = bolsin(Integer.parseInt(esperado[0]));
+            assertTrue(bolsin.esEnviado(), "el bolsín " + esperado[0] + " debe estar Enviado");
             assertEquals(3, bolsin.getCambioEstado().size());
+            assertEquals(esperado[1], bolsin.obtenerCodigoCMOrigen(), "origen de " + esperado[0]);
+            assertEquals(esperado[2], bolsin.obtenerCodigoCMDestino(), "destino de " + esperado[0]);
+            assertEquals("600" + esperado[0], bolsin.getNumeroPrecinto());
         }
+    }
 
-        Bolsin cerrado = bolsin(1006);
-        assertFalse(cerrado.esEnviado(), "el bolsín 1006 queda Cerrado para CL-004");
+    @Test
+    void losBolsinesPropiosDemuestranA3FiltrosYExclusionPorEstado() {
+        bootstrapData.cargar();
+
+        assertTrue(bolsin(111).esEnviado());
+        assertEquals("CM-CBA-01", bolsin(111).obtenerCodigoCMOrigen());
+        assertEquals("CM-MDZ-03", bolsin(111).obtenerCodigoCMDestino());
+        assertTrue(bolsin(112).esEnviado());
+        assertEquals("CM-CBA-01", bolsin(112).obtenerCodigoCMOrigen());
+        assertEquals("CM-ROS-02", bolsin(112).obtenerCodigoCMDestino());
+
+        Bolsin cerrado = bolsin(113);
+        assertFalse(cerrado.esEnviado(), "el bolsín 113 queda Cerrado para la exclusión por estado");
         CambioEstadoBolsin actual = cerrado.buscarCambioEstadoActual(cerrado.getCambioEstado());
         assertEquals(Estado.BOLSON_CERRADO, actual.getEstado().getNombre());
-
-        assertEquals("CMJ1", bolsin(1005).getOrigen().getCodigo());
-        assertEquals("CMJ3", bolsin(1005).getDestino().getCodigo());
-        assertEquals("CMC", bolsin(1001).getOrigen().getCodigo());
-        assertEquals("CMJ1", bolsin(1001).getDestino().getCodigo());
+        assertEquals("CM-CBA-01", cerrado.obtenerCodigoCMOrigen());
     }
 
     @Test
-    void losRemitosLlevanLaDocumentacionQueSeNotificaAlGcm() {
+    void losRemitosLlevanLaDocumentacionDeSuBolsin() {
         bootstrapData.cargar();
 
-        Remito remito1001 = remitoRepository.findByBolsinNumeroBolsin(1001).get(0);
-        assertEquals(Estado.REMITO_EN_BOLSON_ENVIADO, remito1001.getEstado().getNombre());
-        assertEquals(2, remito1001.getDetalles().size());
+        Remito remito101 = remitoRepository.findByBolsinNumeroBolsin(101).get(0);
+        assertEquals("R-7101", remito101.getNumero());
+        assertEquals(Estado.REMITO_EN_BOLSON_ENVIADO, remito101.getEstado().getNombre());
+        assertEquals(2, remito101.getDetalles().size(), "EXP-2026-0101 y OFI-2026-0101");
 
-        Remito remito1006 = remitoRepository.findByNumero("R-7006").orElseThrow();
-        assertEquals(Estado.REMITO_EN_BOLSON_SALIENTE, remito1006.getEstado().getNombre());
-
-        assertEquals(1, remitoRepository.findByBolsinNumeroBolsin(1001).size(),
-                "el bolsín 1001 tiene un remito");
-        assertEquals(2, remito1001.getDetalles().size(), "ese remito lleva dos documentaciones");
-        assertEquals("EXP-2026-0005",
-                documentacionRepository.findByNumero("EXP-2026-0005").orElseThrow().getNumero());
-        assertEquals("CMJ1", documentacionRepository.findByNumero("EXP-2026-0005").orElseThrow()
+        Remito remito113 = remitoRepository.findByNumero("R-7113").orElseThrow();
+        assertEquals(Estado.REMITO_EN_BOLSON_SALIENTE, remito113.getEstado().getNombre());
+        assertTrue(detalleRemitoRepository.findByRemitoNumeroAndDocumentacionNumero("R-7112", "OFI-2026-0112")
+                .isPresent(), "el bolsín 112 lleva también un oficio");
+        assertEquals("CM-TUC-01", documentacionRepository.findByNumero("EXP-2026-0105").orElseThrow()
                 .getCmOrigen().getCodigo());
     }
 
     @Test
-    void lasCredencialesDeDemostracionSeGuardanHasheadasYElGcmTieneCorreo() {
+    void cadaCmOrigenTieneSuEbYCadaCmDestinoSuGcmConCorreo() {
         bootstrapData.cargar();
 
-        com.utn.bolsines.modelo.Usuario usuario = usuarioRepository.findByNombre("eb").orElseThrow();
-        assertNotEquals("CMC", usuario.getPassword(), "la contraseña nunca se guarda en claro");
-        assertTrue(passwordHasher.matches("CMC", usuario.getPassword()));
-        assertFalse(passwordHasher.matches("OtraClave", usuario.getPassword()));
+        for (String origen : new String[] {"CM-CBA-01", "CM-ROS-02", "CM-MDZ-03", "CM-BA-01", "CM-TUC-01",
+                "CM-SLA-01", "CM-NQN-01", "CM-MDQ-01", "CM-LPL-01", "CM-CBA-02", "CM-JUJ-01"}) {
+            Empleado eb = empleadoRepository.findByUsuarioNombre("eb." + origen.toLowerCase()).orElseThrow();
+            assertEquals(Rol.EB, eb.getRol().getNombre());
+            assertEquals(origen, eb.getAsignadoA().getCodigo());
+        }
+        for (String destino : new String[] {"CM-ROS-02", "CM-MDZ-03", "CM-BA-01", "CM-CBA-01", "CM-SLA-01",
+                "CM-JUJ-01", "CM-MDQ-01"}) {
+            Empleado gcm = empleadoRepository.findFirstByAsignadoACodigoAndRolNombre(destino, Rol.GCM)
+                    .orElseThrow();
+            String usuario = "gcm." + destino.toLowerCase();
+            assertEquals(usuario, gcm.getUsuario().getNombre());
+            assertEquals(usuario + "@" + destino.toLowerCase() + ".gob.ar", gcm.getEmail());
+        }
+        assertEquals("ED", empleadoRepository.findByUsuarioNombre("ed.cm-cba-01").orElseThrow()
+                .getRol().getNombre());
+    }
 
-        Empleado gcm = empleadoRepository
-                .findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM).orElseThrow();
-        assertEquals("gcm.cmj1@cmj1.gob.ar", gcm.getEmail());
-        assertEquals("gcm.cmj1", gcm.getUsuario().getNombre());
+    @Test
+    void lasCredencialesDeDemostracionSeGuardanHasheadas() {
+        bootstrapData.cargar();
+
+        com.utn.bolsines.modelo.Usuario usuario = usuarioRepository.findByNombre("eb.cm-cba-01").orElseThrow();
+        assertNotEquals("CM-CBA-01", usuario.getPassword(), "la contraseña nunca se guarda en claro");
+        assertTrue(passwordHasher.matches("CM-CBA-01", usuario.getPassword()));
+        assertFalse(passwordHasher.matches("OtraClave", usuario.getPassword()));
+        assertTrue(passwordHasher.matches("CM-JUJ-01",
+                usuarioRepository.findByNombre("eb.cm-juj-01").orElseThrow().getPassword()));
+    }
+
+    @Test
+    void noQuedanDatosDeLaSemillaDeLaRevisionUno() {
+        bootstrapData.cargar();
+
+        assertTrue(comisionMedicaRepository.findByCodigo("CMC").isEmpty());
+        assertTrue(usuarioRepository.findByNombre("eb").isEmpty());
+        assertTrue(bolsinRepository.findByNumeroBolsin(1001).isEmpty());
     }
 
     private Bolsin bolsin(int numero) {
