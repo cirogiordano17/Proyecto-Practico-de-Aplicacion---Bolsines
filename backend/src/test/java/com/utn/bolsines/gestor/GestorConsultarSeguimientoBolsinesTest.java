@@ -43,7 +43,6 @@ import com.utn.bolsines.patrones.AdaptadorNavTrackQX7A;
 import com.utn.bolsines.patrones.AdaptadorXTR4500L;
 import com.utn.bolsines.patrones.IAdaptadorGPS;
 import com.utn.bolsines.servicio.ClienteApiGps;
-import com.utn.bolsines.servicio.InterfazGPS;
 import com.utn.bolsines.servicio.InterfazGoogleMaps;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -317,7 +316,6 @@ class GestorConsultarSeguimientoBolsinesTest {
 
         assertEquals(1, resultado.ubicaciones().size());
         assertEquals(1, resultado.sinUbicacion().size());
-        assertEquals(InterfazGPS.Motivo.SIN_DATOS, resultado.sinUbicacion().get(0).motivo(), "P-19");
         assertEquals(mapa, resultado.mapa());
         assertEquals("No se pudo obtener la ubicación de 1 bolsín.", resultado.mensaje());
     }
@@ -611,7 +609,7 @@ class GestorConsultarSeguimientoBolsinesTest {
         assertEquals(1, adaptadoresCreados);
         assertEquals(List.of(List.of(1001, 1002, 1003)), gps.llamadas());
         assertEquals(List.of(1001, 1003),
-                resultado.ubicaciones().stream().map(InterfazGPS.Ubicacion::numeroBolsin).toList());
+                resultado.ubicaciones().stream().map(InterfazGoogleMaps.Ubicacion::numeroBolsin).toList());
         assertEquals(List.of(1002),
                 resultado.sinUbicacion().stream().map(GestorConsultarSeguimientoBolsines.SinUbicacionResumen::numeroBolsin).toList(),
                 "los sin ubicación salen de la diferencia entre lo enviado y las filas devueltas");

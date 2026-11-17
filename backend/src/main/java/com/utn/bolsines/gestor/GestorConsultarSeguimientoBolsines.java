@@ -21,7 +21,6 @@ import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.InterfazCUNotificarUbicacionBolsin;
 import com.utn.bolsines.servicio.InterfazCUNotificarUbicacionBolsin.DatosNotificacion;
 import com.utn.bolsines.servicio.InterfazCUNotificarUbicacionBolsin.DocumentoResumen;
-import com.utn.bolsines.servicio.InterfazGPS;
 import com.utn.bolsines.servicio.InterfazGoogleMaps;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -158,7 +157,7 @@ public class GestorConsultarSeguimientoBolsines {
      * notificar sin volver a consultar el GPS (RF-031) y para el reintento
      * (RF-039). Es un atributo de apoyo: no figura en el diagrama.
      */
-    private final Map<Integer, InterfazGPS.Ubicacion> ultimasUbicaciones = new HashMap<>();
+    private final Map<Integer, InterfazGoogleMaps.Ubicacion> ultimasUbicaciones = new HashMap<>();
 
     private final GestorSesion gestorSesion;
 
@@ -376,22 +375,22 @@ public class GestorConsultarSeguimientoBolsines {
         }
         if (!gpsConfigurado()) {
             List<SinUbicacionResumen> todos = numeros.stream()
-                    .map(numero -> new SinUbicacionResumen(numero, InterfazGPS.Motivo.SIN_DATOS)).toList();
+                    .map(numero -> new SinUbicacionResumen(numero)).toList();
             numeros.forEach(ultimasUbicaciones::remove);
             datosLocalizacionJSON = new String[0][];
             mapaObject = null;
             return new ResultadoUbicaciones(List.of(), todos, null, MENSAJE_ERROR_CONFIGURACION_GPS);
         }
-        Map<Integer, InterfazGPS.Ubicacion> obtenidas = consultarAdaptador(bolsines);
-        List<InterfazGPS.Ubicacion> ubicaciones = new ArrayList<>();
+        Map<Integer, InterfazGoogleMaps.Ubicacion> obtenidas = consultarAdaptador(bolsines);
+        List<InterfazGoogleMaps.Ubicacion> ubicaciones = new ArrayList<>();
         List<SinUbicacionResumen> sinUbicacion = new ArrayList<>();
         for (Integer numero : numeros) {
-            InterfazGPS.Ubicacion ubicacion = obtenidas.get(numero);
+            InterfazGoogleMaps.Ubicacion ubicacion = obtenidas.get(numero);
             if (ubicacion != null) {
                 ubicaciones.add(ubicacion);
                 ultimasUbicaciones.put(numero, ubicacion);
             } else {
-                sinUbicacion.add(new SinUbicacionResumen(numero, InterfazGPS.Motivo.SIN_DATOS));
+                sinUbicacion.add(new SinUbicacionResumen(numero));
                 ultimasUbicaciones.remove(numero);
             }
         }
@@ -428,7 +427,7 @@ public class GestorConsultarSeguimientoBolsines {
      * @param ubicaciones ubicaciones válidas obtenidas del GPS
      * @return los parámetros del mapa, o {@code null} si no hay ubicaciones
      */
-    public InterfazGoogleMaps.Mapa obtenerMapa(List<InterfazGPS.Ubicacion> ubicaciones) {
+    public InterfazGoogleMaps.Mapa obtenerMapa(List<InterfazGoogleMaps.Ubicacion> ubicaciones) {
         mapaObject = interfazGoogleMaps.obtenerMapa(ubicaciones);
         return mapaObject;
     }
@@ -498,7 +497,7 @@ public class GestorConsultarSeguimientoBolsines {
                     MENSAJE_BOLSIN_NO_ENCONTRADO);
         }
         int numero = bolsinSeleccionado.getNumeroBolsin();
-        InterfazGPS.Ubicacion ubicacion = ubicacionDe(bolsinSeleccionado);
+        InterfazGoogleMaps.Ubicacion ubicacion = ubicacionDe(bolsinSeleccionado);
         if (ubicacion == null) {
             throw new ErrorDeNegocioException(ErrorDeNegocioException.SIN_UBICACION, MENSAJE_SIN_UBICACION);
         }
@@ -605,15 +604,15 @@ public class GestorConsultarSeguimientoBolsines {
         return bolsin;
     }
 
-    private InterfazGPS.Ubicacion ubicacionDe(Bolsin bolsin) {
-        InterfazGPS.Ubicacion enMemoria = ultimasUbicaciones.get(bolsin.getNumeroBolsin());
+    private InterfazGoogleMaps.Ubicacion ubicacionDe(Bolsin bolsin) {
+        InterfazGoogleMaps.Ubicacion enMemoria = ultimasUbicaciones.get(bolsin.getNumeroBolsin());
         if (enMemoria != null) {
             return enMemoria;
         }
         if (!gpsConfigurado()) {
             return null;
         }
-        InterfazGPS.Ubicacion ubicacion = consultarAdaptador(List.of(bolsin)).get(bolsin.getNumeroBolsin());
+        InterfazGoogleMaps.Ubicacion ubicacion = consultarAdaptador(List.of(bolsin)).get(bolsin.getNumeroBolsin());
         if (ubicacion != null) {
             ultimasUbicaciones.put(bolsin.getNumeroBolsin(), ubicacion);
         }
@@ -634,14 +633,14 @@ public class GestorConsultarSeguimientoBolsines {
      * las filas en ubicaciones y descarta las que no pertenecen a los bolsines
      * pedidos o no se pueden interpretar.
      */
-    private Map<Integer, InterfazGPS.Ubicacion> consultarAdaptador(List<Bolsin> bolsines) {
+    private Map<Integer, InterfazGoogleMaps.Ubicacion> consultarAdaptador(List<Bolsin> bolsines) {
         IAdaptadorGPS adaptador = crearAdaptadorGPS();
         String[][] filas = adaptador.obtenerDatosLocalizacion(bolsines.toArray(new Bolsin[0]));
         datosLocalizacionJSON = filas == null ? new String[0][] : filas;
         List<Integer> pedidos = bolsines.stream().map(Bolsin::getNumeroBolsin).toList();
-        Map<Integer, InterfazGPS.Ubicacion> ubicaciones = new LinkedHashMap<>();
+        Map<Integer, InterfazGoogleMaps.Ubicacion> ubicaciones = new LinkedHashMap<>();
         for (String[] fila : datosLocalizacionJSON) {
-            InterfazGPS.Ubicacion ubicacion = aUbicacion(fila);
+            InterfazGoogleMaps.Ubicacion ubicacion = aUbicacion(fila);
             if (ubicacion != null && pedidos.contains(ubicacion.numeroBolsin())) {
                 ubicaciones.putIfAbsent(ubicacion.numeroBolsin(), ubicacion);
             }
@@ -649,12 +648,12 @@ public class GestorConsultarSeguimientoBolsines {
         return ubicaciones;
     }
 
-    private static InterfazGPS.Ubicacion aUbicacion(String[] fila) {
+    private static InterfazGoogleMaps.Ubicacion aUbicacion(String[] fila) {
         if (fila == null || fila.length != 4) {
             return null;
         }
         try {
-            return new InterfazGPS.Ubicacion(Integer.parseInt(fila[0]), Double.parseDouble(fila[1]),
+            return new InterfazGoogleMaps.Ubicacion(Integer.parseInt(fila[0]), Double.parseDouble(fila[1]),
                     Double.parseDouble(fila[2]), LocalDateTime.parse(fila[3]));
         } catch (RuntimeException filaInvalida) {
             return null;
@@ -805,12 +804,15 @@ public class GestorConsultarSeguimientoBolsines {
                                     List<BolsinResumen> bolsines, String mensaje) {
     }
 
-    /** Bolsín que quedó sin ubicación y el motivo (RF-037, RF-038). */
-    public record SinUbicacionResumen(int numeroBolsin, InterfazGPS.Motivo motivo) {
+    /**
+     * Bolsín que quedó sin ubicación (RF-037, RF-038). Las filas del adaptador
+     * no informan la causa, que queda en el registro de la aplicación (P-19).
+     */
+    public record SinUbicacionResumen(int numeroBolsin) {
     }
 
     /** Resultado de {@code obtenerUbicaciones()}. */
-    public record ResultadoUbicaciones(List<InterfazGPS.Ubicacion> ubicaciones,
+    public record ResultadoUbicaciones(List<InterfazGoogleMaps.Ubicacion> ubicaciones,
                                        List<SinUbicacionResumen> sinUbicacion,
                                        InterfazGoogleMaps.Mapa mapa, String mensaje) {
     }

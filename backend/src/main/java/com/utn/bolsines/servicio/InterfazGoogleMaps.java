@@ -1,5 +1,6 @@
 package com.utn.bolsines.servicio;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -17,11 +18,20 @@ public interface InterfazGoogleMaps {
      * Operación del diagrama (RF-019): calcula los parámetros del mapa a partir
      * de las ubicaciones obtenidas.
      *
-     * @param ubicaciones ubicaciones válidas del GPS; puede ser vacía
+     * @param ubicaciones ubicaciones válidas que armó el gestor a partir de las
+     *                    filas del adaptador de GPS; puede ser vacía
      * @return centro, zoom y marcadores, o {@code null} si no hay ninguna
      *         ubicación (el gestor informa A3 total, RF-038)
      */
-    Mapa obtenerMapa(List<InterfazGPS.Ubicacion> ubicaciones);
+    Mapa obtenerMapa(List<Ubicacion> ubicaciones);
+
+    /**
+     * Ubicación de un bolsín ya validada: número, coordenadas y fecha/hora de la
+     * última actualización informada por el GPS (RF-015). La arma el gestor a
+     * partir de las filas que devuelve {@code IAdaptadorGPS} (D-18).
+     */
+    record Ubicacion(int numeroBolsin, double latitud, double longitud, LocalDateTime fechaHoraActualizacion) {
+    }
 
     /**
      * Parámetros de visualización del mapa.

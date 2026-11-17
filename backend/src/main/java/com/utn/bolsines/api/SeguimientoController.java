@@ -20,7 +20,6 @@ import com.utn.bolsines.gestor.GestorConsultarSeguimientoBolsines.ComisionResume
 import com.utn.bolsines.gestor.GestorConsultarSeguimientoBolsines.ResultadoConsulta;
 import com.utn.bolsines.gestor.GestorConsultarSeguimientoBolsines.ResultadoNotificacion;
 import com.utn.bolsines.gestor.GestorConsultarSeguimientoBolsines.ResultadoUbicaciones;
-import com.utn.bolsines.servicio.InterfazGPS.Motivo;
 import com.utn.bolsines.servicio.InterfazGoogleMaps;
 import jakarta.validation.Valid;
 import java.time.LocalDateTime;
@@ -39,6 +38,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/seguimiento")
 public class SeguimientoController {
+
+    /**
+     * Motivo que la API informa para todo bolsín sin ubicación: las filas del
+     * adaptador no traen la causa (P-19); el frontend lo muestra como
+     * "Sin respuesta del GPS".
+     */
+    private static final String MOTIVO_SIN_UBICACION = "SIN_RESPUESTA";
+
 
     private static final DateTimeFormatter FORMATO_FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -110,7 +117,7 @@ public class SeguimientoController {
                                 ubicacion.longitud(), fechaHora(ubicacion.fechaHoraActualizacion())))
                         .toList(),
                 resultado.sinUbicacion().stream()
-                        .map(sin -> new SinUbicacionDto(sin.numeroBolsin(), motivo(sin.motivo())))
+                        .map(sin -> new SinUbicacionDto(sin.numeroBolsin(), MOTIVO_SIN_UBICACION))
                         .toList(),
                 aDto(resultado.mapa()),
                 resultado.mensaje());
@@ -140,16 +147,5 @@ public class SeguimientoController {
 
     private static String fechaHora(LocalDateTime fechaHora) {
         return fechaHora == null ? null : FORMATO_FECHA_HORA.format(fechaHora);
-    }
-
-    private static String motivo(Motivo motivo) {
-        if (motivo == null) {
-            return "SIN_RESPUESTA";
-        }
-        return switch (motivo) {
-            case DATOS_INVALIDOS -> "DATOS_INCOMPLETOS";
-            case TIEMPO_AGOTADO -> "TIEMPO_AGOTADO";
-            case SIN_DATOS, MODELO_DESCONOCIDO -> "SIN_RESPUESTA";
-        };
     }
 }

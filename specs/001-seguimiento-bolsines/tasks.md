@@ -2,7 +2,7 @@
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
 Estado: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados).
-Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas; T12 a T15 hechas.
+Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas; T12 a T16 hechas.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -221,7 +221,8 @@ Spec: revisión 2 aprobada (D-18 a D-22) · Plan: `plan.md` §13. Mismo orden es
 
 ## T16 — Limpieza: simulador, frontera única e Iterator
 
-- [ ] **Objetivo:** eliminar el código que la revisión 2 deja sin efecto.
+- **Estado actual (2026-11-17):** hecha. `Ubicacion` pasó a `InterfazGoogleMaps.Ubicacion` y el enum `Motivo` se eliminó (`SinUbicacionResumen` solo lleva el número; la API informa `SIN_RESPUESTA`, P-19). Se borraron `InterfazGPS`, `GpsTrackerClient`, el simulador, `FalloGpsRequest`, el Iterator, sus tests y `app.gps.api-key`. `grep` sin resultados, 222 tests verdes y `npm run build` sin errores. Observación fuera de alcance: una ruta inexistente responde 500 (`ERROR_INTERNO`) en lugar de 404.
+- [x] **Objetivo:** eliminar el código que la revisión 2 deja sin efecto.
 - **Archivos (mover antes de eliminar):** los tipos `InterfazGPS.Ubicacion` e `InterfazGPS.Motivo`, que siguen usando el gestor, `InterfazGoogleMaps`, `OpenStreetMapService`, `SeguimientoController` y sus tests (detectado en T14).
 - **Archivos (eliminar):** `servicio/InterfazGPS.java`, `servicio/GpsTrackerClient.java`, `api/SimuladorGpsController.java`, `api/dto/FalloGpsRequest.java`, `patrones/IIterador.java`, `patrones/IAgregado.java`, `patrones/IteradorBolsines.java`, `patrones/IteradorCambiosEstado.java` y sus tests (`GpsTrackerClientTest`, `SimuladorGpsControllerTest`, `IteradorBolsinesTest`, `IteradorCambiosEstadoTest`).
 - **Archivos que no cuentan para el tope:** `resources/application.properties` (quitar `app.gps.api-key`), `.env.example` (quitar `GPS_API_KEY`).

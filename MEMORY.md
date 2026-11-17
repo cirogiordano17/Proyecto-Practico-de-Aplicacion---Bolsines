@@ -9,6 +9,7 @@
 - **T13 hecha (2026-11-17):** Adapter en `patrones/` (`IAdaptadorGPS` + XTR, NavTrack y GeoPulse), `ValidadorUbicacion`, `servicio/ClienteApiGps` y `Bolsin.obtenerCodigoCMOrigen()/obtenerCodigoCMDestino()`; 256 tests verdes. Aún sin uso desde el gestor.
 - **T14 hecha (2026-11-17):** el gestor es el *Client*: `crearAdaptadorGPS()` según `app.gps.modelo`, una sola llamada, sin ubicación por diferencia y error de configuración (RF-016b); 262 tests verdes. Tests de Spring simulan `ClienteApiGps`, no el gestor.
 - **T15 hecha (2026-11-17):** semilla de la API de la cátedra (11 CM, bolsines 101 a 113, usuarios `rol.cm-xxx-nn` / código de CM); `backend/data/` recreada una vez (RF-045b); 265 tests verdes y flujo verificado contra la API real.
+- **T16 hecha (2026-11-17):** sin `InterfazGPS`, `GpsTrackerClient`, simulador ni Iterator; `Ubicacion` vive en `InterfazGoogleMaps`; `patrones/` solo tiene el Adapter; 222 tests verdes.
 - Caso de uso asignado: CU 36 — Consultar seguimiento de bolsines (grupo impar).
 
 ## Decisiones
@@ -26,7 +27,7 @@
 - `docs/historial/2026-11-13-inicializacion.md`: qué se hizo y resolvió en el arranque del proyecto.
 
 ## Próximos pasos
-- Siguiente: **T16** (mover `InterfazGPS.Ubicacion`/`Motivo`, borrar `InterfazGPS`, `GpsTrackerClient`, el simulador, `FalloGpsRequest`, el Iterator y `app.gps.api-key`).
+- Siguiente: **T17** (ADR-007, ADR-003/005 reemplazados, arquitectura, manifest, INDEX y verificación de punta a punta con la API de la cátedra, incluidos los tres modelos y A3 total).
 - Una tarea por sesión; ninguna se cierra con tests en rojo.
 
 ## Errores a evitar

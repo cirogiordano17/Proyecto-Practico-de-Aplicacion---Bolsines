@@ -73,7 +73,7 @@ class OpenStreetMapServiceTest {
                 .map(InterfazGoogleMaps.Marcador::numeroBolsin).distinct().count());
     }
 
-    private static InterfazGPS.Ubicacion ubicacion(int numero, double latitud, double longitud) {
-        return new InterfazGPS.Ubicacion(numero, latitud, longitud, AHORA);
+    private static InterfazGoogleMaps.Ubicacion ubicacion(int numero, double latitud, double longitud) {
+        return new InterfazGoogleMaps.Ubicacion(numero, latitud, longitud, AHORA);
     }
 }

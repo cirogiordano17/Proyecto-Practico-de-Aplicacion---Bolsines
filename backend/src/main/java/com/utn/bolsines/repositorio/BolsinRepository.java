@@ -12,7 +12,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
  * <p>El estado del bolsín no es una columna: se deriva del historial
  * {@code cambioEstado} (NRF-005). Por eso no hay una consulta derivada por
  * estado; el filtro por estado y por precinto se resuelve sobre la colección ya
- * cargada, en {@code comprobarFiltro()} del iterador (T4).</p>
+ * cargada, durante el recorrido directo del gestor (RF-022b).</p>
  */
 public interface BolsinRepository extends JpaRepository<Bolsin, Long> {
 

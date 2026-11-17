@@ -36,11 +36,11 @@ public class OpenStreetMapService implements InterfazGoogleMaps {
     public static final int ZOOM_UNA_UBICACION = 14;
 
     @Override
-    public Mapa obtenerMapa(List<InterfazGPS.Ubicacion> ubicaciones) {
+    public Mapa obtenerMapa(List<InterfazGoogleMaps.Ubicacion> ubicaciones) {
         if (ubicaciones == null || ubicaciones.isEmpty()) {
             return null;
         }
-        List<InterfazGPS.Ubicacion> validas = ubicaciones.stream()
+        List<InterfazGoogleMaps.Ubicacion> validas = ubicaciones.stream()
                 .filter(ubicacion -> ubicacion != null)
                 .toList();
         if (validas.isEmpty()) {
@@ -54,7 +54,7 @@ public class OpenStreetMapService implements InterfazGoogleMaps {
         double minimoLongitud = Double.MAX_VALUE;
         double maximoLongitud = -Double.MAX_VALUE;
         List<Marcador> marcadores = new ArrayList<>();
-        for (InterfazGPS.Ubicacion ubicacion : validas) {
+        for (InterfazGoogleMaps.Ubicacion ubicacion : validas) {
             sumaLatitud += ubicacion.latitud();
             sumaLongitud += ubicacion.longitud();
             minimoLatitud = Math.min(minimoLatitud, ubicacion.latitud());
