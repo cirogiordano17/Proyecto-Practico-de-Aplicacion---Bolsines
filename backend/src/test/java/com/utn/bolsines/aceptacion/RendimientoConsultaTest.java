@@ -1,5 +1,7 @@
 package com.utn.bolsines.aceptacion;
 
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,13 +21,13 @@ import com.utn.bolsines.repositorio.BolsinRepository;
 import com.utn.bolsines.repositorio.ComisionMedicaRepository;
 import com.utn.bolsines.repositorio.EmpleadoRepository;
 import com.utn.bolsines.repositorio.EstadoRepository;
-import com.utn.bolsines.servicio.InterfazGPS;
-import com.utn.bolsines.servicio.InterfazGPS.Ubicacion;
+import com.utn.bolsines.servicio.ClienteApiGps;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,8 +50,9 @@ class RendimientoConsultaTest {
 
     private static final int BOLSINES_GENERADOS = 100;
 
+    /** HTTP de la API de la cátedra simulado; los adaptadores son los reales (D-18). */
     @MockBean
-    private InterfazGPS interfazGPS;
+    private ClienteApiGps clienteApiGps;
 
     @Autowired
     private ObjectProvider<GestorConsultarSeguimientoBolsines> gestores;
@@ -72,9 +75,13 @@ class RendimientoConsultaTest {
     @Test
     void laConsultaConCienBolsinesTieneUnaMedianaMenorADosSegundos() {
         generarBolsines();
-        when(interfazGPS.obtenerDatosLocalizacion(anyInt(), any(), any()))
-                .thenAnswer(invocacion -> new Ubicacion(invocacion.getArgument(0), -34.6037, -58.3816,
-                        LocalDateTime.of(2026, 11, 15, 10, 5)));
+        when(clienteApiGps.consultar(anyString(), anyMap(), anyString()))
+                .thenAnswer(invocacion -> {
+                    Map<String, Object> parametros = invocacion.getArgument(1);
+                    return "{\"items\":[{\"numeroBolsin\":" + parametros.get("numeroBolsin")
+                            + ",\"latitud\":-34.6037,\"longitud\":-58.3816,"
+                            + "\"fechaHoraUltimaActualizacion\":\"" + LocalDateTime.of(2026, 11, 15, 10, 5) + "\"}]}";
+                });
 
         String sesion = gestorSesion.iniciarSesion("eb", "CMC").sesionId();
         long[] tiempos = new long[10];

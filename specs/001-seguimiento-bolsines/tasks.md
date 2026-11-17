@@ -2,7 +2,7 @@
 
 Spec: `specs/001-seguimiento-bolsines/spec.md` (aprobada, cambio de alcance aprobado) · Plan: `specs/001-seguimiento-bolsines/plan.md`
 Estado: T1 a T11 implementadas; v1 cerrada (211 tests backend; build y flujos de UI verificados).
-Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas; T12 y T13 hechas.
+Revisión 2 (Adapter + API de la cátedra): T12 a T17 aprobadas; T12 a T14 hechas.
 Orden: dependencia estricta, una tarea por sesión. No se cierra una tarea con tests en rojo.
 
 **Alcance:** v1 sin patrones de diseño (D-14). Ninguna tarea de esta lista crea adaptadores por modelo de GPS ni hace que las entidades implementen `IIterador`/`IAgregado`.
@@ -198,7 +198,8 @@ Spec: revisión 2 aprobada (D-18 a D-22) · Plan: `plan.md` §13. Mismo orden es
 
 ## T14 — Gestor como *Client* del Adapter
 
-- [ ] **Objetivo:** que el gestor cree el adaptador del modelo configurado y obtenga las ubicaciones con una sola llamada.
+- **Estado actual (2026-11-17):** hecha. El gestor crea el adaptador en `crearAdaptadorGPS()` (único `new` de adaptadores), hace una sola llamada con todos los bolsines y deduce los "sin ubicación" por diferencia; reintento y notificación con adaptador nuevo; error de configuración (RF-016b). 262 tests verdes. Los tests de gestor usan un adaptador simulado; los de Spring simulan `ClienteApiGps` y corren los adaptadores reales (variante de P-16). Verificado contra la API de la cátedra: el XTR-4500L recibe 404 para 1001 y 1002 (semilla vieja) y el log no muestra la clave.
+- [x] **Objetivo:** que el gestor cree el adaptador del modelo configurado y obtenga las ubicaciones con una sola llamada.
 - **Archivos (lógica):** `gestor/GestorConsultarSeguimientoBolsines.java` (`crearAdaptadorGPS()`, `solicitarDatosLocalizacion(bolsines)`, armado desde las filas, reintento y notificación con adaptador nuevo, error de configuración).
 - **Tests (ajuste a adaptador simulado):** `gestor/GestorConsultarSeguimientoBolsinesTest.java`, `api/SeguimientoControllerTest.java`, `aceptacion/RendimientoConsultaTest.java`.
 - **Cubre:** RF-014, RF-014c, RF-016b, RF-017, RF-037, RF-038, RF-039; NRF-001, NRF-002; CL-020; criterio 13; D-18, D-22.
@@ -220,6 +221,7 @@ Spec: revisión 2 aprobada (D-18 a D-22) · Plan: `plan.md` §13. Mismo orden es
 ## T16 — Limpieza: simulador, frontera única e Iterator
 
 - [ ] **Objetivo:** eliminar el código que la revisión 2 deja sin efecto.
+- **Archivos (mover antes de eliminar):** los tipos `InterfazGPS.Ubicacion` e `InterfazGPS.Motivo`, que siguen usando el gestor, `InterfazGoogleMaps`, `OpenStreetMapService`, `SeguimientoController` y sus tests (detectado en T14).
 - **Archivos (eliminar):** `servicio/InterfazGPS.java`, `servicio/GpsTrackerClient.java`, `api/SimuladorGpsController.java`, `api/dto/FalloGpsRequest.java`, `patrones/IIterador.java`, `patrones/IAgregado.java`, `patrones/IteradorBolsines.java`, `patrones/IteradorCambiosEstado.java` y sus tests (`GpsTrackerClientTest`, `SimuladorGpsControllerTest`, `IteradorBolsinesTest`, `IteradorCambiosEstadoTest`).
 - **Archivos que no cuentan para el tope:** `resources/application.properties` (quitar `app.gps.api-key`), `.env.example` (quitar `GPS_API_KEY`).
 - **Cubre:** criterios 10 y 14; D-19, D-20, D-22.

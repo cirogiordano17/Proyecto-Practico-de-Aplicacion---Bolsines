@@ -596,7 +596,7 @@ Reintento (RF-039): el endpoint de ubicaciones recibe solo los números fallidos
 
 ### 13.4 Contratos
 
-- **API REST propia: sin cambios de rutas ni de DTOs.** `SinUbicacionDto.motivo` pasa a ser siempre `SIN_DATOS`, porque las filas no informan la causa (la causa queda en el registro). El frontend ya muestra un texto genérico para ese motivo. Un error de configuración (RF-016b) responde 200 con todos en `sinUbicacion`, `mapa: null` y el mensaje "La ubicación no está disponible por un error de configuración del GPS.".
+- **API REST propia: sin cambios de rutas ni de DTOs.** `SinUbicacionDto.motivo` pasa a ser siempre `SIN_RESPUESTA` (el gestor usa `SIN_DATOS` y el controller ya lo traduce así), porque las filas no informan la causa (la causa queda en el registro). El frontend ya lo muestra como "Sin respuesta del GPS". Un error de configuración (RF-016b) responde 200 con todos en `sinUbicacion`, `mapa: null` y el mensaje "La ubicación no está disponible por un error de configuración del GPS.".
 - **Se eliminan** `PUT/GET /simulador/gps/fallos` y los tres endpoints del simulador.
 - **API de la cátedra** (consumida, no expuesta): rutas, parámetros, encabezado `X-API-Key`, formatos y errores de la tabla de la sección C de la spec. URL base por defecto `http://localhost:8080`.
 - **Puertos:** backend `http://localhost:8081/api`; API de la cátedra `http://localhost:8080`; frontend `http://localhost:5173` con proxy `/api` → 8081.
@@ -620,10 +620,10 @@ Migración (RF-045b): la semilla no borra datos. Para pasar de la revisión 1 se
 | --- | --- | --- |
 | P-14 | El Adapter vive en `patrones/`, que ya existe en la arquitectura y queda vacío al quitar el Iterator. | `servicio/`: mezclaría el patrón con las demás fronteras y lo haría menos visible en la defensa. |
 | P-15 | Los adaptadores reciben `ClienteApiGps` como último parámetro del constructor; el `RestTemplate`, la URL base y el tiempo de espera viven en ese bean. | Que cada adaptador cree su propio `RestTemplate` y lea la configuración: repite infraestructura en tres clases y no se puede simular en los tests. Un adaptador singleton de Spring: contradice RF-014c. |
-| P-16 | El gestor crea el adaptador en un método propio `crearAdaptadorGPS()` con un `switch` sobre `ModeloGps`. Los tests de gestor y de API reemplazan ese método con un espía de Mockito para devolver un adaptador simulado. | Una fábrica separada inyectable: agrega una clase que el diseño no tiene y saca el `new` del gestor. |
+| P-16 | El gestor crea el adaptador en un método propio `crearAdaptadorGPS()` con un `switch` sobre `ModeloGps`. Los tests de gestor lo reemplazan (subclase de prueba) para devolver un adaptador simulado; los de Spring simulan `ClienteApiGps` y ejercitan los adaptadores reales (ajuste de T14: el gestor es prototype y un espía de Spring no lo intercepta de forma fiable). | Una fábrica separada inyectable: agrega una clase que el diseño no tiene y saca el `new` del gestor. |
 | P-17 | `ValidadorUbicacion` concentra la validación de rangos, fecha y número para los tres adaptadores. | Repetirla en cada adaptador: tres copias de la misma regla de RF-017. |
 | P-18 | Las claves de la API no tienen valor por defecto en `application.properties`: van en `backend/.env` (ignorado) y `.env.example` documenta las claves públicas de la cátedra. | Escribirlas por defecto en `application.properties`: AGENTS.md exige que las claves vayan por entorno. |
-| P-19 | `SinUbicacionDto.motivo` se mantiene con el valor fijo `SIN_DATOS`. | Quitar el campo: rompería el contrato del frontend sin necesidad. Devolver la causa: el diseño devuelve solo filas y no tiene canal para la causa. |
+| P-19 | `SinUbicacionDto.motivo` se mantiene con el valor fijo `SIN_RESPUESTA` (traducción existente de `SIN_DATOS`). | Quitar el campo: rompería el contrato del frontend sin necesidad. Devolver la causa: el diseño devuelve solo filas y no tiene canal para la causa. |
 
 ### 13.7 Tests
 

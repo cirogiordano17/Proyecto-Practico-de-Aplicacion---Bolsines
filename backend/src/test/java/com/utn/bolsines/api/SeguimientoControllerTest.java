@@ -1,5 +1,8 @@
 package com.utn.bolsines.api;
 
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
@@ -25,11 +28,10 @@ import com.utn.bolsines.modelo.Bolsin;
 import com.utn.bolsines.modelo.CambioEstadoBolsin;
 import com.utn.bolsines.repositorio.BolsinRepository;
 import com.utn.bolsines.repositorio.CambioEstadoBolsinRepository;
-import com.utn.bolsines.servicio.InterfazGPS;
-import com.utn.bolsines.servicio.InterfazGPS.Motivo;
-import com.utn.bolsines.servicio.InterfazGPS.SinUbicacion;
-import com.utn.bolsines.servicio.InterfazGPS.Ubicacion;
+import com.utn.bolsines.servicio.ClienteApiGps;
+import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
 import java.time.LocalDateTime;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -69,8 +71,13 @@ class SeguimientoControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    /**
+     * HTTP de la API de la cátedra simulado: los adaptadores reales (creados
+     * por el gestor con {@code new}) responden como XTR-4500L, el modelo de
+     * {@code application-test.properties} (D-18, P-16).
+     */
     @MockBean
-    private InterfazGPS interfazGPS;
+    private ClienteApiGps clienteApiGps;
 
     @MockBean
     private JavaMailSender mailSender;
@@ -83,8 +90,13 @@ class SeguimientoControllerTest {
 
     @BeforeEach
     void prepararGps() {
-        lenient().when(interfazGPS.obtenerDatosLocalizacion(anyInt(), any(), any()))
-                .thenAnswer(invocacion -> new Ubicacion(invocacion.getArgument(0), -34.6037, -58.3816, FECHA_GPS));
+        lenient().when(clienteApiGps.consultar(anyString(), anyMap(), anyString()))
+                .thenAnswer(invocacion -> {
+                    Map<String, Object> parametros = invocacion.getArgument(1);
+                    return "{\"items\":[{\"numeroBolsin\":" + parametros.get("numeroBolsin")
+                            + ",\"latitud\":-34.6037,\"longitud\":-58.3816,\"fechaHoraUltimaActualizacion\":\""
+                            + FECHA_GPS + "\"}]}";
+                });
     }
 
     @Test
@@ -205,7 +217,7 @@ class SeguimientoControllerTest {
     @Test
     void lasUbicacionesParcialesConservanElMapaYElMotivoDeLaFalla() throws Exception {
         String sesion = iniciarSesion("eb", "CMC");
-        cuandoElGpsNoResponde(1004, Motivo.TIEMPO_AGOTADO);
+        cuandoElGpsNoResponde(1004);
 
         mockMvc.perform(post("/seguimiento/ubicaciones")
                         .header("X-Sesion-Id", sesion)
@@ -218,7 +230,7 @@ class SeguimientoControllerTest {
                 .andExpect(jsonPath("$.ubicaciones[0].fechaHoraActualizacion", matchesPattern(FECHA_HORA_API)))
                 .andExpect(jsonPath("$.sinUbicacion", hasSize(1)))
                 .andExpect(jsonPath("$.sinUbicacion[0].numeroBolsin").value(1004))
-                .andExpect(jsonPath("$.sinUbicacion[0].motivo").value("TIEMPO_AGOTADO"))
+                .andExpect(jsonPath("$.sinUbicacion[0].motivo").value("SIN_RESPUESTA"))
                 .andExpect(jsonPath("$.mapa.marcadores", hasSize(1)))
                 .andExpect(jsonPath("$.mensaje").value("No se pudo obtener la ubicación de 1 bolsín."));
     }
@@ -226,8 +238,8 @@ class SeguimientoControllerTest {
     @Test
     void elFlujoAlternativoA3TotalInformaQueNoSeObtuvoNingunaUbicacion() throws Exception {
         String sesion = iniciarSesion("eb", "CMC");
-        cuandoElGpsNoResponde(1001, Motivo.SIN_DATOS);
-        cuandoElGpsNoResponde(1002, Motivo.SIN_DATOS);
+        cuandoElGpsNoResponde(1001);
+        cuandoElGpsNoResponde(1002);
 
         mockMvc.perform(post("/seguimiento/ubicaciones")
                         .header("X-Sesion-Id", sesion)
@@ -312,7 +324,7 @@ class SeguimientoControllerTest {
     @Test
     void elFlujoAlternativoA3DeshabilitaLaNotificacionSinUbicacion() throws Exception {
         String sesion = iniciarSesion("eb", "CMC");
-        cuandoElGpsNoResponde(1002, Motivo.SIN_DATOS);
+        cuandoElGpsNoResponde(1002);
 
         mockMvc.perform(post("/seguimiento/notificaciones")
                         .header("X-Sesion-Id", sesion)
@@ -375,8 +387,10 @@ class SeguimientoControllerTest {
         return JsonPath.read(resultado.andReturn().getResponse().getContentAsString(), "$.sesionId");
     }
 
-    private void cuandoElGpsNoResponde(int numero, Motivo motivo) {
-        when(interfazGPS.obtenerDatosLocalizacion(eq(numero), any(), any()))
-                .thenReturn(new SinUbicacion(numero, motivo));
+    private void cuandoElGpsNoResponde(int numero) {
+        when(clienteApiGps.consultar(anyString(),
+                argThat(parametros -> parametros != null && Integer.valueOf(numero).equals(parametros.get("numeroBolsin"))),
+                anyString()))
+                .thenThrow(new ConsultaGpsFallidaException("tiempo de espera agotado"));
     }
 }

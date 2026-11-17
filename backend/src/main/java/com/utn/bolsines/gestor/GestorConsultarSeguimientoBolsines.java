@@ -9,9 +9,15 @@ import com.utn.bolsines.modelo.Documentacion;
 import com.utn.bolsines.modelo.Empleado;
 import com.utn.bolsines.modelo.Remito;
 import com.utn.bolsines.modelo.Rol;
+import com.utn.bolsines.config.GpsProperties;
+import com.utn.bolsines.patrones.AdaptadorGeoPulseMTR900;
+import com.utn.bolsines.patrones.AdaptadorNavTrackQX7A;
+import com.utn.bolsines.patrones.AdaptadorXTR4500L;
+import com.utn.bolsines.patrones.IAdaptadorGPS;
 import com.utn.bolsines.repositorio.BolsinRepository;
 import com.utn.bolsines.repositorio.EmpleadoRepository;
 import com.utn.bolsines.repositorio.RemitoRepository;
+import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.InterfazCUNotificarUbicacionBolsin;
 import com.utn.bolsines.servicio.InterfazCUNotificarUbicacionBolsin.DatosNotificacion;
 import com.utn.bolsines.servicio.InterfazCUNotificarUbicacionBolsin.DocumentoResumen;
@@ -24,12 +30,10 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.ConfigurableBeanFactory;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
@@ -57,8 +61,10 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>El caso de uso es de <strong>solo lectura</strong> (RF-042): no cambia el
  * estado de bolsines, remitos ni documentación y no persiste la notificación
  * (D-8). Su único efecto externo es el correo que delega en
- * {@link InterfazCUNotificarUbicacionBolsin} (D-3) y, con el GPS, en
- * {@link InterfazGPS} (D-15). Los parámetros del mapa los calcula
+ * {@link InterfazCUNotificarUbicacionBolsin} (D-3) y, con el GPS, en el
+ * patrón Adapter: el gestor es el <i>Client</i>, crea el adaptador del modelo
+ * configurado en {@link #crearAdaptadorGPS()} y le envía la colección en una
+ * sola llamada a {@link IAdaptadorGPS} (D-18, D-22). Los parámetros del mapa los calcula
  * {@link InterfazGoogleMaps}; el dibujo queda en el frontend (P-9).</p>
  *
  * <p><strong>Rol EB:</strong> el diagrama solo declara {@code Rol.esGCM()}, así
@@ -102,6 +108,9 @@ public class GestorConsultarSeguimientoBolsines {
     private static final String MENSAJE_A3_TOTAL =
             "No se pudo obtener ninguna ubicación. Reintente.";
 
+    private static final String MENSAJE_ERROR_CONFIGURACION_GPS =
+            "La ubicación no está disponible por un error de configuración del GPS.";
+
     private static final String MENSAJE_LISTA_VACIA =
             "Debe indicar al menos un bolsín para consultar su ubicación.";
 
@@ -124,14 +133,17 @@ public class GestorConsultarSeguimientoBolsines {
     private CambioEstadoBolsin cambioEstadoActualBolsin;
 
     /**
-     * Clave de API del GPS. El diagrama la ubica en el gestor; en la v1 la
-     * resuelve internamente {@link InterfazGPS} desde {@code app.gps.api-key}.
-     * Se conserva por trazabilidad del diagrama y <strong>nunca se registra ni
-     * se devuelve</strong> (NRF-006).
+     * Clave de API del modelo de GPS configurado, que el gestor entrega al
+     * adaptador al crearlo (D-22). <strong>Nunca se registra ni se
+     * devuelve</strong> (NRF-006).
      */
-    private final String apiKey;
+    private String apiKey;
 
-    private String datosLocalizacionJSON;
+    /**
+     * Filas {@code [numero, latitud, longitud, fechaHora]} que devolvió el
+     * adaptador en la última consulta (D-18). Conserva el nombre del diagrama.
+     */
+    private String[][] datosLocalizacionJSON;
 
     private InterfazGoogleMaps.Mapa mapaObject;
 
@@ -156,29 +168,31 @@ public class GestorConsultarSeguimientoBolsines {
 
     private final RemitoRepository remitoRepository;
 
-    private final InterfazGPS interfazGPS;
-
     private final InterfazCUNotificarUbicacionBolsin interfazCUNotificarUbicacionBolsin;
 
     private final InterfazGoogleMaps interfazGoogleMaps;
 
     private final Clock clock;
 
+    private final GpsProperties gpsProperties;
+
+    /** Infraestructura HTTP que se entrega a cada adaptador (P-15). */
+    private final ClienteApiGps clienteApiGps;
+
     public GestorConsultarSeguimientoBolsines(GestorSesion gestorSesion, EmpleadoRepository empleadoRepository,
                                               BolsinRepository bolsinRepository, RemitoRepository remitoRepository,
-                                              InterfazGPS interfazGPS,
                                               InterfazCUNotificarUbicacionBolsin interfazCUNotificarUbicacionBolsin,
                                               InterfazGoogleMaps interfazGoogleMaps, Clock clock,
-                                              @Value("${app.gps.api-key:}") String apiKey) {
+                                              GpsProperties gpsProperties, ClienteApiGps clienteApiGps) {
         this.gestorSesion = gestorSesion;
         this.empleadoRepository = empleadoRepository;
         this.bolsinRepository = bolsinRepository;
         this.remitoRepository = remitoRepository;
-        this.interfazGPS = interfazGPS;
         this.interfazCUNotificarUbicacionBolsin = interfazCUNotificarUbicacionBolsin;
         this.interfazGoogleMaps = interfazGoogleMaps;
         this.clock = clock;
-        this.apiKey = apiKey;
+        this.gpsProperties = gpsProperties;
+        this.clienteApiGps = clienteApiGps;
     }
 
     // ------------------------------------------------------------------
@@ -344,34 +358,66 @@ public class GestorConsultarSeguimientoBolsines {
     }
 
     /**
-     * Operación del diagrama (RF-014 a RF-017): consulta el GPS por cada bolsín
-     * pedido y arma el resultado parcial. Un bolsín sin ubicación no interrumpe
-     * a los demás (NRF-002, RF-037).
+     * Operación del diagrama (RF-014 a RF-017, D-18): crea el adaptador del
+     * modelo configurado y le envía <strong>todos</strong> los bolsines en una
+     * sola llamada; el recorrido por bolsín vive en el adaptador. Los bolsines
+     * sin fila quedan sin ubicación sin interrumpir a los demás (NRF-002,
+     * RF-037). Cada llamada usa un adaptador nuevo, también el reintento
+     * (RF-014c, RF-039).
      *
-     * @param numeros números de bolsín ya validados como de la CM del usuario
+     * @param numeros números de bolsín pedidos; se validan como de la CM del
+     *                usuario y en tránsito
      * @return ubicaciones, bolsines sin ubicación, mapa y mensaje de A3
      */
     public ResultadoUbicaciones solicitarDatosLocalizacion(List<Integer> numeros) {
+        List<Bolsin> bolsines = new ArrayList<>();
+        for (Integer numero : numeros) {
+            bolsines.add(bolsinDeLaCM(numero));
+        }
+        if (!gpsConfigurado()) {
+            List<SinUbicacionResumen> todos = numeros.stream()
+                    .map(numero -> new SinUbicacionResumen(numero, InterfazGPS.Motivo.SIN_DATOS)).toList();
+            numeros.forEach(ultimasUbicaciones::remove);
+            datosLocalizacionJSON = new String[0][];
+            mapaObject = null;
+            return new ResultadoUbicaciones(List.of(), todos, null, MENSAJE_ERROR_CONFIGURACION_GPS);
+        }
+        Map<Integer, InterfazGPS.Ubicacion> obtenidas = consultarAdaptador(bolsines);
         List<InterfazGPS.Ubicacion> ubicaciones = new ArrayList<>();
         List<SinUbicacionResumen> sinUbicacion = new ArrayList<>();
         for (Integer numero : numeros) {
-            Bolsin bolsin = bolsinDeLaCM(numero);
-            InterfazGPS.ResultadoLocalizacion resultado = interfazGPS.obtenerDatosLocalizacion(
-                    numero, codigoOrigen(bolsin), codigoDestino(bolsin));
-            if (resultado instanceof InterfazGPS.Ubicacion ubicacion) {
+            InterfazGPS.Ubicacion ubicacion = obtenidas.get(numero);
+            if (ubicacion != null) {
                 ubicaciones.add(ubicacion);
                 ultimasUbicaciones.put(numero, ubicacion);
             } else {
-                InterfazGPS.Motivo motivo = resultado instanceof InterfazGPS.SinUbicacion sin
-                        ? sin.motivo() : InterfazGPS.Motivo.SIN_DATOS;
-                sinUbicacion.add(new SinUbicacionResumen(numero, motivo));
+                sinUbicacion.add(new SinUbicacionResumen(numero, InterfazGPS.Motivo.SIN_DATOS));
                 ultimasUbicaciones.remove(numero);
             }
         }
-        datosLocalizacionJSON = resumirUbicacionesComoJson(ubicaciones);
         mapaObject = obtenerMapa(ubicaciones);
         return new ResultadoUbicaciones(List.copyOf(ubicaciones), List.copyOf(sinUbicacion), mapaObject,
                 mensajeUbicaciones(ubicaciones.size(), sinUbicacion.size()));
+    }
+
+    /**
+     * Único punto donde el gestor conoce los adaptadores concretos (D-18, D-22):
+     * crea con {@code new} el del modelo configurado, con la clave de ese modelo
+     * y, para XTR-4500L, el código de la CM del usuario logueado. Es de uso
+     * único por consulta (RF-014c).
+     *
+     * @return el adaptador del modelo configurado
+     * @throws IllegalStateException si el modelo no está configurado
+     */
+    protected IAdaptadorGPS crearAdaptadorGPS() {
+        GpsProperties.ModeloGps modelo = gpsProperties.modeloConfigurado()
+                .orElseThrow(() -> new IllegalStateException("El modelo de GPS no está configurado."));
+        apiKey = gpsProperties.apiKeyDe(modelo).orElse(null);
+        return switch (modelo) {
+            case XTR_4500L -> new AdaptadorXTR4500L(apiKey, codigoCM, clienteApiGps);
+            case NAVTRACK_QX_7A -> new AdaptadorNavTrackQX7A(apiKey, clienteApiGps);
+            case GEOPULSE_MTR_900 -> new AdaptadorGeoPulseMTR900(apiKey, clienteApiGps);
+        };
     }
 
     /**
@@ -492,8 +538,7 @@ public class GestorConsultarSeguimientoBolsines {
     /**
      * Operación del diagrama (RF-032, RF-040, RF-041): cierra la ejecución y
      * vacía los campos de trabajo para que una nueva petición reutilice el bean
-     * prototype sin arrastrar estado. La clave de API, que es configuración y no
-     * estado de la ejecución, no se limpia.
+     * prototype sin arrastrar estado.
      */
     public void finCU() {
         usuarioLogueado = null;
@@ -508,6 +553,7 @@ public class GestorConsultarSeguimientoBolsines {
         bolsinSeleccionado = null;
         destinoCMBolsinSeleccionado = null;
         emailGCM = null;
+        apiKey = null;
         ultimasUbicaciones.clear();
     }
 
@@ -564,13 +610,55 @@ public class GestorConsultarSeguimientoBolsines {
         if (enMemoria != null) {
             return enMemoria;
         }
-        InterfazGPS.ResultadoLocalizacion resultado = interfazGPS.obtenerDatosLocalizacion(
-                bolsin.getNumeroBolsin(), codigoOrigen(bolsin), codigoDestino(bolsin));
-        if (resultado instanceof InterfazGPS.Ubicacion ubicacion) {
-            ultimasUbicaciones.put(bolsin.getNumeroBolsin(), ubicacion);
-            return ubicacion;
+        if (!gpsConfigurado()) {
+            return null;
         }
-        return null;
+        InterfazGPS.Ubicacion ubicacion = consultarAdaptador(List.of(bolsin)).get(bolsin.getNumeroBolsin());
+        if (ubicacion != null) {
+            ultimasUbicaciones.put(bolsin.getNumeroBolsin(), ubicacion);
+        }
+        return ubicacion;
+    }
+
+    /** Verdadero si hay un modelo válido y su clave (RF-016b, CL-020). */
+    private boolean gpsConfigurado() {
+        if (gpsProperties.claveDelModeloConfigurado().isEmpty()) {
+            log.error("El GPS no está configurado: falta un modelo válido en app.gps.modelo o la clave de ese modelo.");
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Una sola llamada al adaptador con toda la colección (RF-014). Convierte
+     * las filas en ubicaciones y descarta las que no pertenecen a los bolsines
+     * pedidos o no se pueden interpretar.
+     */
+    private Map<Integer, InterfazGPS.Ubicacion> consultarAdaptador(List<Bolsin> bolsines) {
+        IAdaptadorGPS adaptador = crearAdaptadorGPS();
+        String[][] filas = adaptador.obtenerDatosLocalizacion(bolsines.toArray(new Bolsin[0]));
+        datosLocalizacionJSON = filas == null ? new String[0][] : filas;
+        List<Integer> pedidos = bolsines.stream().map(Bolsin::getNumeroBolsin).toList();
+        Map<Integer, InterfazGPS.Ubicacion> ubicaciones = new LinkedHashMap<>();
+        for (String[] fila : datosLocalizacionJSON) {
+            InterfazGPS.Ubicacion ubicacion = aUbicacion(fila);
+            if (ubicacion != null && pedidos.contains(ubicacion.numeroBolsin())) {
+                ubicaciones.putIfAbsent(ubicacion.numeroBolsin(), ubicacion);
+            }
+        }
+        return ubicaciones;
+    }
+
+    private static InterfazGPS.Ubicacion aUbicacion(String[] fila) {
+        if (fila == null || fila.length != 4) {
+            return null;
+        }
+        try {
+            return new InterfazGPS.Ubicacion(Integer.parseInt(fila[0]), Double.parseDouble(fila[1]),
+                    Double.parseDouble(fila[2]), LocalDateTime.parse(fila[3]));
+        } catch (RuntimeException filaInvalida) {
+            return null;
+        }
     }
 
     private List<DocumentoResumen> documentacionDe(int numeroBolsin) {
@@ -639,14 +727,6 @@ public class GestorConsultarSeguimientoBolsines {
         return comision == null || comision.getCodigo() == null ? "sin comisión médica" : comision.getCodigo();
     }
 
-    private String codigoOrigen(Bolsin bolsin) {
-        return bolsin.getOrigen() == null ? null : bolsin.getOrigen().getCodigo();
-    }
-
-    private String codigoDestino(Bolsin bolsin) {
-        return bolsin.getDestino() == null ? null : bolsin.getDestino().getCodigo();
-    }
-
     private long contarCambiosVigentes(Bolsin bolsin) {
         if (bolsin.getCambioEstado() == null) {
             return 0;
@@ -700,22 +780,6 @@ public class GestorConsultarSeguimientoBolsines {
         return sinUbicacion == 1
                 ? "No se pudo obtener la ubicación de 1 bolsín."
                 : "No se pudo obtener la ubicación de " + sinUbicacion + " bolsines.";
-    }
-
-    /** Representación textual de las ubicaciones que el diagrama llama {@code datosLocalizacionJSON}. */
-    private String resumirUbicacionesComoJson(List<InterfazGPS.Ubicacion> ubicaciones) {
-        StringBuilder json = new StringBuilder("[");
-        for (int i = 0; i < ubicaciones.size(); i++) {
-            InterfazGPS.Ubicacion ubicacion = ubicaciones.get(i);
-            if (i > 0) {
-                json.append(',');
-            }
-            json.append(String.format(Locale.ROOT,
-                    "{\"numeroBolsin\":%d,\"latitud\":%.6f,\"longitud\":%.6f,\"fechaHoraActualizacion\":\"%s\"}",
-                    ubicacion.numeroBolsin(), ubicacion.latitud(), ubicacion.longitud(),
-                    ubicacion.fechaHoraActualizacion()));
-        }
-        return json.append(']').toString();
     }
 
     // ------------------------------------------------------------------
