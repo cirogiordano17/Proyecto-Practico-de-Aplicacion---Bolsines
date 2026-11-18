@@ -10,6 +10,7 @@ import com.utn.bolsines.modelo.Empleado;
 import com.utn.bolsines.modelo.Remito;
 import com.utn.bolsines.modelo.Rol;
 import com.utn.bolsines.config.GpsProperties;
+import com.utn.bolsines.config.SesionDelPedido;
 import com.utn.bolsines.patrones.AdaptadorGeoPulseMTR900;
 import com.utn.bolsines.patrones.AdaptadorNavTrackQX7A;
 import com.utn.bolsines.patrones.AdaptadorXTR4500L;
@@ -30,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.config.ConfigurableBeanFactory;
@@ -40,8 +42,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Control del CU 36 — Consultar seguimiento de bolsines (RF-006 a RF-042).
  *
- * <p>Conserva los <strong>13 atributos y las 11 operaciones</strong> del Anexo
- * A.5 del diagrama. Como esos atributos son el estado de <em>una ejecución</em>
+ * <p>Conserva los atributos y las operaciones de la estática de la 2da
+ * entrega (Anexo A.5.2) y el orden de mensajes de su dinámica (RF-014d). Como esos atributos son el estado de <em>una ejecución</em>
  * del caso de uso (usuario logueado, colecciones cargadas, bolsín seleccionado,
  * mapa), el bean es <strong>prototype</strong>: el controller de la API pide una
  * instancia nueva por petición con {@code ObjectProvider} y dos consultas
@@ -113,7 +115,7 @@ public class GestorConsultarSeguimientoBolsines {
             "Debe indicar al menos un bolsín para consultar su ubicación.";
 
     // ------------------------------------------------------------------
-    // Los 13 atributos del diagrama (Anexo A.5)
+    // Los 14 atributos del diagrama de la 2da entrega (Anexo A.5.2)
     // ------------------------------------------------------------------
 
     private Empleado usuarioLogueado;
@@ -141,9 +143,10 @@ public class GestorConsultarSeguimientoBolsines {
      * Filas {@code [numero, latitud, longitud, fechaHora]} que devolvió el
      * adaptador en la última consulta (D-18). Conserva el nombre del diagrama.
      */
-    private String[][] datosLocalizacionJSON;
+    private String[][] datosLocalizacionJSON = new String[0][];
 
-    private InterfazGoogleMaps.Mapa mapaObject;
+    /** Mapa que arma la interfaz de mapas; {@code Object} como en el diagrama (D-28). */
+    private Object mapaObject;
 
     private Bolsin bolsinSeleccionado;
 
@@ -151,10 +154,17 @@ public class GestorConsultarSeguimientoBolsines {
 
     private String emailGCM;
 
+    /** Adaptador que crea {@link #crearAdaptadorGPS()}; nulo si el GPS no está configurado (D-26). */
+    private IAdaptadorGPS adaptadorGPS;
+
+    // ------------------------------------------------------------------
+    // Apoyo de la implementación (no figura en los diagramas, D-23)
+    // ------------------------------------------------------------------
+
     /**
      * Últimas ubicaciones obtenidas en esta ejecución, para reutilizarlas al
      * notificar sin volver a consultar el GPS (RF-031) y para el reintento
-     * (RF-039). Es un atributo de apoyo: no figura en el diagrama.
+     * (RF-039).
      */
     private final Map<Integer, InterfazGoogleMaps.Ubicacion> ultimasUbicaciones = new HashMap<>();
 
@@ -174,11 +184,13 @@ public class GestorConsultarSeguimientoBolsines {
 
     private final GpsProperties gpsProperties;
 
+    private final SesionDelPedido sesionDelPedido;
+
     public GestorConsultarSeguimientoBolsines(GestorSesion gestorSesion, EmpleadoRepository empleadoRepository,
                                               BolsinRepository bolsinRepository, RemitoRepository remitoRepository,
                                               InterfazCUNotificarUbicacionBolsin interfazCUNotificarUbicacionBolsin,
                                               InterfazGoogleMaps interfazGoogleMaps, Clock clock,
-                                              GpsProperties gpsProperties) {
+                                              GpsProperties gpsProperties, SesionDelPedido sesionDelPedido) {
         this.gestorSesion = gestorSesion;
         this.empleadoRepository = empleadoRepository;
         this.bolsinRepository = bolsinRepository;
@@ -187,114 +199,90 @@ public class GestorConsultarSeguimientoBolsines {
         this.interfazGoogleMaps = interfazGoogleMaps;
         this.clock = clock;
         this.gpsProperties = gpsProperties;
+        this.sesionDelPedido = sesionDelPedido;
     }
 
     // ------------------------------------------------------------------
-    // Puntos de entrada del controller (T8)
+    // Puntos de entrada del controller actual. Transitorios: T22 los
+    // reemplaza por la ejecución por sesión (D-25).
     // ------------------------------------------------------------------
 
-    /**
-     * Comisiones médicas destino de los bolsines en tránsito de la CM del
-     * usuario, ordenadas por nombre (RF-009, RF-021, RF-024).
-     *
-     * @param sesionId identificador de la sesión activa
-     * @return las CM destino distintas; vacía si no hay bolsines en tránsito
-     */
-    public List<ComisionResumen> obtenerComisionesDestino(String sesionId) {
-        comprobarEBLogueadoYBuscarSuCM(sesionId);
+    /** Comisiones médicas destino de los bolsines en tránsito (RF-009, RF-021, RF-024). */
+    public List<ComisionResumen> obtenerComisionesDestino() {
+        comprobarEBLogueadoYBuscarSuCM();
         obtenerBolsinesCMUsuarioLogueado();
         obtenerBolsinesEnviados();
         return comisionesDestino();
     }
 
     /**
-     * Consulta los bolsines en tránsito de la CM del usuario aplicando los
-     * filtros durante el recorrido (RF-010 a RF-013, RF-022b a RF-027).
+     * Listado filtrado sin consultar el GPS (RF-010 a RF-013, RF-022b a RF-027).
      *
-     * @param sesionId         identificador de la sesión activa
-     * @param precinto         filtro por precinto; nulo o en blanco lo desactiva
-     * @param codigoCmDestino  filtro por código de CM destino; nulo o en blanco
-     *                         lo desactiva
-     * @return CM, totales, filtros aplicados, CM destino, bolsines y mensaje de
-     *         A1 o A2 cuando corresponde
+     * @param precinto        filtro por precinto; nulo o en blanco lo desactiva
+     * @param codigoCmDestino filtro por código de CM destino; nulo o en blanco lo desactiva
      */
-    public ResultadoConsulta consultarBolsines(String sesionId, String precinto, String codigoCmDestino) {
-        comprobarEBLogueadoYBuscarSuCM(sesionId);
+    public ResultadoConsulta consultarBolsines(String precinto, String codigoCmDestino) {
+        comprobarEBLogueadoYBuscarSuCM();
         obtenerBolsinesCMUsuarioLogueado();
         obtenerBolsinesEnviados();
-        String precintoNormalizado = normalizarPrecinto(precinto);
-        String cmDestino = normalizarCodigoCM(codigoCmDestino);
-        List<Bolsin> filtrados = tomarSeleccionBolsinYFiltros(precinto, cmDestino);
-        return armarResultadoConsulta(filtrados, precintoNormalizado, cmDestino);
+        List<Bolsin> filtrados = tomarSeleccionBolsinYFiltros(precinto, codigoCmDestino);
+        return armarResultadoConsulta(filtrados, normalizarPrecinto(precinto), normalizarCodigoCM(codigoCmDestino),
+                null);
     }
 
-    /**
-     * Consulta de ubicaciones de los bolsines indicados (RF-014 a RF-019,
-     * RF-037 a RF-039).
-     *
-     * @param sesionId identificador de la sesión activa
-     * @param numeros  números de bolsín a consultar; no puede ser vacía
-     * @return ubicaciones obtenidas, bolsines sin ubicación y parámetros del mapa
-     * @throws ErrorDeNegocioException {@code SOLICITUD_INVALIDA} si la lista
-     *                                 está vacía y {@code SIN_PERMISO} si algún
-     *                                 bolsín no es de la CM del usuario o no
-     *                                 está {@code Enviado}
-     */
-    public ResultadoUbicaciones obtenerUbicaciones(String sesionId, List<Integer> numeros) {
-        comprobarEBLogueadoYBuscarSuCM(sesionId);
-        if (numeros == null) {
-            throw new ErrorDeNegocioException(ErrorDeNegocioException.SOLICITUD_INVALIDA,
-                    MENSAJE_LISTA_VACIA);
-        }
-        List<Integer> solicitados = numeros.stream().filter(Objects::nonNull).distinct().toList();
-        if (solicitados.isEmpty()) {
-            throw new ErrorDeNegocioException(ErrorDeNegocioException.SOLICITUD_INVALIDA,
-                    MENSAJE_LISTA_VACIA);
-        }
-        return solicitarDatosLocalizacion(solicitados);
+    /** Ubicaciones de los bolsines indicados (RF-014 a RF-019, RF-037 a RF-039). */
+    public ResultadoUbicaciones obtenerUbicaciones(List<Integer> numeros) {
+        comprobarEBLogueadoYBuscarSuCM();
+        exigirNumeros(numeros);
+        obtenerBolsinesCMUsuarioLogueado();
+        obtenerBolsinesEnviados();
+        return reintentarDatosLocalizacion(numeros);
     }
 
-    /**
-     * Notifica al GCM de la CM destino la ubicación del bolsín seleccionado
-     * (RF-028 a RF-034, RF-040, RF-041).
-     *
-     * @param sesionId     identificador de la sesión activa
-     * @param numeroBolsin bolsín que el EB seleccionó y confirmó
-     * @return destinatario, bolsín, fecha/hora de la notificación y mensaje de éxito
-     */
-    public ResultadoNotificacion notificar(String sesionId, int numeroBolsin) {
-        comprobarEBLogueadoYBuscarSuCM(sesionId);
+    /** Notificación al GCM de la CM destino (RF-028 a RF-034, RF-040, RF-041). */
+    public ResultadoNotificacion notificar(int numeroBolsin) {
+        comprobarEBLogueadoYBuscarSuCM();
         return tomarConfirmacion(numeroBolsin);
     }
 
     // ------------------------------------------------------------------
-    // Las 11 operaciones del diagrama (Anexo A.5)
+    // Operaciones de los diagramas
     // ------------------------------------------------------------------
 
     /**
-     * Operación del diagrama: inicia la consulta sin filtros. Es el atajo de
-     * {@link #consultarBolsines(String, String, String)} con ambos filtros
-     * desactivados.
+     * Operación de la dinámica (RF-014d, D-24, D-26): ejecuta el flujo completo
+     * hasta las ubicaciones en una sola operación —los métodos del análisis,
+     * {@link #solicitarDatosLocalizacion()} y el mapa— y devuelve los datos al
+     * boundary, como hace la cátedra en lugar de mensajes a la pantalla.
      *
-     * @param sesionId identificador de la sesión activa
-     * @return el resultado de la consulta sin filtros
+     * @return CM, bolsines en tránsito, CM destino, ubicaciones, mapa y el
+     *         mensaje de A1, A3 o error de configuración
      */
-    public ResultadoConsulta tomarOpcionConsultarUbicacionBolsines(String sesionId) {
-        return consultarBolsines(sesionId, null, null);
+    public ResultadoConsulta tomarOpcionConsultarUbicacionBolsines() {
+        comprobarEBLogueadoYBuscarSuCM();
+        obtenerBolsinesCMUsuarioLogueado();
+        obtenerBolsinesEnviados();
+        if (arrayBolsinesEnviados.isEmpty()) {
+            return armarResultadoConsulta(arrayBolsinesEnviados, null, null, null);
+        }
+        solicitarDatosLocalizacion();
+        ResultadoUbicaciones ubicaciones = armarResultadoUbicaciones(
+                arrayBolsinesEnviados.stream().map(Bolsin::getNumeroBolsin).toList());
+        return armarResultadoConsulta(arrayBolsinesEnviados, null, null, ubicaciones);
     }
 
     /**
      * Operación del diagrama (RF-006 a RF-008, CL-001): comprueba que la sesión
-     * sea válida, que el empleado exista, que su rol sea Encargado de Bolsines y
-     * que tenga una comisión médica asignada, y deja cargada la CM del usuario.
+     * del pedido sea válida, que el empleado exista, que su rol sea Encargado de
+     * Bolsines y que tenga una comisión médica asignada, y deja cargada la CM
+     * del usuario. La sesión sale de {@link SesionDelPedido} (P-21).
      *
-     * @param sesionId identificador de la sesión activa
      * @throws ErrorDeNegocioException {@code SESION_INVALIDA},
      *                                 {@code SIN_PERMISO} o
      *                                 {@code SIN_ASIGNACION_CM} según corresponda
      */
-    public void comprobarEBLogueadoYBuscarSuCM(String sesionId) {
-        GestorSesion.SesionAutenticada sesion = gestorSesion.obtenerSesionActual(sesionId);
+    public void comprobarEBLogueadoYBuscarSuCM() {
+        GestorSesion.SesionAutenticada sesion = gestorSesion.obtenerSesionActual(sesionDelPedido.sesionId());
         encontradoEmpleado = empleadoRepository.findByUsuarioNombre(sesion.usuario())
                 .orElseThrow(() -> new ErrorDeNegocioException(ErrorDeNegocioException.SIN_PERMISO,
                         MENSAJE_SIN_PERMISO));
@@ -352,62 +340,43 @@ public class GestorConsultarSeguimientoBolsines {
     }
 
     /**
-     * Operación del diagrama (RF-014 a RF-017, D-18): crea el adaptador del
-     * modelo configurado y le envía <strong>todos</strong> los bolsines en una
-     * sola llamada; el recorrido por bolsín vive en el adaptador. Los bolsines
-     * sin fila quedan sin ubicación sin interrumpir a los demás (NRF-002,
-     * RF-037). Cada llamada usa un adaptador nuevo, también el reintento
-     * (RF-014c, RF-039).
-     *
-     * @param numeros números de bolsín pedidos; se validan como de la CM del
-     *                usuario y en tránsito
-     * @return ubicaciones, bolsines sin ubicación, mapa y mensaje de A3
+     * Operación de la 2da entrega (RF-014, RF-014d, D-26): anida
+     * {@link #crearAdaptadorGPS()} y luego envía al adaptador, en una sola
+     * llamada, todos los bolsines en tránsito ya cargados
+     * ({@code arrayBolsinesEnviados}); el recorrido por bolsín vive en el
+     * adaptador. Las filas quedan en {@code datosLocalizacionJSON}. Sin GPS
+     * configurado no consulta y deja las filas vacías (RF-016b).
      */
-    public ResultadoUbicaciones solicitarDatosLocalizacion(List<Integer> numeros) {
-        List<Bolsin> bolsines = new ArrayList<>();
-        for (Integer numero : numeros) {
-            bolsines.add(bolsinDeLaCM(numero));
-        }
-        if (!gpsConfigurado()) {
-            List<SinUbicacionResumen> todos = numeros.stream()
-                    .map(numero -> new SinUbicacionResumen(numero)).toList();
-            numeros.forEach(ultimasUbicaciones::remove);
+    public void solicitarDatosLocalizacion() {
+        crearAdaptadorGPS();
+        if (adaptadorGPS == null) {
             datosLocalizacionJSON = new String[0][];
-            mapaObject = null;
-            return new ResultadoUbicaciones(List.of(), todos, null, MENSAJE_ERROR_CONFIGURACION_GPS);
+            return;
         }
-        Map<Integer, InterfazGoogleMaps.Ubicacion> obtenidas = consultarAdaptador(bolsines);
-        List<InterfazGoogleMaps.Ubicacion> ubicaciones = new ArrayList<>();
-        List<SinUbicacionResumen> sinUbicacion = new ArrayList<>();
-        for (Integer numero : numeros) {
-            InterfazGoogleMaps.Ubicacion ubicacion = obtenidas.get(numero);
-            if (ubicacion != null) {
-                ubicaciones.add(ubicacion);
-                ultimasUbicaciones.put(numero, ubicacion);
-            } else {
-                sinUbicacion.add(new SinUbicacionResumen(numero));
-                ultimasUbicaciones.remove(numero);
-            }
-        }
-        mapaObject = obtenerMapa(ubicaciones);
-        return new ResultadoUbicaciones(List.copyOf(ubicaciones), List.copyOf(sinUbicacion), mapaObject,
-                mensajeUbicaciones(ubicaciones.size(), sinUbicacion.size()));
+        String[][] filas = adaptadorGPS.obtenerDatosLocalizacion(arrayBolsinesEnviados.toArray(new Bolsin[0]));
+        datosLocalizacionJSON = filas == null ? new String[0][] : filas;
     }
 
     /**
-     * Único punto donde el gestor conoce los adaptadores concretos (D-18, D-22):
-     * crea con {@code new} el del modelo configurado, con la clave de ese modelo
-     * y, para XTR-4500L, el código de la CM del usuario logueado. Es de uso
-     * único por consulta (RF-014c).
-     *
-     * @return el adaptador del modelo configurado
-     * @throws IllegalStateException si el modelo no está configurado
+     * Operación de la 2da entrega (D-18, D-22, D-26): único punto donde el
+     * gestor conoce los adaptadores concretos. Crea con {@code new} el del
+     * modelo configurado —con la clave de ese modelo y, para XTR-4500L, el
+     * código de la CM del usuario logueado— y lo guarda en
+     * {@code adaptadorGPS}. Es de uso único por consulta (RF-014c). Si falta el
+     * modelo o su clave, registra el error (sin la clave) y deja
+     * {@code adaptadorGPS} en {@code null} (RF-016b, CL-020).
      */
-    protected IAdaptadorGPS crearAdaptadorGPS() {
-        GpsProperties.ModeloGps modelo = gpsProperties.modeloConfigurado()
-                .orElseThrow(() -> new IllegalStateException("El modelo de GPS no está configurado."));
-        apiKey = gpsProperties.apiKeyDe(modelo).orElse(null);
-        return switch (modelo) {
+    public void crearAdaptadorGPS() {
+        Optional<GpsProperties.ModeloGps> modelo = gpsProperties.modeloConfigurado();
+        Optional<String> clave = gpsProperties.claveDelModeloConfigurado();
+        if (modelo.isEmpty() || clave.isEmpty()) {
+            log.error("El GPS no está configurado: falta un modelo válido en app.gps.modelo o la clave de ese modelo.");
+            adaptadorGPS = null;
+            apiKey = null;
+            return;
+        }
+        apiKey = clave.get();
+        adaptadorGPS = switch (modelo.get()) {
             case XTR_4500L -> new AdaptadorXTR4500L(apiKey, codigoCM);
             case NAVTRACK_QX_7A -> new AdaptadorNavTrackQX7A(apiKey);
             case GEOPULSE_MTR_900 -> new AdaptadorGeoPulseMTR900(apiKey);
@@ -415,16 +384,43 @@ public class GestorConsultarSeguimientoBolsines {
     }
 
     /**
+     * Reintento de A3 (RF-039, fuera de la dinámica): consulta solo los
+     * bolsines indicados, que deben estar entre los bolsines en tránsito ya
+     * cargados, con un adaptador nuevo (RF-014c).
+     *
+     * @throws ErrorDeNegocioException {@code SOLICITUD_INVALIDA} si la lista
+     *                                 está vacía o tiene un número inválido, y
+     *                                 {@code SIN_PERMISO} si algún bolsín no es
+     *                                 de la CM del usuario o no está en tránsito
+     */
+    public ResultadoUbicaciones reintentarDatosLocalizacion(List<Integer> numeros) {
+        List<Integer> solicitados = exigirNumeros(numeros);
+        List<Bolsin> pedidos = new ArrayList<>();
+        for (Integer numero : solicitados) {
+            pedidos.add(bolsinEnTransito(numero));
+        }
+        crearAdaptadorGPS();
+        if (adaptadorGPS == null) {
+            datosLocalizacionJSON = new String[0][];
+        } else {
+            String[][] filas = adaptadorGPS.obtenerDatosLocalizacion(pedidos.toArray(new Bolsin[0]));
+            datosLocalizacionJSON = filas == null ? new String[0][] : filas;
+        }
+        return armarResultadoUbicaciones(solicitados);
+    }
+
+    /**
      * Operación del diagrama (RF-019, RF-049, P-9): pide los parámetros del
-     * mapa a la frontera. Sin ubicaciones la implementación devuelve
-     * {@code null} y el resultado queda con {@code mapa: null} (RF-038).
+     * mapa a la frontera y los guarda en {@code mapaObject}. Sin ubicaciones la
+     * implementación devuelve {@code null} (RF-038).
      *
      * @param ubicaciones ubicaciones válidas obtenidas del GPS
      * @return los parámetros del mapa, o {@code null} si no hay ubicaciones
      */
     public InterfazGoogleMaps.Mapa obtenerMapa(List<InterfazGoogleMaps.Ubicacion> ubicaciones) {
-        mapaObject = interfazGoogleMaps.obtenerMapa(ubicaciones);
-        return mapaObject;
+        InterfazGoogleMaps.Mapa mapa = interfazGoogleMaps.obtenerMapa(ubicaciones);
+        mapaObject = mapa;
+        return mapa;
     }
 
     /**
@@ -531,8 +527,7 @@ public class GestorConsultarSeguimientoBolsines {
 
     /**
      * Operación del diagrama (RF-032, RF-040, RF-041): cierra la ejecución y
-     * vacía los campos de trabajo para que una nueva petición reutilice el bean
-     * prototype sin arrastrar estado.
+     * vacía los campos de trabajo.
      */
     public void finCU() {
         usuarioLogueado = null;
@@ -542,18 +537,29 @@ public class GestorConsultarSeguimientoBolsines {
         arrayBolsinesCMOrigen = new ArrayList<>();
         arrayBolsinesEnviados = new ArrayList<>();
         cambioEstadoActualBolsin = null;
-        datosLocalizacionJSON = null;
+        datosLocalizacionJSON = new String[0][];
         mapaObject = null;
         bolsinSeleccionado = null;
         destinoCMBolsinSeleccionado = null;
         emailGCM = null;
         apiKey = null;
+        adaptadorGPS = null;
         ultimasUbicaciones.clear();
     }
 
     // ------------------------------------------------------------------
     // Apoyo
     // ------------------------------------------------------------------
+
+    /** Adaptador creado por la última consulta (para los tests). */
+    IAdaptadorGPS adaptadorGPS() {
+        return adaptadorGPS;
+    }
+
+    /** Permite que los tests del gestor reemplacen el adaptador al redefinir {@link #crearAdaptadorGPS()}. */
+    void usarAdaptadorGPS(IAdaptadorGPS adaptador) {
+        this.adaptadorGPS = adaptador;
+    }
 
     private void prepararNotificacion(int numeroBolsin) {
         Bolsin bolsin = bolsinRepository.findByNumeroBolsin(numeroBolsin)
@@ -584,55 +590,65 @@ public class GestorConsultarSeguimientoBolsines {
         emailGCM = gcm.getEmail();
     }
 
-    private Bolsin bolsinDeLaCM(Integer numero) {
-        if (numero == null || numero <= 0) {
-            throw new ErrorDeNegocioException(ErrorDeNegocioException.SOLICITUD_INVALIDA,
-                    "El número de bolsín debe ser mayor que cero.");
+    private List<Integer> exigirNumeros(List<Integer> numeros) {
+        if (numeros == null) {
+            throw new ErrorDeNegocioException(ErrorDeNegocioException.SOLICITUD_INVALIDA, MENSAJE_LISTA_VACIA);
         }
-        Bolsin bolsin = bolsinRepository.findByNumeroBolsin(numero)
-                .orElseThrow(() -> new ErrorDeNegocioException(ErrorDeNegocioException.SIN_PERMISO,
-                        MENSAJE_SIN_PERMISO_BOLSIN));
-        if (bolsin.getOrigen() == null || !Objects.equals(bolsin.getOrigen().getCodigo(), codigoCM)
-                || !bolsin.esEnviado()) {
-            throw new ErrorDeNegocioException(ErrorDeNegocioException.SIN_PERMISO, MENSAJE_SIN_PERMISO_BOLSIN);
+        List<Integer> solicitados = numeros.stream().filter(Objects::nonNull).distinct().toList();
+        if (solicitados.isEmpty()) {
+            throw new ErrorDeNegocioException(ErrorDeNegocioException.SOLICITUD_INVALIDA, MENSAJE_LISTA_VACIA);
         }
-        return bolsin;
+        for (Integer numero : solicitados) {
+            if (numero <= 0) {
+                throw new ErrorDeNegocioException(ErrorDeNegocioException.SOLICITUD_INVALIDA,
+                        "El número de bolsín debe ser mayor que cero.");
+            }
+        }
+        return solicitados;
     }
 
-    private InterfazGoogleMaps.Ubicacion ubicacionDe(Bolsin bolsin) {
-        InterfazGoogleMaps.Ubicacion enMemoria = ultimasUbicaciones.get(bolsin.getNumeroBolsin());
-        if (enMemoria != null) {
-            return enMemoria;
+    /** El bolsín pedido debe estar entre los bolsines en tránsito ya cargados de la CM del usuario. */
+    private Bolsin bolsinEnTransito(int numero) {
+        for (Bolsin bolsin : arrayBolsinesEnviados) {
+            if (bolsin.getNumeroBolsin() == numero) {
+                return bolsin;
+            }
         }
-        if (!gpsConfigurado()) {
-            return null;
-        }
-        InterfazGoogleMaps.Ubicacion ubicacion = consultarAdaptador(List.of(bolsin)).get(bolsin.getNumeroBolsin());
-        if (ubicacion != null) {
-            ultimasUbicaciones.put(bolsin.getNumeroBolsin(), ubicacion);
-        }
-        return ubicacion;
-    }
-
-    /** Verdadero si hay un modelo válido y su clave (RF-016b, CL-020). */
-    private boolean gpsConfigurado() {
-        if (gpsProperties.claveDelModeloConfigurado().isEmpty()) {
-            log.error("El GPS no está configurado: falta un modelo válido en app.gps.modelo o la clave de ese modelo.");
-            return false;
-        }
-        return true;
+        throw new ErrorDeNegocioException(ErrorDeNegocioException.SIN_PERMISO, MENSAJE_SIN_PERMISO_BOLSIN);
     }
 
     /**
-     * Una sola llamada al adaptador con toda la colección (RF-014). Convierte
-     * las filas en ubicaciones y descarta las que no pertenecen a los bolsines
-     * pedidos o no se pueden interpretar.
+     * Arma el resultado de ubicaciones a partir de {@code datosLocalizacionJSON}:
+     * los bolsines sin fila quedan sin ubicación (RF-017), se actualiza el mapa
+     * y la memoria de la ejecución.
      */
-    private Map<Integer, InterfazGoogleMaps.Ubicacion> consultarAdaptador(List<Bolsin> bolsines) {
-        IAdaptadorGPS adaptador = crearAdaptadorGPS();
-        String[][] filas = adaptador.obtenerDatosLocalizacion(bolsines.toArray(new Bolsin[0]));
-        datosLocalizacionJSON = filas == null ? new String[0][] : filas;
-        List<Integer> pedidos = bolsines.stream().map(Bolsin::getNumeroBolsin).toList();
+    private ResultadoUbicaciones armarResultadoUbicaciones(List<Integer> numeros) {
+        if (adaptadorGPS == null) {
+            numeros.forEach(ultimasUbicaciones::remove);
+            mapaObject = null;
+            List<SinUbicacionResumen> todos = numeros.stream().map(SinUbicacionResumen::new).toList();
+            return new ResultadoUbicaciones(List.of(), todos, null, MENSAJE_ERROR_CONFIGURACION_GPS);
+        }
+        Map<Integer, InterfazGoogleMaps.Ubicacion> obtenidas = ubicacionesDeLasFilas(numeros);
+        List<InterfazGoogleMaps.Ubicacion> ubicaciones = new ArrayList<>();
+        List<SinUbicacionResumen> sinUbicacion = new ArrayList<>();
+        for (Integer numero : numeros) {
+            InterfazGoogleMaps.Ubicacion ubicacion = obtenidas.get(numero);
+            if (ubicacion != null) {
+                ubicaciones.add(ubicacion);
+                ultimasUbicaciones.put(numero, ubicacion);
+            } else {
+                sinUbicacion.add(new SinUbicacionResumen(numero));
+                ultimasUbicaciones.remove(numero);
+            }
+        }
+        InterfazGoogleMaps.Mapa mapa = obtenerMapa(ubicaciones);
+        return new ResultadoUbicaciones(List.copyOf(ubicaciones), List.copyOf(sinUbicacion), mapa,
+                mensajeUbicaciones(ubicaciones.size(), sinUbicacion.size()));
+    }
+
+    /** Convierte las filas en ubicaciones y descarta las de bolsines no pedidos o mal formadas. */
+    private Map<Integer, InterfazGoogleMaps.Ubicacion> ubicacionesDeLasFilas(List<Integer> pedidos) {
         Map<Integer, InterfazGoogleMaps.Ubicacion> ubicaciones = new LinkedHashMap<>();
         for (String[] fila : datosLocalizacionJSON) {
             InterfazGoogleMaps.Ubicacion ubicacion = aUbicacion(fila);
@@ -641,6 +657,25 @@ public class GestorConsultarSeguimientoBolsines {
             }
         }
         return ubicaciones;
+    }
+
+    private InterfazGoogleMaps.Ubicacion ubicacionDe(Bolsin bolsin) {
+        InterfazGoogleMaps.Ubicacion enMemoria = ultimasUbicaciones.get(bolsin.getNumeroBolsin());
+        if (enMemoria != null) {
+            return enMemoria;
+        }
+        crearAdaptadorGPS();
+        if (adaptadorGPS == null) {
+            return null;
+        }
+        String[][] filas = adaptadorGPS.obtenerDatosLocalizacion(new Bolsin[] {bolsin});
+        datosLocalizacionJSON = filas == null ? new String[0][] : filas;
+        InterfazGoogleMaps.Ubicacion ubicacion = ubicacionesDeLasFilas(List.of(bolsin.getNumeroBolsin()))
+                .get(bolsin.getNumeroBolsin());
+        if (ubicacion != null) {
+            ultimasUbicaciones.put(bolsin.getNumeroBolsin(), ubicacion);
+        }
+        return ubicacion;
     }
 
     private static InterfazGoogleMaps.Ubicacion aUbicacion(String[] fila) {
@@ -672,19 +707,21 @@ public class GestorConsultarSeguimientoBolsines {
     }
 
     private ResultadoConsulta armarResultadoConsulta(List<Bolsin> filtrados, String precintoNormalizado,
-                                                     String cmDestino) {
+                                                     String cmDestino, ResultadoUbicaciones ubicaciones) {
         String mensaje = null;
         if (arrayBolsinesEnviados.isEmpty()) {
             mensaje = MENSAJE_A1;
         } else if (filtrados.isEmpty() && precintoNormalizado != null) {
             mensaje = MENSAJE_A2;
+        } else if (ubicaciones != null) {
+            mensaje = ubicaciones.mensaje();
         }
         List<BolsinResumen> bolsines = filtrados.stream().map(this::resumirBolsin).toList();
         return new ResultadoConsulta(
                 new ComisionResumen(codigoCM, nombreCMUsuarioLogueado),
                 arrayBolsinesEnviados.size(), filtrados.size(),
                 new FiltrosAplicados(precintoNormalizado, cmDestino),
-                comisionesDestino(), bolsines, mensaje);
+                comisionesDestino(), bolsines, ubicaciones, mensaje);
     }
 
     private BolsinResumen resumirBolsin(Bolsin bolsin) {
@@ -787,10 +824,15 @@ public class GestorConsultarSeguimientoBolsines {
     public record FiltrosAplicados(String precinto, String cmDestino) {
     }
 
-    /** Resultado de {@code consultarBolsines()}. */
+    /**
+     * Resultado de la consulta. {@code ubicaciones} viene solo en
+     * {@code tomarOpcionConsultarUbicacionBolsines()} (D-26); es nulo en A1 y
+     * al filtrar.
+     */
     public record ResultadoConsulta(ComisionResumen cm, int total, int mostrados,
                                     FiltrosAplicados filtros, List<ComisionResumen> comisionesDestino,
-                                    List<BolsinResumen> bolsines, String mensaje) {
+                                    List<BolsinResumen> bolsines, ResultadoUbicaciones ubicaciones,
+                                    String mensaje) {
     }
 
     /**
@@ -800,7 +842,7 @@ public class GestorConsultarSeguimientoBolsines {
     public record SinUbicacionResumen(int numeroBolsin) {
     }
 
-    /** Resultado de {@code obtenerUbicaciones()}. */
+    /** Ubicaciones de una consulta al GPS (consulta inicial o reintento). */
     public record ResultadoUbicaciones(List<InterfazGoogleMaps.Ubicacion> ubicaciones,
                                        List<SinUbicacionResumen> sinUbicacion,
                                        InterfazGoogleMaps.Mapa mapa, String mensaje) {

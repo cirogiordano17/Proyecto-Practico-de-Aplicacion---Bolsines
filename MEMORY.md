@@ -32,6 +32,7 @@
 - **T18 hecha (2026-11-17):** `Bolsin` con precinto `Integer` y peso `float`, sin `obtenerCodigoCMOrigen()`/`esTuCMOrigen()`; base recreada una vez (RF-045c); 224 tests verdes. Siguiente: T19 (servicios `ServicioModelo*`).
 - **T19 hecha (2026-11-17):** los tres `ServicioModelo*` con los nombres de la ERS en `servicio/`, con `ClienteApiGps.actual()` (P-22); 232 tests verdes. Siguiente: T20 (adaptadores con los constructores del diagrama).
 - **T20 hecha (2026-11-17):** adaptadores con los constructores y atributos de la 2da entrega, cada uno con su `ServicioModelo*`; el gestor sin `ClienteApiGps`; 235 tests verdes y los tres modelos verificados contra la API. Siguiente: T21 (gestor con el orden de la dinámica).
+- **T21 hecha (2026-11-17):** gestor con el orden de la dinámica (`tomarOpcion…()` → análisis → `solicitarDatosLocalizacion()` ⊃ `crearAdaptadorGPS()` → una `obtenerDatosLocalizacion()`), sesión por `SesionDelPedido`; 239 tests verdes. Siguiente: T22 (boundary y ejecución por sesión).
 - Siguiente: validación RF por RF de la revisión 2 (`sdd-validate`) y revisión a 375 px con DevTools; luego pasar 001 a `implementada`. Confirmar con el tutor las dudas abiertas de la spec (Adapter, firma de `adaptarDatosUbicacion()`, modelo por configuración).
 - Una tarea por sesión; ninguna se cierra con tests en rojo.
 

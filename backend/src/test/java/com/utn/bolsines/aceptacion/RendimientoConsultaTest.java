@@ -21,6 +21,7 @@ import com.utn.bolsines.repositorio.BolsinRepository;
 import com.utn.bolsines.repositorio.ComisionMedicaRepository;
 import com.utn.bolsines.repositorio.EmpleadoRepository;
 import com.utn.bolsines.repositorio.EstadoRepository;
+import com.utn.bolsines.config.WebConfig;
 import com.utn.bolsines.servicio.ClienteApiGps;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,6 +31,9 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -67,6 +71,7 @@ class RendimientoConsultaTest {
     @AfterEach
     void restaurarCliente() {
         ClienteApiGps.usar(clienteAnterior);
+        RequestContextHolder.resetRequestAttributes();
     }
 
     @Autowired
@@ -99,16 +104,16 @@ class RendimientoConsultaTest {
                 });
 
         String sesion = gestorSesion.iniciarSesion("eb.cm-cba-01", "CM-CBA-01").sesionId();
+        MockHttpServletRequest pedido = new MockHttpServletRequest();
+        pedido.addHeader(WebConfig.HEADER_SESION, sesion);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(pedido));
         long[] tiempos = new long[10];
 
         for (int i = 0; i < tiempos.length; i++) {
             long inicio = System.nanoTime();
             GestorConsultarSeguimientoBolsines gestor = gestores.getObject();
-            ResultadoConsulta listado = gestor.consultarBolsines(sesion, null, null);
-            List<Integer> numeros = listado.bolsines().stream()
-                    .map(bolsin -> bolsin.numeroBolsin())
-                    .toList();
-            ResultadoUbicaciones ubicaciones = gestor.obtenerUbicaciones(sesion, numeros);
+            ResultadoConsulta listado = gestor.tomarOpcionConsultarUbicacionBolsines();
+            ResultadoUbicaciones ubicaciones = listado.ubicaciones();
             tiempos[i] = System.nanoTime() - inicio;
 
             assertEquals(BOLSINES_GENERADOS + 3, listado.total(), "los 100 generados más 101, 111 y 112");
@@ -141,7 +146,7 @@ class RendimientoConsultaTest {
                     LocalDateTime inicio = base.plusMinutes(indice);
                     Bolsin bolsin = new Bolsin(numero, fecha, 2.0f, cmc, cmj1,
                             estadoRepository, responsable, inicio);
-                    bolsin.cerrar(9 + numero, cerrado, responsable, inicio.plusMinutes(1));
+                    bolsin.cerrar(Integer.valueOf("9" + numero), cerrado, responsable, inicio.plusMinutes(1));
                     bolsin.enviar(enviado, responsable, inicio.plusMinutes(2));
                     return bolsin;
                 })

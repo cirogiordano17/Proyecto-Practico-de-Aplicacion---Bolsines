@@ -13,7 +13,6 @@ import com.utn.bolsines.api.dto.SinUbicacionDto;
 import com.utn.bolsines.api.dto.UbicacionDto;
 import com.utn.bolsines.api.dto.UbicacionesRequest;
 import com.utn.bolsines.api.dto.UbicacionesResponse;
-import com.utn.bolsines.config.WebConfig;
 import com.utn.bolsines.gestor.GestorConsultarSeguimientoBolsines;
 import com.utn.bolsines.gestor.GestorConsultarSeguimientoBolsines.BolsinResumen;
 import com.utn.bolsines.gestor.GestorConsultarSeguimientoBolsines.ComisionResumen;
@@ -29,12 +28,15 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Endpoints del CU 36 (RF-006 a RF-043). */
+/**
+ * Endpoints del CU 36 (RF-006 a RF-043). La sesión la lee el gestor del
+ * encabezado del pedido ({@code SesionDelPedido}, P-21). T22 lo reemplaza por
+ * el boundary {@code InterfazConsultarSeguimientoBolsines}.
+ */
 @RestController
 @RequestMapping("/seguimiento")
 public class SeguimientoController {
@@ -56,33 +58,27 @@ public class SeguimientoController {
     }
 
     @GetMapping("/comisiones-destino")
-    public List<ComisionMedicaDto> obtenerComisionesDestino(
-            @RequestHeader(name = WebConfig.HEADER_SESION, required = false) String sesionId) {
-        return gestor().obtenerComisionesDestino(sesionId).stream()
+    public List<ComisionMedicaDto> obtenerComisionesDestino() {
+        return gestor().obtenerComisionesDestino().stream()
                 .map(SeguimientoController::aDto)
                 .toList();
     }
 
     @GetMapping("/bolsines")
     public BolsinesResponse consultarBolsines(
-            @RequestHeader(name = WebConfig.HEADER_SESION, required = false) String sesionId,
             @RequestParam(required = false) String precinto,
             @RequestParam(required = false) String cmDestino) {
-        return aRespuesta(gestor().consultarBolsines(sesionId, precinto, cmDestino));
+        return aRespuesta(gestor().consultarBolsines(precinto, cmDestino));
     }
 
     @PostMapping("/ubicaciones")
-    public UbicacionesResponse obtenerUbicaciones(
-            @RequestHeader(name = WebConfig.HEADER_SESION, required = false) String sesionId,
-            @Valid @RequestBody UbicacionesRequest solicitud) {
-        return aRespuesta(gestor().obtenerUbicaciones(sesionId, solicitud.numerosBolsines()));
+    public UbicacionesResponse obtenerUbicaciones(@Valid @RequestBody UbicacionesRequest solicitud) {
+        return aRespuesta(gestor().obtenerUbicaciones(solicitud.numerosBolsines()));
     }
 
     @PostMapping("/notificaciones")
-    public NotificacionResponse notificar(
-            @RequestHeader(name = WebConfig.HEADER_SESION, required = false) String sesionId,
-            @Valid @RequestBody NotificacionRequest solicitud) {
-        return aRespuesta(gestor().notificar(sesionId, solicitud.numeroBolsin()));
+    public NotificacionResponse notificar(@Valid @RequestBody NotificacionRequest solicitud) {
+        return aRespuesta(gestor().notificar(solicitud.numeroBolsin()));
     }
 
     private GestorConsultarSeguimientoBolsines gestor() {

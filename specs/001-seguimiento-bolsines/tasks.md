@@ -343,7 +343,8 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 
 ## T21 — Gestor con el orden de mensajes de la dinámica
 
-- [ ] **Objetivo:** `tomarOpcion…()` hace el flujo completo; `solicitarDatosLocalizacion(): void` anida `crearAdaptadorGPS(): void`.
+- **Estado actual (2026-11-17):** hecha. `tomarOpcionConsultarUbicacionBolsines()` y `comprobarEBLogueadoYBuscarSuCM()` sin parámetros (la sesión sale de `SesionDelPedido`); `solicitarDatosLocalizacion(): void` anida `crearAdaptadorGPS(): void`, que guarda el adaptador en `adaptadorGPS`, y luego hace una sola `obtenerDatosLocalizacion(arrayBolsinesEnviados)`; `mapaObject: Object`; `reintentarDatosLocalizacion(numeros)` solo con bolsines ya cargados. Eliminados `gpsConfigurado`, `consultarAdaptador` y `bolsinDeLaCM`. Los puntos de entrada del controller (`consultarBolsines`, `obtenerUbicaciones`, `notificar`, `obtenerComisionesDestino`) quedan sin `sesionId` y son transitorios hasta T22. 239 tests verdes (4 nuevos, uno verifica la traza de mensajes). Corregido además el precinto del test de rendimiento (`"9" + numero`).
+- [x] **Objetivo:** `tomarOpcion…()` hace el flujo completo; `solicitarDatosLocalizacion(): void` anida `crearAdaptadorGPS(): void`.
 - **Archivos:** `gestor/GestorConsultarSeguimientoBolsines.java`, `config/SesionDelPedido.java`, `config/WebConfig.java`.
 - **Tests:** `gestor/GestorConsultarSeguimientoBolsinesTest` (adaptador simulado que registra el orden de las llamadas).
 - **Cubre:** RF-014, RF-014d, RF-016b, RF-039; D-24, D-26; P-21.
