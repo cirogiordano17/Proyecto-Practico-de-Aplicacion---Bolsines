@@ -7,11 +7,13 @@ import static org.mockito.Mockito.when;
 
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.utn.bolsines.modelo.Bolsin;
 import com.utn.bolsines.servicio.ClienteApiGps;
+import com.utn.bolsines.servicio.ServicioModeloGeoPulseMTR900;
 import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
 
 /**
@@ -23,12 +25,20 @@ class AdaptadorGeoPulseMTR900Test {
     private static final String CLAVE = "clave-geo";
 
     private ClienteApiGps clienteApiGps;
+    private ClienteApiGps anterior;
     private AdaptadorGeoPulseMTR900 adaptador;
 
     @BeforeEach
     void preparar() {
+        anterior = ClienteApiGps.actualONulo();
         clienteApiGps = mock(ClienteApiGps.class);
-        adaptador = new AdaptadorGeoPulseMTR900(CLAVE, clienteApiGps);
+        ClienteApiGps.usar(clienteApiGps);
+        adaptador = new AdaptadorGeoPulseMTR900(CLAVE);
+    }
+
+    @AfterEach
+    void restaurar() {
+        ClienteApiGps.usar(anterior);
     }
 
     private static Bolsin bolsin(int numero) {
@@ -38,7 +48,7 @@ class AdaptadorGeoPulseMTR900Test {
     }
 
     private void responder(int numero, String cuerpo) {
-        when(clienteApiGps.consultar(eq(AdaptadorGeoPulseMTR900.RUTA), eq(Map.of("numeroBolsin", numero)), eq(CLAVE)))
+        when(clienteApiGps.consultar(eq(ServicioModeloGeoPulseMTR900.RUTA), eq(Map.of("numeroBolsin", numero)), eq(CLAVE)))
                 .thenReturn(cuerpo);
     }
 
@@ -62,9 +72,9 @@ class AdaptadorGeoPulseMTR900Test {
 
     @Test
     void omiteElBolsinInexistenteYElTiempoAgotadoSinCortarElRecorrido() {
-        when(clienteApiGps.consultar(eq(AdaptadorGeoPulseMTR900.RUTA), eq(Map.of("numeroBolsin", 111)), eq(CLAVE)))
+        when(clienteApiGps.consultar(eq(ServicioModeloGeoPulseMTR900.RUTA), eq(Map.of("numeroBolsin", 111)), eq(CLAVE)))
                 .thenThrow(new ConsultaGpsFallidaException("HTTP 404"));
-        when(clienteApiGps.consultar(eq(AdaptadorGeoPulseMTR900.RUTA), eq(Map.of("numeroBolsin", 112)), eq(CLAVE)))
+        when(clienteApiGps.consultar(eq(ServicioModeloGeoPulseMTR900.RUTA), eq(Map.of("numeroBolsin", 112)), eq(CLAVE)))
                 .thenThrow(new ConsultaGpsFallidaException("tiempo de espera agotado"));
         responder(101, "[[101,-31.4201,-64.1888,\"2026-03-07T12:30\"]]");
 
@@ -98,5 +108,15 @@ class AdaptadorGeoPulseMTR900Test {
         adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)});
 
         assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[0])).isEmpty();
+    }
+
+    @Test
+    void guardaElNumeroDeCadaBolsinRecorridoEnNroBolsines() {
+        responder(101, "[[101,-31.4201,-64.1888,\"2026-03-07T12:30\"]]");
+        responder(102, "[[102,-32.9468,-60.6393,\"2026-03-07T12:31\"]]");
+
+        adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101), bolsin(102)});
+
+        assertThat(adaptador.nroBolsines()).containsExactly(101, 102);
     }
 }

@@ -27,6 +27,8 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,6 +54,20 @@ class RendimientoConsultaTest {
     /** HTTP de la API de la cátedra simulado; los adaptadores son los reales (D-18). */
     @MockBean
     private ClienteApiGps clienteApiGps;
+
+    private ClienteApiGps clienteAnterior;
+
+    /** Los servicios de cada modelo obtienen el cliente con {@code ClienteApiGps.actual()} (P-22). */
+    @BeforeEach
+    void registrarClienteSimulado() {
+        clienteAnterior = ClienteApiGps.actualONulo();
+        ClienteApiGps.usar(clienteApiGps);
+    }
+
+    @AfterEach
+    void restaurarCliente() {
+        ClienteApiGps.usar(clienteAnterior);
+    }
 
     @Autowired
     private ObjectProvider<GestorConsultarSeguimientoBolsines> gestores;

@@ -332,7 +332,8 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 
 ## T20 — Adaptadores idénticos al diagrama
 
-- [ ] **Objetivo:** constructores, atributos y mensajes de la tabla A.5.2.
+- **Estado actual (2026-11-17):** hecha. Constructores `XTR(apiKey, codigoCMOrigen)`, `NavTrack(apiKey)` y `GeoPulse(apiKey)`; atributos `nroBolsines` (los tres), `codigoCMOrigen` (XTR) y `codigoCMDestino: String[]` (NavTrack), llenados en el recorrido; cada adaptador crea y conserva su `ServicioModelo*`. El gestor ya no recibe `ClienteApiGps`; los tests de Spring registran el doble con `ClienteApiGps.usar()`. 235 tests verdes y verificado contra la API de la cátedra con los tres modelos (101 con ubicación, 111 y 112 sin ubicación).
+- [x] **Objetivo:** constructores, atributos y mensajes de la tabla A.5.2.
 - **Archivos:** los tres adaptadores de `patrones/`.
 - **Tests:** `patrones/AdaptadorXTR4500LTest`, `AdaptadorNavTrackQX7ATest`, `AdaptadorGeoPulseMTR900Test`.
 - **Cubre:** RF-014b, RF-015, RF-016, RF-017; D-27.

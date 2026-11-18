@@ -17,7 +17,6 @@ import com.utn.bolsines.patrones.IAdaptadorGPS;
 import com.utn.bolsines.repositorio.BolsinRepository;
 import com.utn.bolsines.repositorio.EmpleadoRepository;
 import com.utn.bolsines.repositorio.RemitoRepository;
-import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.InterfazCUNotificarUbicacionBolsin;
 import com.utn.bolsines.servicio.InterfazCUNotificarUbicacionBolsin.DatosNotificacion;
 import com.utn.bolsines.servicio.InterfazCUNotificarUbicacionBolsin.DocumentoResumen;
@@ -175,14 +174,11 @@ public class GestorConsultarSeguimientoBolsines {
 
     private final GpsProperties gpsProperties;
 
-    /** Infraestructura HTTP que se entrega a cada adaptador (P-15). */
-    private final ClienteApiGps clienteApiGps;
-
     public GestorConsultarSeguimientoBolsines(GestorSesion gestorSesion, EmpleadoRepository empleadoRepository,
                                               BolsinRepository bolsinRepository, RemitoRepository remitoRepository,
                                               InterfazCUNotificarUbicacionBolsin interfazCUNotificarUbicacionBolsin,
                                               InterfazGoogleMaps interfazGoogleMaps, Clock clock,
-                                              GpsProperties gpsProperties, ClienteApiGps clienteApiGps) {
+                                              GpsProperties gpsProperties) {
         this.gestorSesion = gestorSesion;
         this.empleadoRepository = empleadoRepository;
         this.bolsinRepository = bolsinRepository;
@@ -191,7 +187,6 @@ public class GestorConsultarSeguimientoBolsines {
         this.interfazGoogleMaps = interfazGoogleMaps;
         this.clock = clock;
         this.gpsProperties = gpsProperties;
-        this.clienteApiGps = clienteApiGps;
     }
 
     // ------------------------------------------------------------------
@@ -413,9 +408,9 @@ public class GestorConsultarSeguimientoBolsines {
                 .orElseThrow(() -> new IllegalStateException("El modelo de GPS no está configurado."));
         apiKey = gpsProperties.apiKeyDe(modelo).orElse(null);
         return switch (modelo) {
-            case XTR_4500L -> new AdaptadorXTR4500L(apiKey, codigoCM, clienteApiGps);
-            case NAVTRACK_QX_7A -> new AdaptadorNavTrackQX7A(apiKey, clienteApiGps);
-            case GEOPULSE_MTR_900 -> new AdaptadorGeoPulseMTR900(apiKey, clienteApiGps);
+            case XTR_4500L -> new AdaptadorXTR4500L(apiKey, codigoCM);
+            case NAVTRACK_QX_7A -> new AdaptadorNavTrackQX7A(apiKey);
+            case GEOPULSE_MTR_900 -> new AdaptadorGeoPulseMTR900(apiKey);
         };
     }
 

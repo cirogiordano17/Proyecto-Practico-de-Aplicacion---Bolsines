@@ -42,7 +42,6 @@ import com.utn.bolsines.patrones.AdaptadorGeoPulseMTR900;
 import com.utn.bolsines.patrones.AdaptadorNavTrackQX7A;
 import com.utn.bolsines.patrones.AdaptadorXTR4500L;
 import com.utn.bolsines.patrones.IAdaptadorGPS;
-import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.InterfazGoogleMaps;
 import java.time.Clock;
 import java.time.Instant;
@@ -95,9 +94,6 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Mock
     private RemitoRepository remitoRepository;
 
-    @Mock
-    private ClienteApiGps clienteApiGps;
-
     /** Adaptador simulado que devuelve el gestor de prueba (P-16). */
     private AdaptadorGpsSimulado gps;
 
@@ -133,7 +129,7 @@ class GestorConsultarSeguimientoBolsinesTest {
         adaptadoresCreados = 0;
         gpsProperties = propiedadesGps("XTR_4500L", "clave-xtr");
         gestor = new GestorConsultarSeguimientoBolsines(gestorSesion, empleadoRepository, bolsinRepository,
-                remitoRepository, notificador, mapas, RELOJ, gpsProperties, clienteApiGps) {
+                remitoRepository, notificador, mapas, RELOJ, gpsProperties) {
             @Override
             protected IAdaptadorGPS crearAdaptadorGPS() {
                 adaptadoresCreados++;
@@ -675,7 +671,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     private GestorConsultarSeguimientoBolsines gestorReal(String modelo) {
         GpsProperties propiedades = propiedadesGps(modelo, "clave");
         return new GestorConsultarSeguimientoBolsines(gestorSesion, empleadoRepository, bolsinRepository,
-                remitoRepository, notificador, mapas, RELOJ, propiedades, clienteApiGps);
+                remitoRepository, notificador, mapas, RELOJ, propiedades);
     }
 
     private static GpsProperties propiedadesGps(String modelo, String clave) {

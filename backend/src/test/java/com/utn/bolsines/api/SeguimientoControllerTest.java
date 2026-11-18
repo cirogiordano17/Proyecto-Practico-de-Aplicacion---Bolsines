@@ -32,6 +32,7 @@ import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
 import java.time.LocalDateTime;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -78,6 +79,20 @@ class SeguimientoControllerTest {
      */
     @MockBean
     private ClienteApiGps clienteApiGps;
+
+    private ClienteApiGps clienteAnterior;
+
+    /** Los servicios de cada modelo obtienen el cliente con {@code ClienteApiGps.actual()} (P-22). */
+    @BeforeEach
+    void registrarClienteSimulado() {
+        clienteAnterior = ClienteApiGps.actualONulo();
+        ClienteApiGps.usar(clienteApiGps);
+    }
+
+    @AfterEach
+    void restaurarCliente() {
+        ClienteApiGps.usar(clienteAnterior);
+    }
 
     @MockBean
     private JavaMailSender mailSender;

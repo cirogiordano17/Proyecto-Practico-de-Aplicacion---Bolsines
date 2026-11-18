@@ -10,11 +10,13 @@ import static org.mockito.Mockito.when;
 
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.utn.bolsines.modelo.Bolsin;
 import com.utn.bolsines.servicio.ClienteApiGps;
+import com.utn.bolsines.servicio.ServicioModeloXTR4500L;
 import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
 
 /**
@@ -27,12 +29,20 @@ class AdaptadorXTR4500LTest {
     private static final String CM_ORIGEN = "CM-CBA-01";
 
     private ClienteApiGps clienteApiGps;
+    private ClienteApiGps anterior;
     private AdaptadorXTR4500L adaptador;
 
     @BeforeEach
     void preparar() {
+        anterior = ClienteApiGps.actualONulo();
         clienteApiGps = mock(ClienteApiGps.class);
-        adaptador = new AdaptadorXTR4500L(CLAVE, CM_ORIGEN, clienteApiGps);
+        ClienteApiGps.usar(clienteApiGps);
+        adaptador = new AdaptadorXTR4500L(CLAVE, CM_ORIGEN);
+    }
+
+    @AfterEach
+    void restaurar() {
+        ClienteApiGps.usar(anterior);
     }
 
     private static Bolsin bolsin(int numero) {
@@ -42,7 +52,7 @@ class AdaptadorXTR4500LTest {
     }
 
     private void responder(int numero, String cuerpo) {
-        when(clienteApiGps.consultar(eq(AdaptadorXTR4500L.RUTA),
+        when(clienteApiGps.consultar(eq(ServicioModeloXTR4500L.RUTA),
                 eq(Map.of("numeroBolsin", numero, "codigoComisionMedicaOrigen", CM_ORIGEN)), eq(CLAVE)))
                 .thenReturn(cuerpo);
     }
@@ -67,14 +77,14 @@ class AdaptadorXTR4500LTest {
 
         adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)});
 
-        verify(clienteApiGps).consultar(AdaptadorXTR4500L.RUTA,
+        verify(clienteApiGps).consultar(ServicioModeloXTR4500L.RUTA,
                 Map.of("numeroBolsin", 101, "codigoComisionMedicaOrigen", CM_ORIGEN), CLAVE);
     }
 
     @Test
     void recorreTodosLosBolsinesYOmiteElQueFallaSinCortarElRecorrido() {
         responder(101, json(101, "-31.4201", "-64.1888", "2026-03-07T12:30:00"));
-        when(clienteApiGps.consultar(eq(AdaptadorXTR4500L.RUTA),
+        when(clienteApiGps.consultar(eq(ServicioModeloXTR4500L.RUTA),
                 eq(Map.of("numeroBolsin", 111, "codigoComisionMedicaOrigen", CM_ORIGEN)), eq(CLAVE)))
                 .thenThrow(new ConsultaGpsFallidaException("HTTP 404"));
         responder(102, json(102, "-32.9468", "-60.6393", "2026-03-07T12:32:15"));
@@ -137,5 +147,18 @@ class AdaptadorXTR4500LTest {
     void ignoraLosBolsinesNulosYUnaColeccionNula() {
         assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[] {null})).isEmpty();
         assertThat(adaptador.obtenerDatosLocalizacion(null)).isEmpty();
+    }
+
+    @Test
+    void guardaElNumeroDeCadaBolsinRecorridoEnNroBolsines() {
+        responder(101, json(101, "-31.4201", "-64.1888", "2026-03-07T12:30:00"));
+        when(clienteApiGps.consultar(eq(ServicioModeloXTR4500L.RUTA),
+                eq(Map.of("numeroBolsin", 111, "codigoComisionMedicaOrigen", CM_ORIGEN)), eq(CLAVE)))
+                .thenThrow(new ConsultaGpsFallidaException("HTTP 404"));
+
+        adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101), bolsin(111)});
+
+        assertThat(adaptador.nroBolsines()).containsExactly(101, 111);
+        assertThat(adaptador.codigoCMOrigen()).isEqualTo(CM_ORIGEN);
     }
 }

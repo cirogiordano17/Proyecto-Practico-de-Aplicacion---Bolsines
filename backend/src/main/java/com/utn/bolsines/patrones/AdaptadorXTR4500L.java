@@ -1,49 +1,46 @@
 package com.utn.bolsines.patrones;
 
-import java.util.Map;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.utn.bolsines.modelo.Bolsin;
-import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
+import com.utn.bolsines.servicio.ServicioModeloXTR4500L;
 
 /**
- * <i>Adapter</i> del modelo XTR-4500L (D-18, Anexo A.5.1 #16).
+ * <i>Adapter</i> del modelo XTR-4500L ({@code <<Adapter>> AdaptadorXTR4500L}
+ * de la 2da entrega, D-27).
  *
- * <p>Adapta {@code getBolsinLocation()}, que responde JSON
- * {@code {"items":[{numeroBolsin, latitud, longitud, fechaHoraUltimaActualizacion}]}}
- * y exige el código de la CM origen. Ese código es el de la CM del usuario
- * logueado y se recibe una sola vez, al crearse el adaptador. Es de uso único
- * por consulta (RF-014c).</p>
+ * <p>Se crea con la clave del modelo y el código de la CM origen del usuario
+ * logueado, que usa en todas las invocaciones. Por cada bolsín le pide el
+ * número, invoca {@code getBolsinLocation()} de su servicio (agregación del
+ * diagrama), guarda la respuesta JSON y la adapta a una fila
+ * {@code [numero, latitud, longitud, fechaHora]}. Es de uso único por consulta
+ * (RF-014c).</p>
  */
 public class AdaptadorXTR4500L implements IAdaptadorGPS {
-
-    /** Operación {@code getBolsinLocation()} de la API de la cátedra. */
-    public static final String RUTA = "/api/xtr-4500l/getBolsinLocation";
 
     private static final Logger LOG = LoggerFactory.getLogger(AdaptadorXTR4500L.class);
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final String apiKey;
-    private final String codigoCM;
+    private final String codigoCMOrigen;
+    private int[] nroBolsines = new int[0];
     private String respuestaServicio;
     private String[][] datosAdaptados = new String[0][];
-    /** Infraestructura HTTP (desviación P-15: no figura en el diseño). */
-    private final ClienteApiGps clienteApiGps;
+    private final ServicioModeloXTR4500L servicioModeloXTR4500L = new ServicioModeloXTR4500L();
 
-    public AdaptadorXTR4500L(String apiKey, String codigoCM, ClienteApiGps clienteApiGps) {
+    public AdaptadorXTR4500L(String apiKey, String codigoCMOrigen) {
         this.apiKey = apiKey;
-        this.codigoCM = codigoCM;
-        this.clienteApiGps = clienteApiGps;
+        this.codigoCMOrigen = codigoCMOrigen;
     }
 
     @Override
     public String[][] obtenerDatosLocalizacion(Bolsin[] bolsines) {
         datosAdaptados = new String[0][];
+        nroBolsines = new int[0];
         solicitarDatosUbicacionBolsin(bolsines);
         return datosAdaptados;
     }
@@ -57,19 +54,19 @@ public class AdaptadorXTR4500L implements IAdaptadorGPS {
             if (bolsin == null) {
                 continue;
             }
-            int numero = bolsin.getNumeroBolsin();
+            int nroBolsin = bolsin.getNumeroBolsin();
+            nroBolsines = ValidadorUbicacion.agregar(nroBolsines, nroBolsin);
             try {
-                respuestaServicio = clienteApiGps.consultar(RUTA,
-                        Map.of("numeroBolsin", numero, "codigoComisionMedicaOrigen", codigoCM), apiKey);
+                respuestaServicio = servicioModeloXTR4500L.getBolsinLocation(apiKey, nroBolsin, codigoCMOrigen);
             } catch (ConsultaGpsFallidaException error) {
-                LOG.warn("XTR-4500L sin ubicación para el bolsín {}: {}", numero, error.getMessage());
+                LOG.warn("XTR-4500L sin ubicación para el bolsín {}: {}", nroBolsin, error.getMessage());
                 continue;
             }
             int filasPrevias = datosAdaptados.length;
             adaptarDatosUbicacion();
-            datosAdaptados = ValidadorUbicacion.descartarFilaAjena(datosAdaptados, filasPrevias, numero);
+            datosAdaptados = ValidadorUbicacion.descartarFilaAjena(datosAdaptados, filasPrevias, nroBolsin);
             if (datosAdaptados.length == filasPrevias) {
-                LOG.warn("XTR-4500L devolvió datos inválidos para el bolsín {}.", numero);
+                LOG.warn("XTR-4500L devolvió datos inválidos para el bolsín {}.", nroBolsin);
             }
         }
     }
@@ -83,6 +80,16 @@ public class AdaptadorXTR4500L implements IAdaptadorGPS {
         ValidadorUbicacion.fila(texto(item, "numeroBolsin"), texto(item, "latitud"), texto(item, "longitud"),
                         texto(item, "fechaHoraUltimaActualizacion"))
                 .ifPresent(fila -> datosAdaptados = ValidadorUbicacion.agregar(datosAdaptados, fila));
+    }
+
+    /** Números de los bolsines recorridos en la última consulta (para los tests). */
+    int[] nroBolsines() {
+        return nroBolsines.clone();
+    }
+
+    /** Código de la CM origen con el que se creó (para los tests). */
+    String codigoCMOrigen() {
+        return codigoCMOrigen;
     }
 
     private static JsonNode primerItem(String respuesta) {

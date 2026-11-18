@@ -8,11 +8,13 @@ import static org.mockito.Mockito.when;
 
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.utn.bolsines.modelo.Bolsin;
 import com.utn.bolsines.servicio.ClienteApiGps;
+import com.utn.bolsines.servicio.ServicioModeloNavTrackQX7A;
 import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
 
 /**
@@ -25,12 +27,20 @@ class AdaptadorNavTrackQX7ATest {
     private static final String CLAVE = "clave-nav";
 
     private ClienteApiGps clienteApiGps;
+    private ClienteApiGps anterior;
     private AdaptadorNavTrackQX7A adaptador;
 
     @BeforeEach
     void preparar() {
+        anterior = ClienteApiGps.actualONulo();
         clienteApiGps = mock(ClienteApiGps.class);
-        adaptador = new AdaptadorNavTrackQX7A(CLAVE, clienteApiGps);
+        ClienteApiGps.usar(clienteApiGps);
+        adaptador = new AdaptadorNavTrackQX7A(CLAVE);
+    }
+
+    @AfterEach
+    void restaurar() {
+        ClienteApiGps.usar(anterior);
     }
 
     private static Bolsin bolsin(int numero, String cmDestino) {
@@ -41,7 +51,7 @@ class AdaptadorNavTrackQX7ATest {
     }
 
     private void responder(int numero, String cmDestino, String cuerpo) {
-        when(clienteApiGps.consultar(eq(AdaptadorNavTrackQX7A.RUTA),
+        when(clienteApiGps.consultar(eq(ServicioModeloNavTrackQX7A.RUTA),
                 eq(Map.of("numeroBolsin", numero, "codigoComisionMedicaDestino", cmDestino)), eq(CLAVE)))
                 .thenReturn(cuerpo);
     }
@@ -64,13 +74,13 @@ class AdaptadorNavTrackQX7ATest {
                 new Bolsin[] {bolsin(101, "CM-ROS-02"), bolsin(102, "CM-MDZ-03")});
 
         assertThat(filas).hasNumberOfRows(2);
-        verify(clienteApiGps).consultar(AdaptadorNavTrackQX7A.RUTA,
+        verify(clienteApiGps).consultar(ServicioModeloNavTrackQX7A.RUTA,
                 Map.of("numeroBolsin", 102, "codigoComisionMedicaDestino", "CM-MDZ-03"), CLAVE);
     }
 
     @Test
     void omiteElBolsinCuyaCMNoCoincideYSigueConElResto() {
-        when(clienteApiGps.consultar(eq(AdaptadorNavTrackQX7A.RUTA),
+        when(clienteApiGps.consultar(eq(ServicioModeloNavTrackQX7A.RUTA),
                 eq(Map.of("numeroBolsin", 101, "codigoComisionMedicaDestino", "CM-MDZ-03")), eq(CLAVE)))
                 .thenThrow(new ConsultaGpsFallidaException("HTTP 404"));
         responder(102, "CM-MDZ-03", "102,-32.9468,-60.6393,2026-03-07T12:32:15");
@@ -107,5 +117,16 @@ class AdaptadorNavTrackQX7ATest {
         adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101, "CM-ROS-02")});
 
         assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[0])).isEmpty();
+    }
+
+    @Test
+    void guardaElNumeroYElCodigoDeCMDestinoDeCadaBolsinRecorrido() {
+        responder(101, "CM-ROS-02", "101,-31.4201,-64.1888,2026-03-07T12:30");
+        responder(102, "CM-MDZ-03", "102,-32.8895,-68.8458,2026-03-07T12:31");
+
+        adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101, "CM-ROS-02"), bolsin(102, "CM-MDZ-03")});
+
+        assertThat(adaptador.nroBolsines()).containsExactly(101, 102);
+        assertThat(adaptador.codigoCMDestino()).containsExactly("CM-ROS-02", "CM-MDZ-03");
     }
 }
