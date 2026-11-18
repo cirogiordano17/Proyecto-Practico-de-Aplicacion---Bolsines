@@ -40,6 +40,19 @@ class ClienteApiGpsTest {
         cliente = new ClienteApiGps(restTemplate, "http://localhost:8080");
     }
 
+    @Test
+    void sinClienteRegistradoLosServiciosNoPuedenConsultar() {
+        ClienteApiGps anterior = ClienteApiGps.actualONulo();
+        try {
+            ClienteApiGps.usar(null);
+            assertThatThrownBy(ClienteApiGps::actual).isInstanceOf(IllegalStateException.class);
+            ClienteApiGps.usar(cliente);
+            assertThat(ClienteApiGps.actual()).isSameAs(cliente);
+        } finally {
+            ClienteApiGps.usar(anterior);
+        }
+    }
+
     private static Map<String, Object> parametros() {
         Map<String, Object> parametros = new LinkedHashMap<>();
         parametros.put("numeroBolsin", 101);

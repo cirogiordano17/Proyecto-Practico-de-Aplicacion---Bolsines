@@ -30,6 +30,7 @@
 ## Próximos pasos
 - **2026-11-17: revisión 3 de la spec 001 aprobada** (D-23 a D-29): la 2da entrega (`DocumentosBase/Diagramas/2da entrega/`) es lo que debe ser consistente; la 1ra es base. Boundary = controller con retorno de datos, gestor por sesión, flujo único, `ServicioModelo*` con nombres de la ERS, precinto entero. Plan §14 y tareas T18 a T24 aprobados.
 - **T18 hecha (2026-11-17):** `Bolsin` con precinto `Integer` y peso `float`, sin `obtenerCodigoCMOrigen()`/`esTuCMOrigen()`; base recreada una vez (RF-045c); 224 tests verdes. Siguiente: T19 (servicios `ServicioModelo*`).
+- **T19 hecha (2026-11-17):** los tres `ServicioModelo*` con los nombres de la ERS en `servicio/`, con `ClienteApiGps.actual()` (P-22); 232 tests verdes. Siguiente: T20 (adaptadores con los constructores del diagrama).
 - Siguiente: validación RF por RF de la revisión 2 (`sdd-validate`) y revisión a 375 px con DevTools; luego pasar 001 a `implementada`. Confirmar con el tutor las dudas abiertas de la spec (Adapter, firma de `adaptarDatosUbicacion()`, modelo por configuración).
 - Una tarea por sesión; ninguna se cierra con tests en rojo.
 

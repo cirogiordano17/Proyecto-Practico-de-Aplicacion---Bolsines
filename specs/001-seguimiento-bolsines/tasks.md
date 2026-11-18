@@ -321,7 +321,8 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 
 ## T19 — Servicios por modelo con los nombres de la ERS
 
-- [ ] **Objetivo:** `ServicioModeloXTR4500L`, `ServicioModeloNavTrackQX7A` y `ServicioModeloGeoPulseMTR900` con la firma del diagrama.
+- **Estado actual (2026-11-17):** hecha. `ServicioModeloXTR4500L.getBolsinLocation()`, `ServicioModeloNavTrackQX7A.retrieveTrackingData()` y `ServicioModeloGeoPulseMTR900.fetchCargoPositions(): String[][]` en `servicio/`, creados con `new` sin parámetros; usan `ClienteApiGps.actual()`, que el bean registra al construirse (P-22). 232 tests verdes. Todavía sin uso desde los adaptadores (T20).
+- [x] **Objetivo:** `ServicioModeloXTR4500L`, `ServicioModeloNavTrackQX7A` y `ServicioModeloGeoPulseMTR900` con la firma del diagrama.
 - **Archivos:** los tres servicios en `servicio/`, `servicio/ClienteApiGps.java` (`actual()` y `usar()`).
 - **Tests:** `servicio/ServicioModeloXTR4500LTest`, `ServicioModeloNavTrackQX7ATest`, `ServicioModeloGeoPulseMTR900Test`.
 - **Cubre:** RF-014b; D-27; P-22.

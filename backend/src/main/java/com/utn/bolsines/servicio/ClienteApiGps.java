@@ -30,6 +30,11 @@ import com.utn.bolsines.config.GpsProperties;
  * con el tiempo de espera configurado y la URL base. Envía la clave en el
  * encabezado {@code X-API-Key} y nunca la incluye en los mensajes de error
  * (NRF-006).</p>
+ *
+ * <p>Revisión 3 (D-27, P-22): los {@code ServicioModelo*} se crean con
+ * {@code new} sin parámetros dentro de cada adaptador, como en el diagrama, y
+ * obtienen este cliente con {@link #actual()}. El bean se registra al
+ * construirse; los tests fijan un doble con {@link #usar(ClienteApiGps)}.</p>
  */
 @Component
 public class ClienteApiGps {
@@ -37,12 +42,38 @@ public class ClienteApiGps {
     /** Encabezado con el que la API de la cátedra recibe la clave del modelo. */
     public static final String ENCABEZADO_CLAVE = "X-API-Key";
 
+    private static volatile ClienteApiGps actual;
+
     private final RestTemplate restTemplate;
     private final String urlBase;
 
     @Autowired
     public ClienteApiGps(RestTemplateBuilder restTemplateBuilder, GpsProperties gpsProperties) {
         this(restTemplateConTiempos(restTemplateBuilder, gpsProperties.getTimeoutMs()), gpsProperties.getUrlBase());
+        usar(this);
+    }
+
+    /**
+     * Cliente que usan los servicios de cada modelo.
+     *
+     * @throws IllegalStateException si la aplicación todavía no lo creó
+     */
+    public static ClienteApiGps actual() {
+        ClienteApiGps cliente = actual;
+        if (cliente == null) {
+            throw new IllegalStateException("El cliente de la API de GPS no está disponible.");
+        }
+        return cliente;
+    }
+
+    /** Cliente registrado, o {@code null} si no hay ninguno; para que los tests lo restauren. */
+    public static ClienteApiGps actualONulo() {
+        return actual;
+    }
+
+    /** Registra el cliente que usarán los servicios (el bean al crearse, o un doble en los tests). */
+    public static void usar(ClienteApiGps cliente) {
+        actual = cliente;
     }
 
     /** Constructor para tests: recibe el cliente HTTP simulado. */
