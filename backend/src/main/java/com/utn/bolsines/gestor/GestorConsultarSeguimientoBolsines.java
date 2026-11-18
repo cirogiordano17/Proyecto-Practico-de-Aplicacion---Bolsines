@@ -503,7 +503,7 @@ public class GestorConsultarSeguimientoBolsines {
         }
         LocalDateTime fechaHoraNotificacion = LocalDateTime.now(clock);
         DatosNotificacion datos = new DatosNotificacion(emailGCM, numero,
-                bolsinSeleccionado.getNumeroPrecinto(),
+                Objects.toString(bolsinSeleccionado.getNumeroPrecinto(), null),
                 nombreDe(bolsinSeleccionado.getOrigen()), nombreDe(destinoCMBolsinSeleccionado),
                 ubicacion.latitud(), ubicacion.longitud(), ubicacion.fechaHoraActualizacion(),
                 fechaHoraNotificacion, documentacionDe(numero));
@@ -696,7 +696,7 @@ public class GestorConsultarSeguimientoBolsines {
         CambioEstadoBolsin actual = bolsin.buscarCambioEstadoActual(bolsin.getCambioEstado());
         String estado = actual == null || actual.getEstado() == null ? null : actual.getEstado().getNombre();
         LocalDateTime fechaHora = actual == null ? null : actual.getFechaHoraInicio();
-        return new BolsinResumen(bolsin.getNumeroBolsin(), bolsin.getNumeroPrecinto(),
+        return new BolsinResumen(bolsin.getNumeroBolsin(), Objects.toString(bolsin.getNumeroPrecinto(), null),
                 resumirComision(bolsin.getOrigen()), resumirComision(bolsin.getDestino()), estado, fechaHora);
     }
 
@@ -749,20 +749,14 @@ public class GestorConsultarSeguimientoBolsines {
         return comprimido.replaceFirst("^0+(?!$)", "");
     }
 
-    /** Normaliza el precinto almacenado sin rechazar datos inconsistentes (CL-009). */
+    /** Precinto vigente como texto, para compararlo con el filtro normalizado (CL-009). */
     private String precintoVigente(Bolsin bolsin) {
-        String guardado = bolsin.getNumeroPrecinto();
-        if (guardado == null || guardado.isBlank()) {
+        Integer guardado = bolsin.getNumeroPrecinto();
+        if (guardado == null) {
             log.warn("El bolsín {} está en tránsito sin precinto registrado (CL-009).", bolsin.getNumeroBolsin());
             return null;
         }
-        String comprimido = guardado.trim();
-        if (!comprimido.matches("[0-9]+")) {
-            log.warn("El bolsín {} tiene un precinto no numérico: {} (CL-009).",
-                    bolsin.getNumeroBolsin(), guardado);
-            return comprimido;
-        }
-        return comprimido.replaceFirst("^0+(?!$)", "");
+        return String.valueOf(guardado);
     }
 
     private String normalizarCodigoCM(String codigo) {

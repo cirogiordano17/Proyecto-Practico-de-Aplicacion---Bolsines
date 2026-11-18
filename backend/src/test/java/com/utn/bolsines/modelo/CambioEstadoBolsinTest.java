@@ -58,7 +58,7 @@ class CambioEstadoBolsinTest {
 
     @Test
     void buscarCambioEstadoActualDevuelveElUnicoVigente() {
-        Bolsin bolsin = bolsinEnviado(1001, "500101");
+        Bolsin bolsin = bolsinEnviado(1001, 500101);
 
         CambioEstadoBolsin actual = bolsin.buscarCambioEstadoActual(bolsin.getCambioEstado());
 

@@ -18,7 +18,6 @@ import com.utn.bolsines.modelo.Rol;
 import com.utn.bolsines.modelo.Sesion;
 import com.utn.bolsines.modelo.TipoDocumento;
 import com.utn.bolsines.modelo.Usuario;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -45,7 +44,7 @@ class RepositoriosTest {
 
     private static final LocalDate FECHA = LocalDate.of(2026, 11, 15);
     private static final LocalDateTime AHORA = LocalDateTime.of(2026, 11, 15, 8, 0);
-    private static final BigDecimal PESO = new BigDecimal("1.500");
+    private static final float PESO = 1.5f;
 
     @Autowired
     private TestEntityManager em;
@@ -111,7 +110,7 @@ class RepositoriosTest {
 
         // Bolsín 1001: CMC → CMJ1, cerrado y enviado (tres cambios de estado).
         bolsin1001 = new Bolsin(1001, FECHA, PESO, cmc, cmj1, estadoRepository, eb, AHORA);
-        bolsin1001.cerrar("500101", bolsonCerrado, eb, AHORA.plusHours(1));
+        bolsin1001.cerrar(500101, bolsonCerrado, eb, AHORA.plusHours(1));
         bolsin1001.enviar(bolsonEnviado, eb, AHORA.plusHours(2));
         bolsin1001 = bolsinRepository.save(bolsin1001);
 

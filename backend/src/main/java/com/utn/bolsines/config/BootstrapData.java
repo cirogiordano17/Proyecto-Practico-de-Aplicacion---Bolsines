@@ -21,7 +21,6 @@ import com.utn.bolsines.repositorio.RolRepository;
 import com.utn.bolsines.repositorio.TipoDocumentoRepository;
 import com.utn.bolsines.repositorio.UsuarioRepository;
 import com.utn.bolsines.servicio.PasswordHasher;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -52,7 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class BootstrapData implements ApplicationRunner {
 
-    private static final BigDecimal PESO = new BigDecimal("1.500");
+    private static final float PESO = 1.5f;
 
     private final ComisionMedicaRepository comisionMedicaRepository;
     private final RolRepository rolRepository;
@@ -178,7 +177,7 @@ public class BootstrapData implements ApplicationRunner {
             int numero = (Integer) datos[0];
             ComisionMedica origen = comisiones.get((String) datos[1]);
             ComisionMedica destino = comisiones.get((String) datos[2]);
-            Bolsin bolsin = bolsin(numero, "600" + numero, origen, destino, encargados.get(origen.getCodigo()),
+            Bolsin bolsin = bolsin(numero, Integer.valueOf("600" + numero), origen, destino, encargados.get(origen.getCodigo()),
                     (Boolean) datos[3], base, estados, hoy);
             List<Documentacion> documentaciones = new ArrayList<>();
             documentaciones.add(documentacion("EXP-2026-0" + numero, expediente, origen));
@@ -268,7 +267,7 @@ public class BootstrapData implements ApplicationRunner {
                 .orElseGet(() -> documentacionRepository.save(new Documentacion(numero, tipo, origen)));
     }
 
-    private Bolsin bolsin(int numero, String precinto, ComisionMedica origen, ComisionMedica destino,
+    private Bolsin bolsin(int numero, Integer precinto, ComisionMedica origen, ComisionMedica destino,
                           Empleado responsable, boolean enviado, LocalDateTime base,
                           Map<String, Estado> estados, LocalDate fecha) {
         return bolsinRepository.findByNumeroBolsin(numero).orElseGet(() -> {

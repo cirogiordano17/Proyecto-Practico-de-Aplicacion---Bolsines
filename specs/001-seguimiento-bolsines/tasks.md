@@ -303,3 +303,88 @@ Spec: revisión 2 aprobada (D-18 a D-22) · Plan: `plan.md` §13. Mismo orden es
 | CL-004, CL-007, CL-008, CL-010 | T6, T7, T8, T10 |
 | CL-011, CL-013 | T9, T10 |
 | CL-012, CL-014, CL-015 | T7, T8, T9, T10 |
+
+# Revisión 3 — Consistencia perfecta con la 2da entrega (T18 a T24)
+
+Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por sesión, ninguna se cierra con tests en rojo y cada una actualiza `MEMORY.md` en 2-3 líneas.
+
+## T18 — `Bolsin` con los tipos del diagrama
+
+- **Estado actual (2026-11-17):** hecha. `numeroPrecinto: Integer` (nulo hasta cerrar), `peso: float`, sin `obtenerCodigoCMOrigen()` ni `esTuCMOrigen()`; el gestor, el correo y la API siguen mostrando el precinto como texto. `backend/data/` recreada una vez (RF-045c); 224 tests verdes; con el backend real, `eb.cm-cba-01` ve 101, 111 y 112, el filtro `000600111` deja solo 111 y un precinto inexistente da A2.
+- [x] **Objetivo:** precinto entero, peso `float` y limpieza de operaciones sin uso.
+- **Archivos:** `modelo/Bolsin.java`, `repositorio/BolsinRepository.java`, `config/BootstrapData.java`, `servicio/InterfazCUNotificarUbicacionBolsin.java`, `servicio/CorreoUbicacionBolsin.java` y el gestor y los DTO solo donde dejen de compilar.
+- **Tests:** `modelo/BolsinTest`, `config/BootstrapDataTest`.
+- **Cubre:** RF-045c; D-28, D-29.
+- **Depende de:** T17
+- **Hecho cuando:** `Bolsin` tiene `numeroPrecinto: Integer` y `peso: float`, no tiene `obtenerCodigoCMOrigen()` ni `esTuCMOrigen()`; la semilla carga `600101` en adelante; borrando `backend/data/` una vez el backend arranca y la consulta y el filtro por precinto funcionan igual.
+- **Puerta de calidad:** `mvn test` + arranque con la base recreada.
+
+## T19 — Servicios por modelo con los nombres de la ERS
+
+- [ ] **Objetivo:** `ServicioModeloXTR4500L`, `ServicioModeloNavTrackQX7A` y `ServicioModeloGeoPulseMTR900` con la firma del diagrama.
+- **Archivos:** los tres servicios en `servicio/`, `servicio/ClienteApiGps.java` (`actual()` y `usar()`).
+- **Tests:** `servicio/ServicioModeloXTR4500LTest`, `ServicioModeloNavTrackQX7ATest`, `ServicioModeloGeoPulseMTR900Test`.
+- **Cubre:** RF-014b; D-27; P-22.
+- **Depende de:** T18
+- **Hecho cuando:** cada servicio, con un `ClienteApiGps` simulado, llama a la ruta de su modelo con los parámetros correctos y devuelve la respuesta en el tipo del diagrama (`String` o `String[][]`); un error de la API llega como excepción que el adaptador puede atrapar.
+- **Puerta de calidad:** `mvn test`.
+
+## T20 — Adaptadores idénticos al diagrama
+
+- [ ] **Objetivo:** constructores, atributos y mensajes de la tabla A.5.2.
+- **Archivos:** los tres adaptadores de `patrones/`.
+- **Tests:** `patrones/AdaptadorXTR4500LTest`, `AdaptadorNavTrackQX7ATest`, `AdaptadorGeoPulseMTR900Test`.
+- **Cubre:** RF-014b, RF-015, RF-016, RF-017; D-27.
+- **Depende de:** T19
+- **Hecho cuando:** XTR se crea con `(apiKey, codigoCMOrigen)` y NavTrack y GeoPulse con `(apiKey)`; ninguno recibe `ClienteApiGps`; cada uno usa su servicio; `nroBolsines` (y `codigoCMDestino` en NavTrack) se llenan en el recorrido; los casos de error de T13 siguen pasando.
+- **Puerta de calidad:** `mvn test`.
+
+## T21 — Gestor con el orden de mensajes de la dinámica
+
+- [ ] **Objetivo:** `tomarOpcion…()` hace el flujo completo; `solicitarDatosLocalizacion(): void` anida `crearAdaptadorGPS(): void`.
+- **Archivos:** `gestor/GestorConsultarSeguimientoBolsines.java`, `config/SesionDelPedido.java`, `config/WebConfig.java`.
+- **Tests:** `gestor/GestorConsultarSeguimientoBolsinesTest` (adaptador simulado que registra el orden de las llamadas).
+- **Cubre:** RF-014, RF-014d, RF-016b, RF-039; D-24, D-26; P-21.
+- **Depende de:** T20
+- **Hecho cuando:** el test verifica, en orden, comprobar → obtener bolsines → enviados → `solicitarDatosLocalizacion()` → `crearAdaptadorGPS()` (que guarda `adaptadorGPS`) → una sola `obtenerDatosLocalizacion(arrayBolsinesEnviados)`; `mapaObject` es `Object`; la configuración inválida, el reintento solo con faltantes y los filtros sin recargar pasan; ya no existen `gpsConfigurado`, `consultarAdaptador` ni `bolsinDeLaCM`.
+- **Puerta de calidad:** `mvn test`.
+
+## T22 — Boundary y ejecución por sesión
+
+- [ ] **Objetivo:** `InterfazConsultarSeguimientoBolsines` crea el gestor y lo conserva por sesión.
+- **Archivos:** `api/InterfazConsultarSeguimientoBolsines.java` (reemplaza a `SeguimientoController`), `gestor/EjecucionesConsultarSeguimiento.java`, `api/dto/*`, `ErrorDeNegocioException`, `ManejadorErroresRest`.
+- **Tests:** `gestor/EjecucionesConsultarSeguimientoTest`, `api/InterfazConsultarSeguimientoBolsinesTest`, `aceptacion/RendimientoConsultaTest`.
+- **Cubre:** RF-006b, RF-014d; criterio 16; D-24, D-25; P-20, P-24.
+- **Depende de:** T21
+- **Hecho cuando:** `POST /consulta` devuelve bolsines, ubicaciones y mapa en una sola respuesta; filtrar, reintentar y notificar en pedidos separados no recargan los bolsines; sin ejecución se responde 409; con la sesión cerrada se responde sesión inválida; dos sesiones no se mezclan; tras notificar, la ejecución terminó.
+- **Puerta de calidad:** `mvn test`.
+
+## T23 — Frontend con la consulta única
+
+- [ ] **Objetivo:** la pantalla usa los endpoints de §14.4.
+- **Archivos:** `frontend/src/api/*`, `frontend/src/paginas/PantallaSeguimientoBolsines.jsx`.
+- **Cubre:** RF-018, RF-019 a RF-041 (sin cambios de comportamiento visibles salvo la carga única); D-26.
+- **Depende de:** T22
+- **Hecho cuando:** con la API de la cátedra levantada se verifican el flujo principal, filtros, A1, A2, A3 parcial y total con reintento, A5 y la notificación (y la consulta siguiente) en escritorio y a 375 px sin errores de consola.
+- **Puerta de calidad:** `npm run build` + Chrome DevTools.
+
+## T24 — Documentación y nueva auditoría
+
+- [ ] **Objetivo:** documentación al día y auditoría sin diferencias en lo modelado.
+- **Archivos:** `spec.md` (convención de nombres y anexos A.1, A.2 y A.4), `docs/architecture.md`, ADR-007, `docs/domain.md`, `specs/INDEX.md`, `MEMORY.md`, `docs/Auditoria-UML-CU36.docx`.
+- **Cubre:** criterio 15; D-23.
+- **Depende de:** T23
+- **Hecho cuando:** la auditoría repetida contra la 2da entrega solo informa las correcciones de diagrama que queden pendientes del grupo; los tres modelos de GPS funcionan contra la API de la cátedra.
+- **Puerta de calidad:** `mvn test` + `npm run build` + verificación manual.
+
+## Trazabilidad de la revisión 3
+
+| Requisito | Tarea(s) |
+| --- | --- |
+| RF-006b | T21, T22 |
+| RF-014, RF-014d | T21, T22 |
+| RF-014b | T19, T20 |
+| RF-016b, RF-039 | T21 |
+| RF-045c | T18 |
+| Criterio 15 | T18 a T21, T24 |
+| Criterio 16 | T22, T23 |

@@ -23,7 +23,6 @@ import static org.mockito.Mockito.verify;
 import com.utn.bolsines.modelo.excepciones.ErroresDeNegocio.ErrorDeNegocioException;
 import com.utn.bolsines.modelo.excepciones.ErroresDeNegocio.TransicionInvalidaException;
 import com.utn.bolsines.repositorio.EstadoRepository;
-import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -55,9 +54,9 @@ class BolsinTest {
     void cerrarRegistraPrecintoYCambioDeEstado() {
         Bolsin bolsin = bolsinCreado(1001);
 
-        bolsin.cerrar("500101", estadoBolson(Estado.BOLSON_CERRADO), responsable, ahora());
+        bolsin.cerrar(500101, estadoBolson(Estado.BOLSON_CERRADO), responsable, ahora());
 
-        assertEquals("500101", bolsin.getNumeroPrecinto());
+        assertEquals(Integer.valueOf(500101), bolsin.getNumeroPrecinto());
         assertEquals(2, bolsin.getCambioEstado().size());
 
         CambioEstadoBolsin anterior = bolsin.getCambioEstado().get(0);
@@ -75,7 +74,7 @@ class BolsinTest {
         Bolsin bolsin = bolsinCreado(1001);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.cerrar("  ", estadoBolson(Estado.BOLSON_CERRADO), responsable, ahora()));
+                () -> bolsin.cerrar(0, estadoBolson(Estado.BOLSON_CERRADO), responsable, ahora()));
 
         assertEquals("Para cerrar el bolsín debe registrar el número de precinto.", error.getMessage());
         assertEquals(1, bolsin.getCambioEstado().size(), "la transición inválida no registra cambios");
@@ -83,10 +82,10 @@ class BolsinTest {
 
     @Test
     void cerrarUnBolsilQueNoEstaCreadoFalla() {
-        Bolsin bolsin = bolsinCerrado(1001, "500101");
+        Bolsin bolsin = bolsinCerrado(1001, 500101);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.cerrar("500102", estadoBolson(Estado.BOLSON_CERRADO), responsable, ahora()));
+                () -> bolsin.cerrar(500102, estadoBolson(Estado.BOLSON_CERRADO), responsable, ahora()));
 
         assertEquals("No se puede cerrar el bolsín: su estado actual es Cerrado.", error.getMessage());
     }
@@ -96,7 +95,7 @@ class BolsinTest {
         Bolsin bolsin = bolsinCreado(1001);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.cerrar("500101", estadoRemito(Estado.BOLSON_CERRADO), responsable, ahora()));
+                () -> bolsin.cerrar(500101, estadoRemito(Estado.BOLSON_CERRADO), responsable, ahora()));
 
         assertEquals("El estado Cerrado no pertenece al ámbito del bolsín.", error.getMessage());
     }
@@ -106,7 +105,7 @@ class BolsinTest {
         Bolsin bolsin = bolsinCreado(1001);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.cerrar("500101", estadoBolson(Estado.BOLSON_ENVIADO), responsable, ahora()));
+                () -> bolsin.cerrar(500101, estadoBolson(Estado.BOLSON_ENVIADO), responsable, ahora()));
 
         assertEquals("El estado destino no corresponde a la transición de Cerrado del bolsín.",
                 error.getMessage());
@@ -117,7 +116,7 @@ class BolsinTest {
         Bolsin bolsin = bolsinCreado(1001);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.cerrar("500101", estadoBolson(Estado.BOLSON_CERRADO), null, ahora()));
+                () -> bolsin.cerrar(500101, estadoBolson(Estado.BOLSON_CERRADO), null, ahora()));
 
         assertEquals("La transición del bolsín debe registrar el empleado responsable.", error.getMessage());
     }
@@ -127,7 +126,7 @@ class BolsinTest {
         Bolsin bolsin = bolsinCreado(1001);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.cerrar("500101", estadoBolson(Estado.BOLSON_CERRADO), responsable, null));
+                () -> bolsin.cerrar(500101, estadoBolson(Estado.BOLSON_CERRADO), responsable, null));
 
         assertEquals("La transición del bolsín debe registrar la fecha y hora.", error.getMessage());
     }
@@ -137,7 +136,7 @@ class BolsinTest {
         Bolsin bolsin = bolsinCreado(1001);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.cerrar("500101", estadoBolson(Estado.BOLSON_CERRADO), responsable,
+                () -> bolsin.cerrar(500101, estadoBolson(Estado.BOLSON_CERRADO), responsable,
                         ahora().minusHours(1)));
 
         assertEquals("La fecha y hora de la transición no puede ser anterior al cambio de estado vigente.",
@@ -146,11 +145,11 @@ class BolsinTest {
 
     @Test
     void reabrirVuelveACreadoConPrecintoNuevo() {
-        Bolsin bolsin = bolsinCerrado(1001, "500101");
+        Bolsin bolsin = bolsinCerrado(1001, 500101);
 
-        bolsin.reabrir("500102", estadoBolson(Estado.BOLSON_CREADO), responsable, ahora());
+        bolsin.reabrir(500102, estadoBolson(Estado.BOLSON_CREADO), responsable, ahora());
 
-        assertEquals("500102", bolsin.getNumeroPrecinto());
+        assertEquals(Integer.valueOf(500102), bolsin.getNumeroPrecinto());
         assertEquals(Estado.BOLSON_CREADO,
                 bolsin.buscarCambioEstadoActual(bolsin.getCambioEstado()).getEstado().getNombre());
         assertEquals(3, bolsin.getCambioEstado().size());
@@ -158,10 +157,10 @@ class BolsinTest {
 
     @Test
     void reabrirConElMismoPrecintoFalla() {
-        Bolsin bolsin = bolsinCerrado(1001, "500101");
+        Bolsin bolsin = bolsinCerrado(1001, 500101);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.reabrir("500101", estadoBolson(Estado.BOLSON_CREADO), responsable, ahora()));
+                () -> bolsin.reabrir(500101, estadoBolson(Estado.BOLSON_CREADO), responsable, ahora()));
 
         assertEquals("El bolsín reabierto debe llevar un precinto nuevo y distinto de 500101.",
                 error.getMessage());
@@ -171,7 +170,7 @@ class BolsinTest {
 
     @Test
     void reabrirSinPrecintoFalla() {
-        Bolsin bolsin = bolsinCerrado(1001, "500101");
+        Bolsin bolsin = bolsinCerrado(1001, 500101);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
                 () -> bolsin.reabrir(null, estadoBolson(Estado.BOLSON_CREADO), responsable, ahora()));
@@ -184,24 +183,24 @@ class BolsinTest {
         Bolsin bolsin = bolsinCreado(1001);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.reabrir("500102", estadoBolson(Estado.BOLSON_CREADO), responsable, ahora()));
+                () -> bolsin.reabrir(500102, estadoBolson(Estado.BOLSON_CREADO), responsable, ahora()));
 
         assertEquals("No se puede reabrir el bolsín: su estado actual es Creado.", error.getMessage());
     }
 
     @Test
     void reabrirUnBolsilEnviadoFalla() {
-        Bolsin bolsin = bolsinEnviado(1001, "500101");
+        Bolsin bolsin = bolsinEnviado(1001, 500101);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.reabrir("500102", estadoBolson(Estado.BOLSON_CREADO), responsable, ahora()));
+                () -> bolsin.reabrir(500102, estadoBolson(Estado.BOLSON_CREADO), responsable, ahora()));
 
         assertEquals("No se puede reabrir el bolsín: su estado actual es Enviado.", error.getMessage());
     }
 
     @Test
     void enviarUnBolsilCerradoLoDejaEnviado() {
-        Bolsin bolsin = bolsinCerrado(1001, "500101");
+        Bolsin bolsin = bolsinCerrado(1001, 500101);
 
         bolsin.enviar(estadoBolson(Estado.BOLSON_ENVIADO), responsable, ahora());
 
@@ -222,7 +221,7 @@ class BolsinTest {
 
     @Test
     void recibirUnBolsilEnviadoLoDejaRecibidoEnCMDestino() {
-        Bolsin bolsin = bolsinEnviado(1001, "500101");
+        Bolsin bolsin = bolsinEnviado(1001, 500101);
 
         bolsin.recibir(estadoBolson(Estado.BOLSON_RECIBIDO_EN_CM_DESTINO), responsable, ahora());
 
@@ -232,7 +231,7 @@ class BolsinTest {
 
     @Test
     void recibirUnBolsilQueNoEstaEnviadoFalla() {
-        Bolsin bolsin = bolsinCerrado(1001, "500101");
+        Bolsin bolsin = bolsinCerrado(1001, 500101);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
                 () -> bolsin.recibir(estadoBolson(Estado.BOLSON_RECIBIDO_EN_CM_DESTINO), responsable, ahora()));
@@ -243,7 +242,7 @@ class BolsinTest {
     @Test
     void darDeBajaUnBolsilCreadoYUnBolsilCerrado() {
         Bolsin creado = bolsinCreado(1001);
-        Bolsin cerrado = bolsinCerrado(1002, "500102");
+        Bolsin cerrado = bolsinCerrado(1002, 500102);
 
         creado.darDeBaja(estadoBolson(Estado.BOLSON_DE_BAJA), responsable, ahora());
         cerrado.darDeBaja(estadoBolson(Estado.BOLSON_DE_BAJA), responsable, ahora());
@@ -256,7 +255,7 @@ class BolsinTest {
 
     @Test
     void darDeBajaUnBolsilEnviadoFalla() {
-        Bolsin bolsin = bolsinEnviado(1001, "500101");
+        Bolsin bolsin = bolsinEnviado(1001, 500101);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
                 () -> bolsin.darDeBaja(estadoBolson(Estado.BOLSON_DE_BAJA), responsable, ahora()));
@@ -270,7 +269,7 @@ class BolsinTest {
         bolsin.darDeBaja(estadoBolson(Estado.BOLSON_DE_BAJA), responsable, ahora());
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.cerrar("500101", estadoBolson(Estado.BOLSON_CERRADO), responsable, ahora()));
+                () -> bolsin.cerrar(500101, estadoBolson(Estado.BOLSON_CERRADO), responsable, ahora()));
 
         assertEquals("No se puede cerrar el bolsín: su estado actual es DeBaja.", error.getMessage());
     }
@@ -279,20 +278,20 @@ class BolsinTest {
     void modificarUnBolsilCreadoActualizaPesoYPrecinto() {
         Bolsin bolsin = bolsinCreado(1001);
 
-        bolsin.modificarBolsin("500101", new BigDecimal("2.250"));
+        bolsin.modificarBolsin(500101, 2.25f);
 
-        assertEquals("500101", bolsin.getNumeroPrecinto());
-        assertEquals(new BigDecimal("2.250"), bolsin.getPeso());
+        assertEquals(Integer.valueOf(500101), bolsin.getNumeroPrecinto());
+        assertEquals(2.25f, bolsin.getPeso(), 0.0001f);
         assertEquals(Estado.BOLSON_CREADO,
                 bolsin.buscarCambioEstadoActual(bolsin.getCambioEstado()).getEstado().getNombre());
     }
 
     @Test
     void modificarUnBolsilEnviadoFalla() {
-        Bolsin bolsin = bolsinEnviado(1001, "500101");
+        Bolsin bolsin = bolsinEnviado(1001, 500101);
 
         TransicionInvalidaException error = assertThrows(TransicionInvalidaException.class,
-                () -> bolsin.modificarBolsin("500102", new BigDecimal("2.250")));
+                () -> bolsin.modificarBolsin(500102, 2.25f));
 
         assertEquals("No se puede modificar el bolsín: su estado actual es Enviado.", error.getMessage());
     }
@@ -320,8 +319,8 @@ class BolsinTest {
 
     @Test
     void obtenerBolsinesEnviadoSoloDevuelveLosQueEstanEnTransito() {
-        Bolsin enviado = bolsinEnviado(1001, "500101");
-        Bolsin cerrado = bolsinCerrado(1002, "500102");
+        Bolsin enviado = bolsinEnviado(1001, 500101);
+        Bolsin cerrado = bolsinCerrado(1002, 500102);
         Bolsin creado = bolsinCreado(1003);
         List<Bolsin> candidatos = List.of(enviado, cerrado, creado);
 
@@ -377,8 +376,8 @@ class BolsinTest {
 
     @Test
     void esEnviadoSoloConElCambioVigenteEnviado() {
-        assertTrue(bolsinEnviado(1001, "500101").esEnviado());
-        assertFalse(bolsinCerrado(1002, "500102").esEnviado());
+        assertTrue(bolsinEnviado(1001, 500101).esEnviado());
+        assertFalse(bolsinCerrado(1002, 500102).esEnviado());
         assertFalse(bolsinCreado(1003).esEnviado());
     }
 
@@ -392,7 +391,7 @@ class BolsinTest {
 
     @Test
     void unCambioEnviadoYaCerradoNoDejaAlBolsilEnviado() {
-        Bolsin bolsin = bolsinEnviado(1001, "500101");
+        Bolsin bolsin = bolsinEnviado(1001, 500101);
         bolsin.recibir(estadoBolson(Estado.BOLSON_RECIBIDO_EN_CM_DESTINO), responsable, ahora());
 
         assertFalse(bolsin.esEnviado());
@@ -403,10 +402,9 @@ class BolsinTest {
     }
 
     @Test
-    void informaLosCodigosDeSusComisionesMedicasDeOrigenYDestino() {
+    void informaElCodigoDeSuComisionMedicaDeDestino() {
         Bolsin bolsin = bolsinCreado(101, comision("CM-CBA-01"), comision("CM-ROS-02"));
 
-        assertEquals("CM-CBA-01", bolsin.obtenerCodigoCMOrigen());
         assertEquals("CM-ROS-02", bolsin.obtenerCodigoCMDestino());
     }
 }

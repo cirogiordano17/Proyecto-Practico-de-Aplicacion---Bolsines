@@ -22,7 +22,6 @@ import com.utn.bolsines.repositorio.ComisionMedicaRepository;
 import com.utn.bolsines.repositorio.EmpleadoRepository;
 import com.utn.bolsines.repositorio.EstadoRepository;
 import com.utn.bolsines.servicio.ClienteApiGps;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -124,9 +123,9 @@ class RendimientoConsultaTest {
                 .mapToObj(indice -> {
                     int numero = 2001 + indice;
                     LocalDateTime inicio = base.plusMinutes(indice);
-                    Bolsin bolsin = new Bolsin(numero, fecha, new BigDecimal("2.000"), cmc, cmj1,
+                    Bolsin bolsin = new Bolsin(numero, fecha, 2.0f, cmc, cmj1,
                             estadoRepository, responsable, inicio);
-                    bolsin.cerrar("9" + numero, cerrado, responsable, inicio.plusMinutes(1));
+                    bolsin.cerrar(9 + numero, cerrado, responsable, inicio.plusMinutes(1));
                     bolsin.enviar(enviado, responsable, inicio.plusMinutes(2));
                     return bolsin;
                 })

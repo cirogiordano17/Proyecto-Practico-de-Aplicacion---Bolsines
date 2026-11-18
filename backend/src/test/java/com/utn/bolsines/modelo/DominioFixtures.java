@@ -5,7 +5,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.utn.bolsines.repositorio.EstadoRepository;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -33,7 +32,7 @@ final class DominioFixtures {
 
     static final LocalDate FECHA = LocalDate.of(2026, 11, 15);
 
-    static final BigDecimal PESO = new BigDecimal("1.500");
+    static final float PESO = 1.5f;
 
     private DominioFixtures() {
     }
@@ -107,13 +106,13 @@ final class DominioFixtures {
                 empleado("eb", origen), ahora());
     }
 
-    static Bolsin bolsinCerrado(int numero, String precinto) {
+    static Bolsin bolsinCerrado(int numero, Integer precinto) {
         Bolsin bolsin = bolsinCreado(numero);
         bolsin.cerrar(precinto, estadoBolson(Estado.BOLSON_CERRADO), empleado("eb", comision("CMC")), ahora());
         return bolsin;
     }
 
-    static Bolsin bolsinEnviado(int numero, String precinto) {
+    static Bolsin bolsinEnviado(int numero, Integer precinto) {
         Bolsin bolsin = bolsinCerrado(numero, precinto);
         bolsin.enviar(estadoBolson(Estado.BOLSON_ENVIADO), empleado("eb", comision("CMC")), ahora());
         return bolsin;

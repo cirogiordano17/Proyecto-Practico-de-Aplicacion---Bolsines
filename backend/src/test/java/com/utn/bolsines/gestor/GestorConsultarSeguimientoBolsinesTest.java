@@ -44,7 +44,6 @@ import com.utn.bolsines.patrones.AdaptadorXTR4500L;
 import com.utn.bolsines.patrones.IAdaptadorGPS;
 import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.InterfazGoogleMaps;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -256,7 +255,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void sinBolsinesEnTransitoInformaA1() {
         sesionDe(ebCMC);
-        Bolsin cerrado = bolsinCerrado(1006, "500106", cmc, cmj1);
+        Bolsin cerrado = bolsinCerrado(1006, 500106, cmc, cmj1);
         when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(List.of(cerrado));
 
         GestorConsultarSeguimientoBolsines.ResultadoConsulta resultado =
@@ -302,8 +301,8 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void a3ParcialMantieneLasUbicacionesObtenidasYElMapa() {
         sesionDe(ebCMC);
-        Bolsin bolsin1001 = bolsinEnviado(1001, "500101", cmc, cmj1);
-        Bolsin bolsin1004 = bolsinEnviado(1004, "500104", cmc, cmj2);
+        Bolsin bolsin1001 = bolsinEnviado(1001, 500101, cmc, cmj1);
+        Bolsin bolsin1004 = bolsinEnviado(1004, 500104, cmc, cmj2);
         cuandoBuscaBolsines(bolsin1001, bolsin1004);
         gps.ubica(1001, -34.6037, -58.3816, AHORA.minusMinutes(5));
         InterfazGoogleMaps.Mapa mapa = new InterfazGoogleMaps.Mapa(
@@ -323,7 +322,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void a3TotalDejaElMapaNuloYMensajeDeReintento() {
         sesionDe(ebCMC);
-        Bolsin bolsin1001 = bolsinEnviado(1001, "500101", cmc, cmj1);
+        Bolsin bolsin1001 = bolsinEnviado(1001, 500101, cmc, cmj1);
         cuandoBuscaBolsines(bolsin1001);
         when(mapas.obtenerMapa(List.of())).thenReturn(null);
 
@@ -339,8 +338,8 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void elReintentoConsultaSoloLosBolsinesFallidos() {
         sesionDe(ebCMC);
-        Bolsin bolsin1001 = bolsinEnviado(1001, "500101", cmc, cmj1);
-        Bolsin bolsin1004 = bolsinEnviado(1004, "500104", cmc, cmj2);
+        Bolsin bolsin1001 = bolsinEnviado(1001, 500101, cmc, cmj1);
+        Bolsin bolsin1004 = bolsinEnviado(1004, 500104, cmc, cmj2);
         cuandoBuscaBolsines(bolsin1001, bolsin1004);
         gps.ubica(1001, -34.6037, -58.3816, AHORA);
         gps.ubicaRecienEnLaSegundaConsulta(1004, -34.61, -58.39, AHORA);
@@ -374,7 +373,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void noSePuedeConsultarLaUbicacionDeUnBolsinDeOtraCM() {
         sesionDe(ebCMC);
-        Bolsin bolsinAjeno = bolsinEnviado(1005, "500105", cmj1, cmj3);
+        Bolsin bolsinAjeno = bolsinEnviado(1005, 500105, cmj1, cmj3);
         when(bolsinRepository.findByNumeroBolsin(1005)).thenReturn(Optional.of(bolsinAjeno));
 
         ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
@@ -387,7 +386,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void noSePuedeConsultarLaUbicacionDeUnBolsinQueYaNoEstaEnTransito() {
         sesionDe(ebCMC);
-        Bolsin cerrado = bolsinCerrado(1006, "500106", cmc, cmj1);
+        Bolsin cerrado = bolsinCerrado(1006, 500106, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1006)).thenReturn(Optional.of(cerrado));
 
         ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
@@ -403,7 +402,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void notificaLaUbicacionAlGCMConLaDocumentacionDelBolsín() {
         sesionDe(ebCMC);
-        Bolsin bolsin = bolsinConDocumentacion(1001, "500101", cmc, cmj1);
+        Bolsin bolsin = bolsinConDocumentacion(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
         when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
                 .thenReturn(Optional.of(gcmCMJ1));
@@ -433,7 +432,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void laNotificacionNoModificaElEstadoNiGuardaNada() {
         sesionDe(ebCMC);
-        Bolsin bolsin = bolsinConDocumentacion(1001, "500101", cmc, cmj1);
+        Bolsin bolsin = bolsinConDocumentacion(1001, 500101, cmc, cmj1);
         int cambiosAntes = bolsin.getCambioEstado().size();
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
         when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
@@ -455,7 +454,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void reutilizaLaUltimaUbicacionObtenidaEnLaEjecucion() {
         sesionDe(ebCMC);
-        Bolsin bolsin = bolsinEnviado(1001, "500101", cmc, cmj1);
+        Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         cuandoBuscaBolsines(bolsin);
         gps.ubica(1001, -34.6037, -58.3816, AHORA);
         when(mapas.obtenerMapa(anyList())).thenReturn(null);
@@ -473,7 +472,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void sinGCMNoSeNotifica() {
         sesionDe(ebCMC);
-        Bolsin bolsin = bolsinEnviado(1001, "500101", cmc, cmj1);
+        Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
         when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
                 .thenReturn(Optional.empty());
@@ -490,7 +489,7 @@ class GestorConsultarSeguimientoBolsinesTest {
         sesionDe(ebCMC);
         Empleado sinCorreo = empleado("gcm.cmj1", "Gerardo", "Gómez", Rol.GCM, cmj1);
         sinCorreo.setEmail("  ");
-        Bolsin bolsin = bolsinEnviado(1001, "500101", cmc, cmj1);
+        Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
         when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
                 .thenReturn(Optional.of(sinCorreo));
@@ -505,7 +504,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void unBolsinQueDejoDeEstarEnviadoNoSeNotifica() {
         sesionDe(ebCMC);
-        Bolsin cerrado = bolsinCerrado(1006, "500106", cmc, cmj1);
+        Bolsin cerrado = bolsinCerrado(1006, 500106, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1006)).thenReturn(Optional.of(cerrado));
 
         ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
@@ -518,7 +517,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void unBolsinDeOtraCMNoSeEncuentra() {
         sesionDe(ebCMC);
-        Bolsin bolsinAjeno = bolsinEnviado(1005, "500105", cmj1, cmj3);
+        Bolsin bolsinAjeno = bolsinEnviado(1005, 500105, cmj1, cmj3);
         when(bolsinRepository.findByNumeroBolsin(1005)).thenReturn(Optional.of(bolsinAjeno));
 
         ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
@@ -541,7 +540,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void sinUbicacionNoSeNotifica() {
         sesionDe(ebCMC);
-        Bolsin bolsin = bolsinEnviado(1001, "500101", cmc, cmj1);
+        Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
         when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
                 .thenReturn(Optional.of(gcmCMJ1));
@@ -556,7 +555,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void unFalloDelCorreoSeInformaComoErrorCorreoSinCambiarLaConsulta() {
         sesionDe(ebCMC);
-        Bolsin bolsin = bolsinEnviado(1001, "500101", cmc, cmj1);
+        Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
         when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
                 .thenReturn(Optional.of(gcmCMJ1));
@@ -575,7 +574,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void finCuDejaLaEjecucionSinEstadoDeTrabajo() {
         sesionDe(ebCMC);
-        Bolsin bolsin = bolsinEnviado(1001, "500101", cmc, cmj1);
+        Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
         when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
                 .thenReturn(Optional.of(gcmCMJ1));
@@ -597,8 +596,8 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void enviaTodosLosBolsinesAlAdaptadorEnUnaSolaLlamada() {
         sesionDe(ebCMC);
-        cuandoBuscaBolsines(bolsinEnviado(1001, "500101", cmc, cmj1), bolsinEnviado(1002, "500102", cmc, cmj2),
-                bolsinEnviado(1003, "500103", cmc, cmj1));
+        cuandoBuscaBolsines(bolsinEnviado(1001, 500101, cmc, cmj1), bolsinEnviado(1002, 500102, cmc, cmj2),
+                bolsinEnviado(1003, 500103, cmc, cmj1));
         gps.ubica(1001, -31.4201, -64.1888, AHORA);
         gps.ubica(1003, -32.8895, -68.8458, AHORA);
         when(mapas.obtenerMapa(anyList())).thenReturn(null);
@@ -618,7 +617,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     @Test
     void descartaFilasDeBolsinesNoPedidosOMalFormadas() {
         sesionDe(ebCMC);
-        cuandoBuscaBolsines(bolsinEnviado(1001, "500101", cmc, cmj1), bolsinEnviado(1002, "500102", cmc, cmj2));
+        cuandoBuscaBolsines(bolsinEnviado(1001, 500101, cmc, cmj1), bolsinEnviado(1002, 500102, cmc, cmj2));
         gps.responde(1001, "9999", "-31.4", "-64.1", "2026-03-07T12:30");
         gps.responde(1002, "1002", "norte", "-64.1", "2026-03-07T12:30");
         when(mapas.obtenerMapa(List.of())).thenReturn(null);
@@ -634,7 +633,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     void unModeloDeGpsInvalidoInformaElErrorDeConfiguracionSinConsultar() {
         gpsProperties.setModelo("TOMTOM");
         sesionDe(ebCMC);
-        cuandoBuscaBolsines(bolsinEnviado(1001, "500101", cmc, cmj1));
+        cuandoBuscaBolsines(bolsinEnviado(1001, 500101, cmc, cmj1));
 
         GestorConsultarSeguimientoBolsines.ResultadoUbicaciones resultado =
                 gestor.obtenerUbicaciones(SESION, List.of(1001));
@@ -650,7 +649,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     void faltaLaClaveDelModeloConfiguradoInformaElErrorDeConfiguracion() {
         gpsProperties.setModelo("GEOPULSE_MTR_900");
         sesionDe(ebCMC);
-        cuandoBuscaBolsines(bolsinEnviado(1001, "500101", cmc, cmj1));
+        cuandoBuscaBolsines(bolsinEnviado(1001, 500101, cmc, cmj1));
 
         GestorConsultarSeguimientoBolsines.ResultadoUbicaciones resultado =
                 gestor.obtenerUbicaciones(SESION, List.of(1001));
@@ -710,31 +709,31 @@ class GestorConsultarSeguimientoBolsinesTest {
 
     private List<Bolsin> semillaConBolsinesAjenos() {
         List<Bolsin> bolsines = new ArrayList<>();
-        bolsines.add(bolsinEnviado(1001, "500101", cmc, cmj1));
-        bolsines.add(bolsinEnviado(1002, "500102", cmc, cmj2));
-        bolsines.add(bolsinEnviado(1003, "500103", cmc, cmj1));
-        bolsines.add(bolsinEnviado(1004, "500104", cmc, cmj2));
-        bolsines.add(bolsinEnviado(1005, "500105", cmj1, cmj3));
-        bolsines.add(bolsinCerrado(1006, "500106", cmc, cmj1));
+        bolsines.add(bolsinEnviado(1001, 500101, cmc, cmj1));
+        bolsines.add(bolsinEnviado(1002, 500102, cmc, cmj2));
+        bolsines.add(bolsinEnviado(1003, 500103, cmc, cmj1));
+        bolsines.add(bolsinEnviado(1004, 500104, cmc, cmj2));
+        bolsines.add(bolsinEnviado(1005, 500105, cmj1, cmj3));
+        bolsines.add(bolsinCerrado(1006, 500106, cmc, cmj1));
         return bolsines;
     }
 
-    private Bolsin bolsinEnviado(int numero, String precinto, ComisionMedica origen, ComisionMedica destino) {
-        Bolsin bolsin = new Bolsin(numero, FECHA, new BigDecimal("1.500"), origen, destino, catalogo(),
+    private Bolsin bolsinEnviado(int numero, Integer precinto, ComisionMedica origen, ComisionMedica destino) {
+        Bolsin bolsin = new Bolsin(numero, FECHA, 1.5f, origen, destino, catalogo(),
                 ebCMC, AHORA.minusDays(1));
         bolsin.cerrar(precinto, estadoBolsín(Estado.BOLSON_CERRADO), ebCMC, AHORA.minusHours(2));
         bolsin.enviar(estadoBolsín(Estado.BOLSON_ENVIADO), ebCMC, AHORA.minusHours(1));
         return bolsin;
     }
 
-    private Bolsin bolsinCerrado(int numero, String precinto, ComisionMedica origen, ComisionMedica destino) {
-        Bolsin bolsin = new Bolsin(numero, FECHA, new BigDecimal("1.500"), origen, destino, catalogo(),
+    private Bolsin bolsinCerrado(int numero, Integer precinto, ComisionMedica origen, ComisionMedica destino) {
+        Bolsin bolsin = new Bolsin(numero, FECHA, 1.5f, origen, destino, catalogo(),
                 ebCMC, AHORA.minusDays(1));
         bolsin.cerrar(precinto, estadoBolsín(Estado.BOLSON_CERRADO), ebCMC, AHORA.minusHours(2));
         return bolsin;
     }
 
-    private Bolsin bolsinConDocumentacion(int numero, String precinto, ComisionMedica origen,
+    private Bolsin bolsinConDocumentacion(int numero, Integer precinto, ComisionMedica origen,
                                           ComisionMedica destino) {
         Bolsin bolsin = bolsinEnviado(numero, precinto, origen, destino);
         Remito remito = new Remito("R-7001", FECHA, catalogo());

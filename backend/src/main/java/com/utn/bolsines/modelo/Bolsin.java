@@ -14,7 +14,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -30,7 +29,9 @@ import lombok.Setter;
  * transporte que contiene documentación para una única CM destino.
  *
  * <p>Atributos del diagrama: {@code fecha}, {@code numeroBolsin},
- * {@code numeroPrecinto} y {@code peso}. Relaciones: {@code origen} y
+ * {@code numeroPrecinto} y {@code peso}, con los tipos de la 2da entrega
+ * ({@code Date} → {@link LocalDate}, {@code Int} → entero, {@code float}; D-28).
+ * El precinto es nulo hasta que el bolsín se cierra. Relaciones: {@code origen} y
  * {@code destino} (comisión médica), {@code cambioEstado} (historial de estados,
  * 1..*) y {@code remitos} (agregación, 1..*).</p>
  *
@@ -58,10 +59,9 @@ public class Bolsin {
     @Column(nullable = false, unique = true)
     private int numeroBolsin;
 
-    private String numeroPrecinto;
+    private Integer numeroPrecinto;
 
-    @Column(precision = 10, scale = 3)
-    private BigDecimal peso;
+    private float peso;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "origen_id", nullable = false)
@@ -91,7 +91,7 @@ public class Bolsin {
      * ámbito (RF-010b, D-16) y se asigna al primer cambio; si no existe, no se
      * construye el bolsín y se lanza un error de negocio.</p>
      */
-    public Bolsin(int numeroBolsin, LocalDate fecha, BigDecimal peso, ComisionMedica origen,
+    public Bolsin(int numeroBolsin, LocalDate fecha, float peso, ComisionMedica origen,
                   ComisionMedica destino, EstadoRepository estadoRepository, Empleado responsableCE,
                   LocalDateTime fechaHoraInicio) {
         if (numeroBolsin <= 0) {
@@ -189,23 +189,15 @@ public class Bolsin {
     }
 
     /**
-     * Código de la CM origen, que el adaptador XTR-4500L envía a la API de GPS
-     * (agregada por D-18, Anexo A.4).
-     */
-    public String obtenerCodigoCMOrigen() {
-        return origen == null ? null : origen.getCodigo();
-    }
-
-    /**
-     * Código de la CM destino, que el adaptador NavTrack QX-7A pide a cada
-     * bolsín (agregada por D-18, Anexo A.4).
+     * Operación de la 2da entrega: código de la CM destino, que el adaptador
+     * NavTrack QX-7A pide a cada bolsín durante el recorrido (D-27).
      */
     public String obtenerCodigoCMDestino() {
         return destino == null ? null : destino.getCodigo();
     }
 
     /** {@code cerrar()}: {@code Creado → Cerrado}; exige el número de precinto. */
-    public void cerrar(String numeroPrecinto, Estado estadoCerrado, Empleado responsableCE,
+    public void cerrar(Integer numeroPrecinto, Estado estadoCerrado, Empleado responsableCE,
                        LocalDateTime fechaHora) {
         exigirEstadoActual(Estado.BOLSON_CREADO, "cerrar el bolsín");
         exigirPrecinto(numeroPrecinto, "cerrar el bolsín");
@@ -215,7 +207,7 @@ public class Bolsin {
     }
 
     /** {@code reabrir()}: {@code Cerrado → Creado}; exige un precinto nuevo y distinto. */
-    public void reabrir(String numeroPrecinto, Estado estadoCreado, Empleado responsableCE,
+    public void reabrir(Integer numeroPrecinto, Estado estadoCreado, Empleado responsableCE,
                         LocalDateTime fechaHora) {
         exigirEstadoActual(Estado.BOLSON_CERRADO, "reabrir el bolsín");
         exigirPrecinto(numeroPrecinto, "reabrir el bolsín");
@@ -231,7 +223,7 @@ public class Bolsin {
     /** {@code enviar()}: {@code Cerrado → Enviado}. */
     public void enviar(Estado estadoEnviado, Empleado responsableCE, LocalDateTime fechaHora) {
         exigirEstadoActual(Estado.BOLSON_CERRADO, "enviar el bolsín");
-        if (numeroPrecinto == null || numeroPrecinto.isBlank()) {
+        if (numeroPrecinto == null) {
             throw new TransicionInvalidaException("No se puede enviar el bolsín: no tiene precinto registrado.");
         }
         validarEstadoDestino(estadoEnviado, Estado.BOLSON_ENVIADO);
@@ -262,7 +254,7 @@ public class Bolsin {
      * {@code Cerrado}. Un bolsín {@code Enviado} o {@code DeBaja} no se toca.
      * No cambia el estado, por lo que no registra un cambio de estado.
      */
-    public void modificarBolsin(String numeroPrecinto, BigDecimal peso) {
+    public void modificarBolsin(Integer numeroPrecinto, Float peso) {
         String actual = nombreEstadoActual();
         boolean sePuedeModificar = Estado.BOLSON_CREADO.equals(actual) || Estado.BOLSON_CERRADO.equals(actual);
         if (!sePuedeModificar) {
@@ -272,7 +264,7 @@ public class Bolsin {
         if (Estado.BOLSON_CERRADO.equals(actual)) {
             exigirPrecinto(numeroPrecinto, "modificar el bolsín");
         }
-        if (numeroPrecinto != null && !numeroPrecinto.isBlank()) {
+        if (numeroPrecinto != null) {
             this.numeroPrecinto = numeroPrecinto;
         }
         if (peso != null) {
@@ -321,8 +313,8 @@ public class Bolsin {
         return actual == null ? null : actual.getEstado();
     }
 
-    private void exigirPrecinto(String numeroPrecinto, String accion) {
-        if (numeroPrecinto == null || numeroPrecinto.isBlank()) {
+    private void exigirPrecinto(Integer numeroPrecinto, String accion) {
+        if (numeroPrecinto == null || numeroPrecinto <= 0) {
             throw new TransicionInvalidaException("Para " + accion + " debe registrar el número de precinto.");
         }
     }
@@ -346,9 +338,5 @@ public class Bolsin {
             throw new TransicionInvalidaException(
                     "El estado destino no corresponde a la transición de " + nombreEsperado + " del bolsín.");
         }
-    }
-
-    private boolean esTuCMOrigen(String cMOrigen) {
-        return this.origen.esTuNombre(cMOrigen);
     }
 }
