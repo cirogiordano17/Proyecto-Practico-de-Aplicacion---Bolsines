@@ -103,6 +103,21 @@ public class GestorSesion {
     }
 
     /**
+     * Sesión actual del pedido como entidad, para que el gestor del CU le pida
+     * {@code getUsuarioLogueado()} como en la dinámica del análisis (D-31).
+     *
+     * @param sesionId identificador que llega en {@code X-Sesion-Id}
+     * @return la sesión abierta con ese identificador
+     * @throws ErrorDeNegocioException {@code SESION_INVALIDA} si el
+     *                                 identificador está vacío, no existe o
+     *                                 corresponde a una sesión cerrada
+     */
+    @Transactional(readOnly = true)
+    public Sesion buscarSesionActual(String sesionId) {
+        return buscarSesionActiva(sesionId);
+    }
+
+    /**
      * Cierra la sesión (RF-005): registra la fecha/hora de fin con el reloj del
      * servidor y deja el identificador sin operar.
      *

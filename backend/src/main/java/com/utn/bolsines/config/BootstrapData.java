@@ -289,7 +289,7 @@ public class BootstrapData implements ApplicationRunner {
         }
         Remito remito = new Remito(numero, fecha, estadoRepository);
         remito.agregarABolsin(bolsin, estados.get(Estado.REMITO_EN_BOLSON_SALIENTE));
-        if (bolsin.esEnviado()) {
+        if (bolsin.obtenerBolsinesEnviado()) {
             remito.enviarBolsin(estados.get(Estado.REMITO_EN_BOLSON_ENVIADO));
         }
         Remito guardado = remitoRepository.save(remito);

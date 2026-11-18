@@ -152,7 +152,7 @@ class RepositoriosTest {
         assertNotNull(actual);
         assertEquals(Estado.BOLSON_ENVIADO, actual.getEstado().getNombre());
         assertEquals(AHORA.plusHours(2), actual.getFechaHoraInicio());
-        assertTrue(bolsin.esEnviado(), "el cambio vigente del bolsín 1001 es Enviado");
+        assertTrue(bolsin.obtenerBolsinesEnviado(), "el cambio vigente del bolsín 1001 es Enviado");
 
         List<Bolsin> deLaCmj1 = bolsinRepository.findByOrigenCodigo("CMJ1");
         assertEquals(1, deLaCmj1.size());

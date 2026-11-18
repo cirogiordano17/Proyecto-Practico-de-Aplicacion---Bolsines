@@ -394,6 +394,17 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 - **Hecho cuando:** `DELETE /seguimiento/consulta` responde 204, no envía correo ni cambia estados y deja los pasos siguientes en 409; en la pantalla, "Cancelar consulta" muestra el aviso y "Volver a consultar" inicia una consulta nueva, en escritorio y a 375 px sin errores de consola.
 - **Puerta de calidad:** `mvn test` + `npm run build` + Chrome.
 
+## T26 — Tramos del análisis con los mensajes de la 1ra entrega
+
+- **Estado actual (2026-11-18):** hecha. Usuario logueado, CM, bolsines de la CM origen, bolsines enviados y GCM destino recorren las entidades con los mensajes del análisis en lugar de consultas filtradas; `Bolsin.esEnviado()` pasa a `obtenerBolsinesEnviado()`. 248 tests verdes (incluye rendimiento).
+- [x] **Objetivo:** cumplir la nota de la dinámica de la 2da entrega ("los métodos entre medio siguen igual que el análisis") sin tocar lo modelado en ella.
+- **Archivos:** `gestor/GestorConsultarSeguimientoBolsines.java`, `gestor/GestorSesion.java`, `modelo/Bolsin.java`, `modelo/Empleado.java`, `repositorio/BolsinRepository.java`, `config/BootstrapData.java`.
+- **Tests:** `gestor/GestorConsultarSeguimientoBolsinesTest`, `modelo/BolsinTest`, `modelo/IdentidadTest`, `config/BootstrapDataTest`, `repositorio/RepositoriosTest`.
+- **Cubre:** RF-007, RF-008, RF-010, RF-011, RF-030; criterio 15; D-31.
+- **Depende de:** T25
+- **Hecho cuando:** el gestor no usa `findByUsuarioNombre`, `findByOrigenCodigo` ni `findFirstByAsignadoACodigoAndRolNombre`; `mvn test` en verde con el test de rendimiento.
+- **Puerta de calidad:** `mvn test`.
+
 ## Trazabilidad de la revisión 3
 
 | Requisito | Tarea(s) |
@@ -406,3 +417,4 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 | Criterio 15 | T18 a T21, T24 |
 | Criterio 16 | T22, T23 |
 | RF-040b | T25 |
+| D-31 (mensajes del análisis) | T26 |

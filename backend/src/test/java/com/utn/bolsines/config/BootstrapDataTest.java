@@ -111,7 +111,7 @@ class BootstrapDataTest {
                 {"109", "CM-LPL-01", "CM-CBA-01"}, {"110", "CM-CBA-02", "CM-ROS-02"}};
         for (String[] esperado : esperados) {
             Bolsin bolsin = bolsin(Integer.parseInt(esperado[0]));
-            assertTrue(bolsin.esEnviado(), "el bolsín " + esperado[0] + " debe estar Enviado");
+            assertTrue(bolsin.obtenerBolsinesEnviado(), "el bolsín " + esperado[0] + " debe estar Enviado");
             assertEquals(3, bolsin.getCambioEstado().size());
             assertEquals(esperado[1], bolsin.getOrigen().getCodigo(), "origen de " + esperado[0]);
             assertEquals(esperado[2], bolsin.obtenerCodigoCMDestino(), "destino de " + esperado[0]);
@@ -123,15 +123,15 @@ class BootstrapDataTest {
     void losBolsinesPropiosDemuestranA3FiltrosYExclusionPorEstado() {
         bootstrapData.cargar();
 
-        assertTrue(bolsin(111).esEnviado());
+        assertTrue(bolsin(111).obtenerBolsinesEnviado());
         assertEquals("CM-CBA-01", bolsin(111).getOrigen().getCodigo());
         assertEquals("CM-MDZ-03", bolsin(111).obtenerCodigoCMDestino());
-        assertTrue(bolsin(112).esEnviado());
+        assertTrue(bolsin(112).obtenerBolsinesEnviado());
         assertEquals("CM-CBA-01", bolsin(112).getOrigen().getCodigo());
         assertEquals("CM-ROS-02", bolsin(112).obtenerCodigoCMDestino());
 
         Bolsin cerrado = bolsin(113);
-        assertFalse(cerrado.esEnviado(), "el bolsín 113 queda Cerrado para la exclusión por estado");
+        assertFalse(cerrado.obtenerBolsinesEnviado(), "el bolsín 113 queda Cerrado para la exclusión por estado");
         CambioEstadoBolsin actual = cerrado.buscarCambioEstadoActual(cerrado.getCambioEstado());
         assertEquals(Estado.BOLSON_CERRADO, actual.getEstado().getNombre());
         assertEquals("CM-CBA-01", cerrado.getOrigen().getCodigo());

@@ -76,10 +76,10 @@ class IdentidadTest {
     }
 
     @Test
-    void obtenerNombreCMDevuelveElNombreDeLaComisionAsignada() {
+    void obtenerNombreCMDevuelveNombreYCodigoDeLaComisionAsignada() {
         Empleado empleado = empleado("eb", comision("CMC"));
 
-        assertEquals("Comisión CMC", empleado.obtenerNombreCM());
+        assertEquals(new Empleado.DatosCM("Comisión CMC", "CMC"), empleado.obtenerNombreCM());
     }
 
     @Test

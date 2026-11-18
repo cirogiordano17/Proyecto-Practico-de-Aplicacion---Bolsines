@@ -69,9 +69,19 @@ public class Empleado {
         return rol != null && rol.esGCM();
     }
 
-    /** Operación del diagrama (RF-007): nombre de la CM a la que está asignado. */
-    public String obtenerNombreCM() {
-        return asignadoA == null ? null : asignadoA.getNombre();
+    /**
+     * Operación del diagrama (RF-007, D-31): nombre y código de la CM a la que
+     * está asignado, que pide a la comisión con {@code getNombre()} y
+     * {@code getCodigo()} como en la dinámica del análisis.
+     *
+     * @return nombre y código de la CM, o {@code null} si no tiene asignación
+     */
+    public DatosCM obtenerNombreCM() {
+        return asignadoA == null ? null : new DatosCM(asignadoA.getNombre(), asignadoA.getCodigo());
+    }
+
+    /** Nombre y código de la CM asignada, tal como los devuelve {@link #obtenerNombreCM()}. */
+    public record DatosCM(String nombre, String codigo) {
     }
 
     /** Operación del diagrama (RF-001): indica si el empleado es el usuario indicado. */

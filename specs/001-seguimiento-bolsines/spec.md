@@ -616,6 +616,16 @@ Cada decisión quedó aprobada; se registra la resolución adoptada y su motivo.
   *Resolución:* la pantalla ofrece "Cancelar consulta"; el boundary le envía `finCU()` al gestor de la sesión y descarta la ejecución, igual que al terminar con la notificación. Si no hay ejecución en curso, cancelar no falla.
   *Motivo:* el grupo confirmó que el gestor vive mientras el caso de uso está vivo y termina en `finCU()`; sin la opción, A4 no tenía ejecución propia y el gestor seguía vivo hasta otra consulta o el cierre de sesión. *Alternativa descartada:* tratar el cierre de sesión como cancelación, que mezcla dos acciones distintas del EB.
 
+- **D-31. Los tramos de antes y después del Adapter siguen los mensajes de la dinámica de la 1ra entrega.** *(2026-11-18)*
+  *Resolución:* la nota de la dinámica de la 2da entrega ("los métodos entre medio siguen igual que el análisis") se cumple con los mensajes del análisis, no con consultas filtradas del repositorio. Lo modelado en la 2da entrega no cambia. Como el análisis no tiene firmas, los parámetros y retornos se eligen en la implementación:
+  - `comprobarEBLogueadoYBuscarSuCM()`: a la sesión actual (`GestorSesion.buscarSesionActual()`) le pide `getUsuarioLogueado()`, recorre los empleados con `esTuUsuario()` y al encontrado le pide `obtenerNombreCM()`, que devuelve nombre y código de la CM (`Empleado.DatosCM`).
+  - `obtenerBolsinesCMUsuarioLogueado()`: recorre los bolsines y pregunta `obtenerBolsinXCMOrigen(nombreCM): boolean`, que delega en `ComisionMedica.esTuNombre()`.
+  - `obtenerBolsinesEnviados()`: pregunta a cada bolsín `obtenerBolsinesEnviado(): boolean`, con la cadena `buscarCambioEstadoActual() → *sosActual() → sosEnviado() → esEnviado()`. `Bolsin.esEnviado()` se elimina: en el diagrama `esEnviado()` es solo de `Estado`.
+  - `notificarGCMDestino()`: después de `obtenerCMDestino()`, recorre los empleados con `esTuCM()` y `sosGCM()` (que delega en `Rol.esGCM()`) y al primero que cumple le pide `getEmail()`.
+  - Los recorridos leen todos los empleados y bolsines; `BolsinRepository.findAllByOrderByNumeroBolsinAsc()` conserva el `@EntityGraph` para no hacer una consulta por bolsín (N+1).
+  *Diferencia justificada (selección del bolsín):* la dinámica del análisis tiene `tomarSeleccionBolsin()` → `confirmarInformeGCM()` → `tomarConfirmacion()`, pero la estática del análisis no le da `tomarSeleccionBolsin()` al gestor (solo `tomarSeleccionBolsinYFiltros()` y `tomarConfirmacion()`). La selección y el pedido de confirmación quedan en la pantalla y llegan al gestor con `tomarConfirmacion(numeroBolsin)`, que guarda `bolsinSeleccionado`; `confirmarInformeGCM()` es un mensaje del gestor a la pantalla, reemplazado por el comportamiento de la pantalla como los demás (D-24).
+  *Motivo:* el TP se corrige por consistencia entre diagramas y código, y las consultas filtradas reemplazaban mensajes dibujados. *Alternativa descartada:* dejar las consultas del repositorio y justificarlas, porque el corrector las vería como mensajes faltantes.
+
 ### Consecuencias documentales de la revisión 3 (se resuelven en el plan y las tareas)
 
 1. Plan §14 con artefactos, algoritmo, contratos de la API (endpoints nuevos o fusionados) y tests; tareas T18 en adelante.

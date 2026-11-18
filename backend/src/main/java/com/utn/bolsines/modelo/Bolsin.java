@@ -128,31 +128,12 @@ public class Bolsin {
     }
 
     /**
-     * Operación del diagrama (RF-010, RF-011): devuelve, de los candidatos
-     * recibidos, los bolsines cuyo origen es la comisión médica indicada.
+     * Operación del diagrama (RF-011, D-31): indica si el origen de este bolsín
+     * es la CM con ese nombre, preguntándole a la comisión con
+     * {@code esTuNombre()} como en el loop "Recorrer Bolsines" del análisis.
      */
-    public List<Bolsin> obtenerBolsinXCMOrigen(List<Bolsin> candidatos, ComisionMedica comisionMedica) {
-        if (candidatos == null || comisionMedica == null) {
-            return List.of();
-        }
-        return candidatos.stream()
-                .filter(bolsin -> bolsin != null && bolsin.origen != null)
-                .filter(bolsin -> Objects.equals(bolsin.origen.getCodigo(), comisionMedica.getCodigo()))
-                .toList();
-    }
-
-    /**
-     * Operación del diagrama (RF-010): devuelve, de los candidatos recibidos,
-     * los bolsines en tránsito, según {@link #esEnviado()}.
-     */
-    public List<Bolsin> obtenerBolsinesEnviado(List<Bolsin> candidatos) {
-        if (candidatos == null) {
-            return List.of();
-        }
-        return candidatos.stream()
-                .filter(Objects::nonNull)
-                .filter(Bolsin::esEnviado)
-                .toList();
+    public boolean obtenerBolsinXCMOrigen(String nombreCM) {
+        return origen != null && origen.esTuNombre(nombreCM);
     }
 
     /**
@@ -172,13 +153,12 @@ public class Bolsin {
     }
 
     /**
-     * Operación agregada (RF-010d, D-17): indica si el bolsín está en tránsito.
-     *
-     * <p>No figura en el diagrama: resuelve el estado por la cadena
-     * {@code buscarCambioEstadoActual() → sosActual() → sosEnviado() →
-     * esEnviado()} sin que el bolsín guarde ni compare el nombre del estado.</p>
+     * Operación del diagrama (RF-010, D-17, D-31): indica si el bolsín está en
+     * tránsito, por la cadena del loop "Recorrer Bolsines X Estado"
+     * {@code buscarCambioEstadoActual() → *sosActual() → sosEnviado() →
+     * esEnviado()}, sin que el bolsín guarde ni compare el nombre del estado.
      */
-    public boolean esEnviado() {
+    public boolean obtenerBolsinesEnviado() {
         CambioEstadoBolsin actual = buscarCambioEstadoActual(this.cambioEstado);
         return actual != null && actual.sosEnviado();
     }

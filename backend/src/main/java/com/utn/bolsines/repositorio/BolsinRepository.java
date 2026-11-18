@@ -30,6 +30,15 @@ public interface BolsinRepository extends JpaRepository<Bolsin, Long> {
     @EntityGraph(attributePaths = {"cambioEstado", "cambioEstado.estado", "origen", "destino"})
     List<Bolsin> findByOrigenCodigo(String codigo);
 
+    /**
+     * Todos los bolsines, para el loop "Recorrer Bolsines" del análisis
+     * (RF-011, D-31): el gestor le pregunta a cada uno si es de la CM del
+     * usuario. Usa el mismo grafo que {@link #findByOrigenCodigo(String)} para
+     * traer el historial en una sola consulta y evitar N+1.
+     */
+    @EntityGraph(attributePaths = {"cambioEstado", "cambioEstado.estado", "origen", "destino"})
+    List<Bolsin> findAllByOrderByNumeroBolsinAsc();
+
     /** Bolsín por su número, con su historial y sus comisiones (RF-028, RF-042). */
     @EntityGraph(attributePaths = {"cambioEstado", "cambioEstado.estado", "origen", "destino"})
     Optional<Bolsin> findByNumeroBolsin(int numeroBolsin);

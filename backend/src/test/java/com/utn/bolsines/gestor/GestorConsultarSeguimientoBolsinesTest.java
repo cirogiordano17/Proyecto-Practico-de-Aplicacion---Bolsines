@@ -28,6 +28,7 @@ import com.utn.bolsines.modelo.Empleado;
 import com.utn.bolsines.modelo.Estado;
 import com.utn.bolsines.modelo.Remito;
 import com.utn.bolsines.modelo.Rol;
+import com.utn.bolsines.modelo.Sesion;
 import com.utn.bolsines.modelo.TipoDocumento;
 import com.utn.bolsines.modelo.Usuario;
 import com.utn.bolsines.repositorio.BolsinRepository;
@@ -66,7 +67,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
  *
  * <p>Sin Spring: los repositorios y las tres fronteras se simulan con Mockito y
  * el reloj es fijo en la zona del dominio. Los bolsines se construyen con la
- * máquina de estados real, para que {@code esEnviado()} resuelva la cadena de
+ * máquina de estados real, para que {@code obtenerBolsinesEnviado()} resuelva la cadena de
  * cambios de estado como en producción (D-17).</p>
  */
 @ExtendWith(MockitoExtension.class)
@@ -127,6 +128,9 @@ class GestorConsultarSeguimientoBolsinesTest {
 
     private Empleado gcmCMJ1;
 
+    /** Empleados que devuelve {@code findAll()} para los recorridos del análisis (D-31). */
+    private List<Empleado> empleados;
+
     @BeforeEach
     void preparar() {
         lenient().when(sesionDelPedido.sesionId()).thenReturn(SESION);
@@ -148,6 +152,8 @@ class GestorConsultarSeguimientoBolsinesTest {
         ebCMC = empleado("eb", "Ana", "Pérez", Rol.EB, cmc);
         edCMC = empleado("ed.cmc", "Eduardo", "Díaz", "ED", cmc);
         gcmCMJ1 = empleado("gcm.cmj1", "Gerardo", "Gómez", Rol.GCM, cmj1, "gcm.cmj1@cmj1.gob.ar");
+        empleados = new ArrayList<>(List.of(ebCMC, edCMC, gcmCMJ1));
+        lenient().when(empleadoRepository.findAll()).thenAnswer(invocacion -> List.copyOf(empleados));
     }
 
     // ------------------------------------------------------------------
@@ -179,7 +185,7 @@ class GestorConsultarSeguimientoBolsinesTest {
 
     @Test
     void unaSesionInvalidaSeInformaComoTal() {
-        when(gestorSesion.obtenerSesionActual(SESION)).thenThrow(
+        when(gestorSesion.buscarSesionActual(SESION)).thenThrow(
                 new ErrorDeNegocioException(ErrorDeNegocioException.SESION_INVALIDA,
                         "La sesión no es válida. Inicie sesión nuevamente."));
 
@@ -198,7 +204,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     void consultaSoloLosBolsinesDeSuCMYEnTransito() {
         sesionDe(ebCMC);
         List<Bolsin> semilla = semillaConBolsinesAjenos();
-        when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(semilla);
+        when(bolsinRepository.findAllByOrderByNumeroBolsinAsc()).thenReturn(semilla);
 
         GestorConsultarSeguimientoBolsines.ResultadoConsulta resultado =
                 consultarBolsines(gestor, null, null);
@@ -221,7 +227,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     void elFiltroPorPrecintoSeNormalizaDuranteElRecorrido() {
         sesionDe(ebCMC);
         List<Bolsin> semilla = semillaConBolsinesAjenos();
-        when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(semilla);
+        when(bolsinRepository.findAllByOrderByNumeroBolsinAsc()).thenReturn(semilla);
 
         GestorConsultarSeguimientoBolsines.ResultadoConsulta resultado =
                 consultarBolsines(gestor, "  0500101 ", null);
@@ -236,7 +242,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     void elFiltroPorCMDestinoYElCombinadoAplicanYLogico() {
         sesionDe(ebCMC);
         List<Bolsin> semilla = semillaConBolsinesAjenos();
-        when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(semilla);
+        when(bolsinRepository.findAllByOrderByNumeroBolsinAsc()).thenReturn(semilla);
 
         GestorConsultarSeguimientoBolsines.ResultadoConsulta porCM =
                 consultarBolsines(gestor, null, "CMJ1");
@@ -257,7 +263,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     void sinBolsinesEnTransitoInformaA1() {
         sesionDe(ebCMC);
         Bolsin cerrado = bolsinCerrado(1006, 500106, cmc, cmj1);
-        when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(List.of(cerrado));
+        when(bolsinRepository.findAllByOrderByNumeroBolsinAsc()).thenReturn(List.of(cerrado));
 
         GestorConsultarSeguimientoBolsines.ResultadoConsulta resultado =
                 consultarBolsines(gestor, null, null);
@@ -273,7 +279,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     void unPrecintoNoNumericoEsInvalidoYNoPierdeLosBolsinesCargados() {
         sesionDe(ebCMC);
         List<Bolsin> semilla = semillaConBolsinesAjenos();
-        when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(semilla);
+        when(bolsinRepository.findAllByOrderByNumeroBolsinAsc()).thenReturn(semilla);
 
         ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
                 () -> consultarBolsines(gestor, "50A101", null));
@@ -285,7 +291,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     void obtenerComisionesDestinoDevuelveLasCMEnTransitoOrdenadas() {
         sesionDe(ebCMC);
         List<Bolsin> semilla = semillaConBolsinesAjenos();
-        when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(semilla);
+        when(bolsinRepository.findAllByOrderByNumeroBolsinAsc()).thenReturn(semilla);
 
         List<GestorConsultarSeguimientoBolsines.ComisionResumen> comisiones =
                 consultarBolsines(gestor, null, null).comisionesDestino();
@@ -375,7 +381,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     void noSePuedeConsultarLaUbicacionDeUnBolsinDeOtraCM() {
         sesionDe(ebCMC);
         Bolsin bolsinAjeno = bolsinEnviado(1005, 500105, cmj1, cmj3);
-        when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(List.of(bolsinAjeno));
+        when(bolsinRepository.findAllByOrderByNumeroBolsinAsc()).thenReturn(List.of(bolsinAjeno));
 
         ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
                 () -> obtenerUbicaciones(gestor, List.of(1005)));
@@ -388,7 +394,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     void noSePuedeConsultarLaUbicacionDeUnBolsinQueYaNoEstaEnTransito() {
         sesionDe(ebCMC);
         Bolsin cerrado = bolsinCerrado(1006, 500106, cmc, cmj1);
-        when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(List.of(cerrado));
+        when(bolsinRepository.findAllByOrderByNumeroBolsinAsc()).thenReturn(List.of(cerrado));
 
         ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
                 () -> obtenerUbicaciones(gestor, List.of(1006)));
@@ -405,8 +411,6 @@ class GestorConsultarSeguimientoBolsinesTest {
         sesionDe(ebCMC);
         Bolsin bolsin = bolsinConDocumentacion(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
-        when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
-                .thenReturn(Optional.of(gcmCMJ1));
         gps.ubica(1001, -34.6037, -58.3816, AHORA.minusMinutes(5));
 
         GestorConsultarSeguimientoBolsines.ResultadoNotificacion resultado = notificar(1001);
@@ -436,8 +440,6 @@ class GestorConsultarSeguimientoBolsinesTest {
         Bolsin bolsin = bolsinConDocumentacion(1001, 500101, cmc, cmj1);
         int cambiosAntes = bolsin.getCambioEstado().size();
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
-        when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
-                .thenReturn(Optional.of(gcmCMJ1));
         gps.ubica(1001, -34.6037, -58.3816, AHORA);
 
         notificar(1001);
@@ -446,7 +448,7 @@ class GestorConsultarSeguimientoBolsinesTest {
         CambioEstadoBolsin vigente = bolsin.buscarCambioEstadoActual(bolsin.getCambioEstado());
         assertNotNull(vigente);
         assertNull(vigente.getFechaHoraFin(), "el cambio vigente sigue abierto");
-        assertTrue(bolsin.esEnviado(), "el bolsín sigue en tránsito");
+        assertTrue(bolsin.obtenerBolsinesEnviado(), "el bolsín sigue en tránsito");
         verify(bolsinRepository, never()).save(any(Bolsin.class));
         verify(remitoRepository, never()).save(any(Remito.class));
         verify(empleadoRepository, never()).save(any(Empleado.class));
@@ -460,8 +462,6 @@ class GestorConsultarSeguimientoBolsinesTest {
         gps.ubica(1001, -34.6037, -58.3816, AHORA);
         when(mapas.obtenerMapa(anyList())).thenReturn(null);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
-        when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
-                .thenReturn(Optional.of(gcmCMJ1));
 
         obtenerUbicaciones(gestor, List.of(1001));
         notificar(1001);
@@ -475,8 +475,7 @@ class GestorConsultarSeguimientoBolsinesTest {
         sesionDe(ebCMC);
         Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
-        when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
-                .thenReturn(Optional.empty());
+        empleados.remove(gcmCMJ1);
 
         ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
                 () -> notificar(1001));
@@ -492,8 +491,8 @@ class GestorConsultarSeguimientoBolsinesTest {
         sinCorreo.setEmail("  ");
         Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
-        when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
-                .thenReturn(Optional.of(sinCorreo));
+        empleados.remove(gcmCMJ1);
+        empleados.add(sinCorreo);
 
         ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
                 () -> notificar(1001));
@@ -543,8 +542,6 @@ class GestorConsultarSeguimientoBolsinesTest {
         sesionDe(ebCMC);
         Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
-        when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
-                .thenReturn(Optional.of(gcmCMJ1));
 
         ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
                 () -> notificar(1001));
@@ -558,8 +555,6 @@ class GestorConsultarSeguimientoBolsinesTest {
         sesionDe(ebCMC);
         Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
-        when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
-                .thenReturn(Optional.of(gcmCMJ1));
         gps.ubica(1001, -34.6037, -58.3816, AHORA);
         doThrow(new IllegalStateException("SMTP caído")).when(notificador)
                 .enviarCorreo(any(DatosNotificacion.class));
@@ -568,7 +563,7 @@ class GestorConsultarSeguimientoBolsinesTest {
                 () -> notificar(1001));
 
         assertEquals(ErrorDeNegocioException.ERROR_CORREO, error.getCodigo());
-        assertTrue(bolsin.esEnviado(), "el bolsín conserva su estado para reintentar");
+        assertTrue(bolsin.obtenerBolsinesEnviado(), "el bolsín conserva su estado para reintentar");
         verify(bolsinRepository, never()).save(any(Bolsin.class));
     }
 
@@ -577,8 +572,6 @@ class GestorConsultarSeguimientoBolsinesTest {
         sesionDe(ebCMC);
         Bolsin bolsin = bolsinEnviado(1001, 500101, cmc, cmj1);
         when(bolsinRepository.findByNumeroBolsin(1001)).thenReturn(Optional.of(bolsin));
-        when(empleadoRepository.findFirstByAsignadoACodigoAndRolNombre("CMJ1", Rol.GCM))
-                .thenReturn(Optional.of(gcmCMJ1));
         gps.ubica(1001, -34.6037, -58.3816, AHORA);
 
         notificar(1001);
@@ -781,14 +774,14 @@ class GestorConsultarSeguimientoBolsinesTest {
 
         assertEquals(List.of(1002), filtrados.bolsines().stream()
                 .map(GestorConsultarSeguimientoBolsines.BolsinResumen::numeroBolsin).toList());
-        verify(bolsinRepository, times(1)).findByOrigenCodigo("CMC");
+        verify(bolsinRepository, times(1)).findAllByOrderByNumeroBolsinAsc();
         assertEquals(1, gps.llamadas().size(), "filtrar no vuelve a consultar el GPS (RF-026)");
     }
 
     @Test
     void tomarOpcionSinBolsinesEnTransitoEsA1SinConsultarElGps() {
         sesionDe(ebCMC);
-        when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(List.of());
+        when(bolsinRepository.findAllByOrderByNumeroBolsinAsc()).thenReturn(List.of());
 
         GestorConsultarSeguimientoBolsines.ResultadoConsulta resultado =
                 gestor.tomarOpcionConsultarUbicacionBolsines();
@@ -844,15 +837,14 @@ class GestorConsultarSeguimientoBolsinesTest {
     }
 
     private void sesionDe(Empleado empleado) {
-        when(gestorSesion.obtenerSesionActual(SESION)).thenReturn(new GestorSesion.SesionAutenticada(
-                SESION, empleado.getUsuario().getNombre(),
-                empleado.getRol() == null ? null : empleado.getRol().getNombre(), null));
-        when(empleadoRepository.findByUsuarioNombre(empleado.getUsuario().getNombre()))
-                .thenReturn(Optional.of(empleado));
+        when(gestorSesion.buscarSesionActual(SESION)).thenReturn(new Sesion(empleado.getUsuario(), AHORA));
+        if (!empleados.contains(empleado)) {
+            empleados.add(empleado);
+        }
     }
 
     private void cuandoBuscaBolsines(Bolsin... bolsines) {
-        lenient().when(bolsinRepository.findByOrigenCodigo("CMC")).thenReturn(List.of(bolsines));
+        lenient().when(bolsinRepository.findAllByOrderByNumeroBolsinAsc()).thenReturn(List.of(bolsines));
     }
 
     private List<Bolsin> semillaConBolsinesAjenos() {

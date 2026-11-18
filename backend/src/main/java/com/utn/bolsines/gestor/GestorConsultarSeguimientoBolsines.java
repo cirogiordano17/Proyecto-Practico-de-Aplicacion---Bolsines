@@ -9,6 +9,8 @@ import com.utn.bolsines.modelo.Documentacion;
 import com.utn.bolsines.modelo.Empleado;
 import com.utn.bolsines.modelo.Remito;
 import com.utn.bolsines.modelo.Rol;
+import com.utn.bolsines.modelo.Sesion;
+import com.utn.bolsines.modelo.Usuario;
 import com.utn.bolsines.config.GpsProperties;
 import com.utn.bolsines.config.SesionDelPedido;
 import com.utn.bolsines.patrones.AdaptadorGeoPulseMTR900;
@@ -230,57 +232,65 @@ public class GestorConsultarSeguimientoBolsines {
     }
 
     /**
-     * Operación del diagrama (RF-006 a RF-008, CL-001): comprueba que la sesión
-     * del pedido sea válida, que el empleado exista, que su rol sea Encargado de
-     * Bolsines y que tenga una comisión médica asignada, y deja cargada la CM
-     * del usuario. La sesión sale de {@link SesionDelPedido} (P-21).
+     * Operación del diagrama (RF-006 a RF-008, CL-001), con los mensajes de la
+     * dinámica del análisis (D-31): a la sesión actual le pide
+     * {@code getUsuarioLogueado()}, recorre los empleados con
+     * {@code esTuUsuario()} y al encontrado le pide {@code obtenerNombreCM()}.
+     * Además comprueba que el rol sea Encargado de Bolsines y que tenga una CM
+     * asignada. La sesión sale de {@link SesionDelPedido} (P-21).
      *
      * @throws ErrorDeNegocioException {@code SESION_INVALIDA},
      *                                 {@code SIN_PERMISO} o
      *                                 {@code SIN_ASIGNACION_CM} según corresponda
      */
     public void comprobarEBLogueadoYBuscarSuCM() {
-        GestorSesion.SesionAutenticada sesion = gestorSesion.obtenerSesionActual(sesionDelPedido.sesionId());
-        encontradoEmpleado = empleadoRepository.findByUsuarioNombre(sesion.usuario())
-                .orElseThrow(() -> new ErrorDeNegocioException(ErrorDeNegocioException.SIN_PERMISO,
-                        MENSAJE_SIN_PERMISO));
+        Sesion actual = gestorSesion.buscarSesionActual(sesionDelPedido.sesionId());
+        Usuario usuario = actual.getUsuarioLogueado();
+        encontradoEmpleado = null;
+        for (Empleado empleado : empleadoRepository.findAll()) {
+            if (empleado.esTuUsuario(usuario)) {
+                encontradoEmpleado = empleado;
+                break;
+            }
+        }
+        if (encontradoEmpleado == null) {
+            throw new ErrorDeNegocioException(ErrorDeNegocioException.SIN_PERMISO, MENSAJE_SIN_PERMISO);
+        }
         usuarioLogueado = encontradoEmpleado;
         Rol rol = encontradoEmpleado.getRol();
         if (rol == null || !Rol.EB.equals(rol.getNombre())) {
             throw new ErrorDeNegocioException(ErrorDeNegocioException.SIN_PERMISO, MENSAJE_SIN_PERMISO);
         }
-        ComisionMedica comision = encontradoEmpleado.getAsignadoA();
+        Empleado.DatosCM comision = encontradoEmpleado.obtenerNombreCM();
         if (comision == null) {
             throw new ErrorDeNegocioException(ErrorDeNegocioException.SIN_ASIGNACION_CM,
                     MENSAJE_SIN_ASIGNACION_CM);
         }
-        codigoCM = comision.getCodigo();
-        nombreCMUsuarioLogueado = comision.getNombre();
+        nombreCMUsuarioLogueado = comision.nombre();
+        codigoCM = comision.codigo();
     }
 
     /**
-     * Operación del diagrama (RF-011): carga los bolsines cuyo origen es la CM
-     * del usuario. La consulta del repositorio ya filtra por origen; el filtro
-     * defensivo por código garantiza que nunca se exponga un bolsín de otra CM
-     * aunque la consulta cambie (NRF-006).
+     * Operación del diagrama (RF-011), con el loop "Recorrer Bolsines" del
+     * análisis (D-31): recorre los bolsines y le pregunta a cada uno
+     * {@code obtenerBolsinXCMOrigen()}, que a su vez le pregunta a su CM
+     * origen {@code esTuNombre()}.
      */
     public void obtenerBolsinesCMUsuarioLogueado() {
-        List<Bolsin> candidatos = bolsinRepository.findByOrigenCodigo(codigoCM);
         arrayBolsinesCMOrigen = new ArrayList<>();
-        for (Bolsin bolsin : candidatos) {
-            if (bolsin != null && bolsin.getOrigen() != null
-                    && Objects.equals(bolsin.getOrigen().getCodigo(), codigoCM)) {
+        for (Bolsin bolsin : bolsinRepository.findAllByOrderByNumeroBolsinAsc()) {
+            if (bolsin.obtenerBolsinXCMOrigen(nombreCMUsuarioLogueado)) {
                 arrayBolsinesCMOrigen.add(bolsin);
             }
         }
     }
 
     /**
-     * Operación del diagrama (RF-010, RF-022b, D-17): recorre la colección ya
-     * cargada y deja solo los bolsines en tránsito. Para cada bolsín recorre sus
-     * cambios de estado hasta el vigente con
-     * {@link Bolsin#buscarCambioEstadoActual(List)} y decide con
-     * {@link Bolsin#esEnviado()}. Si un bolsín tiene más de un cambio vigente,
+     * Operación del diagrama (RF-010, RF-022b, D-17), con el loop "Recorrer
+     * Bolsines X Estado" del análisis (D-31): recorre la colección ya cargada y
+     * le pregunta a cada bolsín {@code obtenerBolsinesEnviado()}, que resuelve
+     * la cadena {@code buscarCambioEstadoActual() → *sosActual() →
+     * sosEnviado() → esEnviado()}. Si un bolsín tiene más de un cambio vigente,
      * informa la inconsistencia y sigue con el más reciente (CL-003).
      */
     public void obtenerBolsinesEnviados() {
@@ -291,7 +301,7 @@ public class GestorConsultarSeguimientoBolsines {
                 log.warn("El bolsín {} tiene más de un cambio de estado vigente; se toma el más reciente (CL-003).",
                         bolsin.getNumeroBolsin());
             }
-            if (bolsin.esEnviado()) {
+            if (bolsin.obtenerBolsinesEnviado()) {
                 arrayBolsinesEnviados.add(bolsin);
             }
         }
@@ -525,11 +535,11 @@ public class GestorConsultarSeguimientoBolsines {
         Bolsin bolsin = bolsinRepository.findByNumeroBolsin(numeroBolsin)
                 .orElseThrow(() -> new ErrorDeNegocioException(ErrorDeNegocioException.BOLSIN_NO_ENCONTRADO,
                         MENSAJE_BOLSIN_NO_ENCONTRADO));
-        if (bolsin.getOrigen() == null || !Objects.equals(bolsin.getOrigen().getCodigo(), codigoCM)) {
+        if (!bolsin.obtenerBolsinXCMOrigen(nombreCMUsuarioLogueado)) {
             throw new ErrorDeNegocioException(ErrorDeNegocioException.BOLSIN_NO_ENCONTRADO,
                     MENSAJE_BOLSIN_NO_ENCONTRADO);
         }
-        if (!bolsin.esEnviado()) {
+        if (!bolsin.obtenerBolsinesEnviado()) {
             throw new ErrorDeNegocioException(ErrorDeNegocioException.BOLSIN_FUERA_DE_TRANSITO,
                     MENSAJE_BOLSIN_FUERA_DE_TRANSITO);
         }
@@ -539,15 +549,27 @@ public class GestorConsultarSeguimientoBolsines {
             throw new ErrorDeNegocioException(ErrorDeNegocioException.SIN_GCM,
                     "El bolsín no tiene una comisión médica de destino a la que notificar.");
         }
-        Empleado gcm = empleadoRepository.findFirstByAsignadoACodigoAndRolNombre(
-                        destinoCMBolsinSeleccionado.getCodigo(), Rol.GCM)
-                .orElseThrow(() -> new ErrorDeNegocioException(ErrorDeNegocioException.SIN_GCM,
-                        "La comisión médica de destino no tiene un GCM asignado."));
-        if (gcm.getEmail() == null || gcm.getEmail().isBlank()) {
-            throw new ErrorDeNegocioException(ErrorDeNegocioException.SIN_CORREO_GCM,
-                    "El GCM de la comisión médica de destino no tiene correo electrónico registrado.");
+        emailGCM = buscarEmailGCMDestino();
+    }
+
+    /**
+     * Loop "Recorrer Empleados CM Destino" del análisis (RF-030, D-31): a cada
+     * empleado le pregunta {@code esTuCM()} y {@code sosGCM()} (que delega en
+     * {@code rol.esGCM()}) y al primero que cumple le pide {@code getEmail()}.
+     */
+    private String buscarEmailGCMDestino() {
+        for (Empleado empleado : empleadoRepository.findAll()) {
+            if (empleado.esTuCM(destinoCMBolsinSeleccionado) && empleado.sosGCM()) {
+                String email = empleado.getEmail();
+                if (email == null || email.isBlank()) {
+                    throw new ErrorDeNegocioException(ErrorDeNegocioException.SIN_CORREO_GCM,
+                            "El GCM de la comisión médica de destino no tiene correo electrónico registrado.");
+                }
+                return email;
+            }
         }
-        emailGCM = gcm.getEmail();
+        throw new ErrorDeNegocioException(ErrorDeNegocioException.SIN_GCM,
+                "La comisión médica de destino no tiene un GCM asignado.");
     }
 
     private List<Integer> exigirNumeros(List<Integer> numeros) {

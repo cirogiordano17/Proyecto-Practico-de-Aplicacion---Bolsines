@@ -297,45 +297,18 @@ class BolsinTest {
     }
 
     @Test
-    void obtenerBolsinXCMOrigenConColeccionVaciaDevuelveVacio() {
-        Bolsin bolsin = bolsinCreado(1001);
-
-        assertTrue(bolsin.obtenerBolsinXCMOrigen(List.of(), comision("CMC")).isEmpty());
-        assertTrue(bolsin.obtenerBolsinXCMOrigen(null, comision("CMC")).isEmpty());
-    }
-
-    @Test
-    void obtenerBolsinXCMOrigenFiltraPorCodigoDeLaComision() {
+    void obtenerBolsinXCMOrigenPreguntaElNombreASuCMOrigen() {
         Bolsin deCmc = bolsinCreado(1001, comision("CMC"), comision("CMJ1"));
-        Bolsin otroDeCmc = bolsinCreado(1002, comision("CMC"), comision("CMJ2"));
-        Bolsin deCmj = bolsinCreado(1005, comision("CMJ1"), comision("CMJ3"));
-        List<Bolsin> candidatos = List.of(deCmc, otroDeCmc, deCmj);
+        String nombreCmc = comision("CMC").getNombre();
 
-        List<Bolsin> deLaCmc = deCmc.obtenerBolsinXCMOrigen(candidatos, comision("CMC"));
-
-        assertEquals(2, deLaCmc.size());
-        assertEquals(List.of(1001, 1002), deLaCmc.stream().map(Bolsin::getNumeroBolsin).toList());
+        assertTrue(deCmc.obtenerBolsinXCMOrigen(nombreCmc));
+        assertFalse(deCmc.obtenerBolsinXCMOrigen(comision("CMJ1").getNombre()), "el destino no cuenta");
+        assertFalse(deCmc.obtenerBolsinXCMOrigen(null));
     }
 
     @Test
-    void obtenerBolsinesEnviadoSoloDevuelveLosQueEstanEnTransito() {
-        Bolsin enviado = bolsinEnviado(1001, 500101);
-        Bolsin cerrado = bolsinCerrado(1002, 500102);
-        Bolsin creado = bolsinCreado(1003);
-        List<Bolsin> candidatos = List.of(enviado, cerrado, creado);
-
-        List<Bolsin> enTransito = enviado.obtenerBolsinesEnviado(candidatos);
-
-        assertEquals(1, enTransito.size());
-        assertEquals(1001, enTransito.get(0).getNumeroBolsin());
-    }
-
-    @Test
-    void obtenerBolsinesEnviadoConColeccionVaciaDevuelveVacio() {
-        Bolsin bolsin = bolsinCreado(1001);
-
-        assertTrue(bolsin.obtenerBolsinesEnviado(List.of()).isEmpty());
-        assertTrue(bolsin.obtenerBolsinesEnviado(null).isEmpty());
+    void obtenerBolsinXCMOrigenSinOrigenEsFalso() {
+        assertFalse(new Bolsin().obtenerBolsinXCMOrigen("Comisión CMC"));
     }
 
     @Test
@@ -375,17 +348,17 @@ class BolsinTest {
     }
 
     @Test
-    void esEnviadoSoloConElCambioVigenteEnviado() {
-        assertTrue(bolsinEnviado(1001, 500101).esEnviado());
-        assertFalse(bolsinCerrado(1002, 500102).esEnviado());
-        assertFalse(bolsinCreado(1003).esEnviado());
+    void obtenerBolsinesEnviadoSoloConElCambioVigenteEnviado() {
+        assertTrue(bolsinEnviado(1001, 500101).obtenerBolsinesEnviado());
+        assertFalse(bolsinCerrado(1002, 500102).obtenerBolsinesEnviado());
+        assertFalse(bolsinCreado(1003).obtenerBolsinesEnviado());
     }
 
     @Test
     void unBolsilSinCambiosDeEstadoNoEstaEnviado() {
         Bolsin bolsin = new Bolsin();
 
-        assertFalse(bolsin.esEnviado());
+        assertFalse(bolsin.obtenerBolsinesEnviado());
         assertNull(bolsin.buscarCambioEstadoActual(bolsin.getCambioEstado()));
     }
 
@@ -394,7 +367,7 @@ class BolsinTest {
         Bolsin bolsin = bolsinEnviado(1001, 500101);
         bolsin.recibir(estadoBolson(Estado.BOLSON_RECIBIDO_EN_CM_DESTINO), responsable, ahora());
 
-        assertFalse(bolsin.esEnviado());
+        assertFalse(bolsin.obtenerBolsinesEnviado());
         CambioEstadoBolsin enviadoCerrado = bolsin.getCambioEstado().get(2);
         assertEquals(Estado.BOLSON_ENVIADO, enviadoCerrado.getEstado().getNombre());
         assertFalse(enviadoCerrado.sosActual(), "el cambio Enviado quedó cerrado");

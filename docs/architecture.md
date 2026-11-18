@@ -49,7 +49,7 @@ Mitigación: el repositorio se usa **solo** en esos constructores. Los tests de 
 
 ### Estado del bolsín por cadena de cambios (D-17)
 
-El bolsín no guarda un atributo de estado. `Bolsin.esEnviado()` compone la cadena `buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()`: busca el cambio vigente por `fechaHoraFin` nula, el cambio comprueba que siga vigente y le pregunta a su `Estado` si es `Enviado`, y el estado responde. Si hubiera más de un cambio vigente, se toma el más reciente por `fechaHoraInicio` y se registra la inconsistencia (CL-003).
+El bolsín no guarda un atributo de estado. `Bolsin.obtenerBolsinesEnviado()` (D-31) compone la cadena `buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()`: busca el cambio vigente por `fechaHoraFin` nula, el cambio comprueba que siga vigente y le pregunta a su `Estado` si es `Enviado`, y el estado responde. Si hubiera más de un cambio vigente, se toma el más reciente por `fechaHoraInicio` y se registra la inconsistencia (CL-003).
 
 El historial `cambioEstado` se mapea unidireccional con `@JoinColumn(name = "bolsin_id", nullable = false)`; no se agrega una navegación inversa desde `CambioEstadoBolsin`. La UI y el gestor consumen el resultado de `esEnviado()` y no reimplementan la comparación de estados.
 
