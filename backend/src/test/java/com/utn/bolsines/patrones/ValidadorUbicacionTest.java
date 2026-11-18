@@ -67,13 +67,4 @@ class ValidadorUbicacionTest {
         assertThat(resultado[1]).isEqualTo(nueva);
         assertThat(filas).hasNumberOfRows(1);
     }
-
-    @Test
-    void descartaLaFilaAgregadaSiEsDeOtroBolsin() {
-        String[][] filas = {{"101", "1.0", "2.0", "2026-03-07T12:30"}, {"999", "3.0", "4.0", "2026-03-07T12:31"}};
-
-        assertThat(ValidadorUbicacion.descartarFilaAjena(filas, 1, 102)).hasNumberOfRows(1);
-        assertThat(ValidadorUbicacion.descartarFilaAjena(filas, 1, 999)).hasNumberOfRows(2);
-        assertThat(ValidadorUbicacion.descartarFilaAjena(filas, 2, 102)).hasNumberOfRows(2);
-    }
 }

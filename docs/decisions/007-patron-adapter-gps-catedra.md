@@ -25,7 +25,7 @@ La API de la cátedra expone tres operaciones con tres formatos distintos, una c
   - El recorrido por bolsín vive en el adaptador.
   - Un bolsín que falla (401, 404, tiempo agotado o datos inválidos) no genera fila. El gestor deduce los que quedaron sin ubicación comparando los números enviados con las filas devueltas.
 - **Adaptadores de uso único:** se crea uno nuevo en cada consulta, incluido el reintento, para no compartir estado entre consultas.
-- **Infraestructura HTTP:** los adaptadores reciben `ClienteApiGps` como último parámetro del constructor. Es una desviación de firma registrada en la spec: un objeto creado con `new` no recibe inyección de Spring.
+- **Infraestructura HTTP:** ~~los adaptadores reciben `ClienteApiGps` como último parámetro del constructor~~. Reemplazado en la revisión 3 (ver abajo).
 - **Modelo de GPS por configuración:** `app.gps.modelo` admite `XTR_4500L`, `NAVTRACK_QX_7A` o `GEOPULSE_MTR_900`, y hay una clave por modelo en `backend/.env`. Un modelo inválido o una clave faltante se informa como error de configuración, sin perder el listado.
 - **API de la cátedra en lugar del simulador:** se eliminan el simulador propio, su interruptor de fallos, `InterfazGPS`, `GpsTrackerClient` y la regla que elegía el modelo por número de bolsín. El backend pasa al **puerto 8081**.
 - **Iterator eliminado:** se borran `IIterador`, `IAgregado`, `IteradorBolsines`, `IteradorCambiosEstado` y sus tests. `patrones/` contiene solo el Adapter y su validador.
@@ -46,9 +46,20 @@ La API de la cátedra expone tres operaciones con tres formatos distintos, una c
 - Tests sin Spring:
   - uno por adaptador: formato correcto, dato inválido, tiempo agotado, 404 y 401;
   - uno del gestor con un adaptador simulado: una sola llamada, reintento con un adaptador nuevo y error de configuración.
-- Los tests de API y de rendimiento simulan solo `ClienteApiGps` y ejercitan los adaptadores reales.
+- Los tests de API y de rendimiento simulan solo `ClienteApiGps` (registrado con `ClienteApiGps.usar()`) y ejercitan los adaptadores y servicios reales.
 - Con la API de la cátedra levantada, los tres valores de `app.gps.modelo` devuelven el bolsín 101 con la misma ubicación.
 - Pendiente de confirmar con el tutor:
   - que Adapter sea el patrón acordado;
   - que `adaptarDatosUbicacion()` no reciba parámetros;
   - que el modelo se elija por configuración.
+
+## Actualización — revisión 3 de la spec 001 (2026-11-18)
+
+Para que el código coincida con los diagramas de la 2da entrega (D-23 a D-29):
+
+- **Servicios por modelo:** `ServicioModeloXTR4500L.getBolsinLocation()`, `ServicioModeloNavTrackQX7A.retrieveTrackingData()` y `ServicioModeloGeoPulseMTR900.fetchCargoPositions()` en `servicio/`, con los nombres de los endpoints de la ERS y las firmas del diagrama. Cada adaptador crea y conserva el suyo (agregación) y los servicios obtienen el cliente HTTP con `ClienteApiGps.actual()`, que el bean registra al construirse.
+- **Constructores del diagrama:** `AdaptadorXTR4500L(apiKey, codigoCMOrigen)`, `AdaptadorNavTrackQX7A(apiKey)` y `AdaptadorGeoPulseMTR900(apiKey)`. NavTrack pide el código de CM destino a cada bolsín durante el recorrido; los tres guardan `nroBolsines`.
+- **Client:** `solicitarDatosLocalizacion(): void` anida `crearAdaptadorGPS(): void`, que guarda el adaptador en el atributo `adaptadorGPS`.
+- **Boundary:** el controller es `InterfazConsultarSeguimientoBolsines` y conserva un gestor por sesión (convención de la cátedra).
+- **Alternativas descartadas:** pasar el servicio por constructor (cambia la firma del diagrama) y servicios con operaciones estáticas (el diagrama dibuja el servicio como objeto).
+

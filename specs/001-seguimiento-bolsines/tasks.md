@@ -375,7 +375,8 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 
 ## T24 — Documentación y nueva auditoría
 
-- [ ] **Objetivo:** documentación al día y auditoría sin diferencias en lo modelado.
+- **Estado actual (2026-11-18):** hecha. Actualizados `docs/architecture.md`, ADR-007 (sección de la revisión 3), `docs/domain.md`, la spec (estado, convención de nombres, anexos A.2 y A.4) y `specs/INDEX.md`. Para que el bucle del adaptador tenga solo los mensajes de la dinámica, la validación de la fila pasó a `adaptarDatosUbicacion()` y se quitó `ValidadorUbicacion.descartarFilaAjena()`. Re-auditoría agregada como sección 7 de `docs/Auditoria-UML-CU36.docx`: consistencia en todo lo modelado, con 3 diferencias justificadas por la convención de la cátedra (R1 retorno de `tomarOpcion…`, R2 creación del servicio no dibujada, R3 dependencias del gestor). 246 tests verdes y los tres modelos verificados contra la API de la cátedra con `POST /consulta`.
+- [x] **Objetivo:** documentación al día y auditoría sin diferencias en lo modelado.
 - **Archivos:** `spec.md` (convención de nombres y anexos A.1, A.2 y A.4), `docs/architecture.md`, ADR-007, `docs/domain.md`, `specs/INDEX.md`, `MEMORY.md`, `docs/Auditoria-UML-CU36.docx`.
 - **Cubre:** criterio 15; D-23.
 - **Depende de:** T23

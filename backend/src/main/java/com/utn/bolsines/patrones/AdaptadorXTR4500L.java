@@ -1,5 +1,7 @@
 package com.utn.bolsines.patrones;
 
+import java.util.Arrays;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -55,31 +57,33 @@ public class AdaptadorXTR4500L implements IAdaptadorGPS {
                 continue;
             }
             int nroBolsin = bolsin.getNumeroBolsin();
-            nroBolsines = ValidadorUbicacion.agregar(nroBolsines, nroBolsin);
+            nroBolsines = Arrays.copyOf(nroBolsines, nroBolsines.length + 1);
+            nroBolsines[nroBolsines.length - 1] = nroBolsin;
             try {
                 respuestaServicio = servicioModeloXTR4500L.getBolsinLocation(apiKey, nroBolsin, codigoCMOrigen);
             } catch (ConsultaGpsFallidaException error) {
                 LOG.warn("XTR-4500L sin ubicación para el bolsín {}: {}", nroBolsin, error.getMessage());
                 continue;
             }
-            int filasPrevias = datosAdaptados.length;
             adaptarDatosUbicacion();
-            datosAdaptados = ValidadorUbicacion.descartarFilaAjena(datosAdaptados, filasPrevias, nroBolsin);
-            if (datosAdaptados.length == filasPrevias) {
-                LOG.warn("XTR-4500L devolvió datos inválidos para el bolsín {}.", nroBolsin);
-            }
         }
     }
 
     @Override
     public void adaptarDatosUbicacion() {
+        if (nroBolsines.length == 0) {
+            return;
+        }
+        int nroBolsin = nroBolsines[nroBolsines.length - 1];
         JsonNode item = primerItem(respuestaServicio);
         if (item == null) {
             return;
         }
         ValidadorUbicacion.fila(texto(item, "numeroBolsin"), texto(item, "latitud"), texto(item, "longitud"),
                         texto(item, "fechaHoraUltimaActualizacion"))
-                .ifPresent(fila -> datosAdaptados = ValidadorUbicacion.agregar(datosAdaptados, fila));
+                .filter(fila -> fila[0].equals(String.valueOf(nroBolsin)))
+                .ifPresentOrElse(fila -> datosAdaptados = ValidadorUbicacion.agregar(datosAdaptados, fila),
+                        () -> LOG.warn("XTR-4500L devolvió datos inválidos para el bolsín {}.", nroBolsin));
     }
 
     /** Números de los bolsines recorridos en la última consulta (para los tests). */

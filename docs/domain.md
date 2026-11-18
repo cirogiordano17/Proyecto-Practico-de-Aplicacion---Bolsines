@@ -14,7 +14,7 @@ Basado en `DocumentosBase/2026 DSI Bolsines Modelo de Dominio V 1-1.pdf` y en la
 | **GCM** | Gerente de Comisión Médica. |
 | **Bolsín** | Bolsa de tela precintada que transporta documentación entre organismos. Tiene número único y secuencial. |
 | **Remito** | Documento que agrupa la documentación dirigida a una única CM destino. |
-| **Precinto** | Precinto numerado que cierra el bolsín. Si se reabre, se cambia por otro número. |
+| **Precinto** | Precinto numerado que cierra el bolsín; su número es un entero. Si se reabre, se cambia por otro número. |
 | **Documentación** | Expediente o pieza documental que se envía. |
 | **Tipo de documento** | Clasificación de la documentación (parametrizable). |
 

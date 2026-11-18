@@ -1,5 +1,7 @@
 package com.utn.bolsines.patrones;
 
+import java.util.Arrays;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,30 +50,32 @@ public class AdaptadorGeoPulseMTR900 implements IAdaptadorGPS {
                 continue;
             }
             int nroBolsin = bolsin.getNumeroBolsin();
-            nroBolsines = ValidadorUbicacion.agregar(nroBolsines, nroBolsin);
+            nroBolsines = Arrays.copyOf(nroBolsines, nroBolsines.length + 1);
+            nroBolsines[nroBolsines.length - 1] = nroBolsin;
             try {
                 respuestaServicio = servicioModeloGeoPulseMTR900.fetchCargoPositions(apiKey, nroBolsin);
             } catch (ConsultaGpsFallidaException error) {
                 LOG.warn("GeoPulse MTR-900 sin ubicación para el bolsín {}: {}", nroBolsin, error.getMessage());
                 continue;
             }
-            int filasPrevias = datosAdaptados.length;
             adaptarDatosUbicacion();
-            datosAdaptados = ValidadorUbicacion.descartarFilaAjena(datosAdaptados, filasPrevias, nroBolsin);
-            if (datosAdaptados.length == filasPrevias) {
-                LOG.warn("GeoPulse MTR-900 devolvió datos inválidos para el bolsín {}.", nroBolsin);
-            }
         }
     }
 
     @Override
     public void adaptarDatosUbicacion() {
+        if (nroBolsines.length == 0) {
+            return;
+        }
+        int nroBolsin = nroBolsines[nroBolsines.length - 1];
         if (respuestaServicio == null || respuestaServicio.length == 0 || respuestaServicio[0].length != 4) {
             return;
         }
         String[] valores = respuestaServicio[0];
         ValidadorUbicacion.fila(valores[0], valores[1], valores[2], valores[3])
-                .ifPresent(fila -> datosAdaptados = ValidadorUbicacion.agregar(datosAdaptados, fila));
+                .filter(fila -> fila[0].equals(String.valueOf(nroBolsin)))
+                .ifPresentOrElse(fila -> datosAdaptados = ValidadorUbicacion.agregar(datosAdaptados, fila),
+                        () -> LOG.warn("GeoPulse MTR-900 devolvió datos inválidos para el bolsín {}.", nroBolsin));
     }
 
     /** Números de los bolsines recorridos en la última consulta (para los tests). */

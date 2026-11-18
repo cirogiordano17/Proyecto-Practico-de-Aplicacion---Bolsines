@@ -1,6 +1,6 @@
 # Spec 001 — Consultar seguimiento de bolsines (CU 36)
 
-Estado: aprobada — revisión 2 implementada el 2026-11-17 (T12 a T17). **Revisión 3 aprobada el 2026-11-17** (consistencia perfecta con los diagramas de la 2da entrega, D-23 a D-29); plan §14 y tareas T18 a T24 aprobados el 2026-11-17.
+Estado: aprobada — revisión 2 implementada el 2026-11-17 (T12 a T17). **Revisión 3 implementada el 2026-11-18** (consistencia perfecta con los diagramas de la 2da entrega, D-23 a D-29; T18 a T24). Pendiente la validación RF por RF (`sdd-validate`).
 Revisión 3 (consistencia diagramas ↔ código): los diagramas de la 2da entrega (`DocumentosBase/Diagramas/2da entrega/PPAI 2DA ENTREGA - ESTATICA.pdf` y `- DINAMICA.pdf`) pasan a ser la referencia literal y se aplica la convención de implementación de la cátedra (`DocumentosBase/ejemploAdministracióndeCamposImplementación.pdf`). Origen: `docs/Auditoria-UML-CU36.docx` con las correcciones del grupo. Reemplaza la desviación P-15 (constructores con `ClienteApiGps`) y la tabla A.5.1.
 Revisión 2 (2da entrega): **patrón Adapter para el GPS Tracker** contra la **API de GPS provista por la cátedra** (D-18 a D-22). Reemplaza D-15 y la parte de GPS de D-4, y reemplaza D-14 en lo que respecta al Adapter. El patrón Iterator se elimina del proyecto (D-20). Revisión 1: v1 sin patrones (D-14 a D-17).
 Caso de uso: **CU 36 — Consultar seguimiento de bolsines** (grupo impar), con las máquinas de estados de **Remito** y **Bolsín**.
@@ -379,11 +379,11 @@ Los nombres de clases, atributos y operaciones se conservan **literalmente** com
 | # | Clase del diseño | Estereotipo / rol | Artefacto previsto | Nombre conservado | Notas |
 | --- | --- | --- | --- | --- | --- |
 | 15 | `IAdaptadorGPS` | Interface / *Target* | Interfaz en `servicio` (o paquete a definir en `plan.md`) | Sí, con sus tres operaciones | El gestor solo depende de esta interfaz, salvo en el punto donde crea el adaptador concreto (RF-014). |
-| 16 | `AdaptadorXTR4500L` | *Adapter* | Implementación de `IAdaptadorGPS` | Sí | Se crea con la clave de API y el **código de la CM origen del usuario logueado**, que usa en todas las invocaciones de la consulta. |
+| 16 | `AdaptadorXTR4500L` | *Adapter* | Implementación de `IAdaptadorGPS` | Sí | Se crea con la clave de API y el **código de la CM origen del usuario logueado** (`codigoCMOrigen`, revisión 3), que usa en todas las invocaciones de la consulta. |
 | 17 | `AdaptadorNavTrackQX7A` | *Adapter* | Implementación de `IAdaptadorGPS` | Sí | Se crea solo con la clave; el código de CM destino se lo pide a cada `Bolsin`, porque cambia por bolsín. |
 | 18 | `AdaptadorGeoPulseMTR900` | *Adapter* | Implementación de `IAdaptadorGPS` | Sí | Se crea solo con la clave; su respuesta cruda es una matriz (`String[][]`). |
 
-Los adaptadores son **de uso único por consulta** (RF-014c): se crean con `new` en cada consulta y no son componentes compartidos con estado. Para que los adaptadores pidan los códigos de CM, `Bolsin` expone `obtenerCodigoCMOrigen()` y `obtenerCodigoCMDestino()`, que delegan en `ComisionMedica.getCodigo()` (agregadas, ver A.4).
+Los adaptadores son **de uso único por consulta** (RF-014c): se crean con `new` en cada consulta y no son componentes compartidos con estado. NavTrack pide el código de CM destino con `Bolsin.obtenerCodigoCMDestino()`, que figura en la estática de la 2da entrega. **Revisión 3:** cada adaptador crea y conserva su `ServicioModelo*` (agregación del diagrama) y guarda en `nroBolsines` los números recorridos; la tabla vigente es la A.5.2.
 
 ### A.3 Clases eliminadas o fuera de alcance
 
@@ -400,7 +400,10 @@ Los adaptadores son **de uso único por consulta** (RF-014c): se crean con `new`
 | Repositorios de persistencia (`Bolsin`, `Remito`, `Estado`, `CambioEstadoBolsin`, `ComisionMedica`, `Empleado`, `Rol`, `Usuario`, `Sesion` y, por D-12, `Documentacion`, `DetalleRemito`, `TipoDocumento`) | No existe capa de persistencia en los diagramas, pero la entrega exige persistencia real. | Se agregan en `repositorio` como acceso a datos; no contienen reglas de negocio. Se listan en `plan.md`. |
 | `EstadoRepository` en los constructores de `Bolsin` y `Remito` | D-16: el estado inicial `Creado` se resuelve desde la base al crear la entidad, no con una cadena escrita en el código. | Consecuencia aceptada y explícita: el paquete `modelo` **depende de `repositorio`** y los tests de dominio necesitan un doble de `EstadoRepository`. Si el estado `Creado` del ámbito no existe, la creación falla con error de negocio (RF-010b, RF-010c). |
 | `Bolsin.esEnviado()` | No figura en el diagrama, que solo declara `buscarCambioEstadoActual()`; el gestor necesita preguntar si el bolsín está en tránsito sin comparar nombres de estado. | Se agrega a `modelo/Bolsin` y resuelve la cadena `buscarCambioEstadoActual() → sosActual() → sosEnviado() → esEnviado()` (RF-010d, D-17). Registrada también en la convención de nombres. |
-| `Bolsin.obtenerCodigoCMOrigen()` y `Bolsin.obtenerCodigoCMDestino()` (revisión 2) | Los adaptadores `XTR-4500L` y `NavTrack QX-7A` necesitan el código de CM de cada bolsín, y el diseño no declara cómo obtenerlo. | Se agregan a `modelo/Bolsin` como consultas que delegan en `ComisionMedica.getCodigo()`; no cambian el estado (D-18). |
+| ~~`Bolsin.obtenerCodigoCMOrigen()`~~ y `Bolsin.obtenerCodigoCMDestino()` (revisión 2) | NavTrack necesita el código de CM destino de cada bolsín. | **Revisión 3:** `obtenerCodigoCMDestino()` ya figura en la estática de la 2da entrega; `obtenerCodigoCMOrigen()` se eliminó por no usarse (D-29). |
+| `ClienteApiGps` y `ClienteApiGps.actual()` (revisión 3) | Los `ServicioModelo*` hacen la llamada HTTP a la API de la cátedra; la infraestructura no está modelada. | Bean en `servicio` con la URL base, el tiempo de espera y la clave en `X-API-Key`; los servicios lo obtienen con `actual()` para crearse con `new` sin parámetros (D-27, P-22). |
+| `ValidadorUbicacion` (revisión 2) | Validación de rangos, fecha y número compartida por los tres adaptadores. | Utilidad sin estado en `patrones`, usada dentro de `adaptarDatosUbicacion()` y del recorrido (RF-015, RF-017). |
+| `SesionDelPedido` y `EjecucionesConsultarSeguimiento` (revisión 3) | La sesión y la ejecución del CU entre pedidos no están modeladas. | `SesionDelPedido` lee la sesión del pedido para que las operaciones del gestor no la reciban por parámetro (P-21); `EjecucionesConsultarSeguimiento` conserva un gestor por sesión (D-25, P-20). |
 | Configuración del GPS (revisión 2) | La API de la cátedra exige una clave por modelo y el modelo se elige por configuración. | URL base, modelo configurado, una clave de API por modelo y tiempo de espera, todo por configuración (D-19, D-22). |
 | DTOs de la API | Las entidades no se serializan. | Clases de transferencia en `api`; no alteran los nombres del dominio. |
 | Datos semilla | Requisito de la entrega (RF-044 a RF-046). | Se cargan desde la configuración de arranque, de forma idempotente, incluidas las credenciales de demostración. |
@@ -482,7 +485,7 @@ Clasificación: **C** = consulta (no modifica estado), **M** = comando (modifica
 | `Usuario` | `getNombre()`, `getPassword()` (solo verificación de credenciales, NRF-006) | `setNombre()`, `setPassword()` | F: `new()` |
 | `Sesion` | `getUsuarioLogueado()` | — | La creación y el cierre de sesión no figuran en el diagrama: los incorpora D-7 y se registran como desviación documentada (RF-001, RF-005). |
 
-> `Bolsin.esEnviado()` es una operación de consulta agregada por D-17 (ver Anexo A.4); `obtenerCodigoCMOrigen()` y `obtenerCodigoCMDestino()` son consultas agregadas por D-18.
+> `Bolsin.esEnviado()` es una operación de consulta agregada por D-17 (ver Anexo A.4); `obtenerCodigoCMDestino()` figura en la estática de la 2da entrega (revisión 3).
 
 **Conclusión de trazabilidad:** todas las operaciones que el CU 36 necesita sobre el dominio son de consulta, más una sola de comando externo (`notificarGCMDestino()` → `enviarCorreo()`) que no toca datos de negocio ni deja registros en la base. Eso es exactamente lo que exigen RF-042 y RF-043, y lo que permite implementar el caso de uso sin inventar transiciones de estado. Las únicas escrituras del sistema son las de la sesión (RF-001, RF-005) y la carga inicial de datos (RF-044, RF-045).
 

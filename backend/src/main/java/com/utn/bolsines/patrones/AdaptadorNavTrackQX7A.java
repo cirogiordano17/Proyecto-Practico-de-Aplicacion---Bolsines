@@ -1,5 +1,7 @@
 package com.utn.bolsines.patrones;
 
+import java.util.Arrays;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,25 +55,26 @@ public class AdaptadorNavTrackQX7A implements IAdaptadorGPS {
             }
             int nroBolsin = bolsin.getNumeroBolsin();
             String codigo = bolsin.obtenerCodigoCMDestino();
-            nroBolsines = ValidadorUbicacion.agregar(nroBolsines, nroBolsin);
-            codigoCMDestino = ValidadorUbicacion.agregar(codigoCMDestino, codigo);
+            nroBolsines = Arrays.copyOf(nroBolsines, nroBolsines.length + 1);
+            nroBolsines[nroBolsines.length - 1] = nroBolsin;
+            codigoCMDestino = Arrays.copyOf(codigoCMDestino, codigoCMDestino.length + 1);
+            codigoCMDestino[codigoCMDestino.length - 1] = codigo;
             try {
                 respuestaServicio = servicioModeloNavTrackQX7A.retrieveTrackingData(apiKey, nroBolsin, codigo);
             } catch (ConsultaGpsFallidaException error) {
                 LOG.warn("NavTrack QX-7A sin ubicación para el bolsín {}: {}", nroBolsin, error.getMessage());
                 continue;
             }
-            int filasPrevias = datosAdaptados.length;
             adaptarDatosUbicacion();
-            datosAdaptados = ValidadorUbicacion.descartarFilaAjena(datosAdaptados, filasPrevias, nroBolsin);
-            if (datosAdaptados.length == filasPrevias) {
-                LOG.warn("NavTrack QX-7A devolvió datos inválidos para el bolsín {}.", nroBolsin);
-            }
         }
     }
 
     @Override
     public void adaptarDatosUbicacion() {
+        if (nroBolsines.length == 0) {
+            return;
+        }
+        int nroBolsin = nroBolsines[nroBolsines.length - 1];
         if (respuestaServicio == null || respuestaServicio.isBlank()) {
             return;
         }
@@ -80,7 +83,9 @@ public class AdaptadorNavTrackQX7A implements IAdaptadorGPS {
             return;
         }
         ValidadorUbicacion.fila(valores[0], valores[1], valores[2], valores[3])
-                .ifPresent(fila -> datosAdaptados = ValidadorUbicacion.agregar(datosAdaptados, fila));
+                .filter(fila -> fila[0].equals(String.valueOf(nroBolsin)))
+                .ifPresentOrElse(fila -> datosAdaptados = ValidadorUbicacion.agregar(datosAdaptados, fila),
+                        () -> LOG.warn("NavTrack QX-7A devolvió datos inválidos para el bolsín {}.", nroBolsin));
     }
 
     /** Números de los bolsines recorridos en la última consulta (para los tests). */

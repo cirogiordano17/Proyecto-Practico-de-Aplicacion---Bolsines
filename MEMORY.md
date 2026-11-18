@@ -29,8 +29,9 @@
 
 ## Próximos pasos
 - **2026-11-17: revisión 3 de la spec 001 aprobada** (D-23 a D-29): la 2da entrega (`DocumentosBase/Diagramas/2da entrega/`) es lo que debe ser consistente; la 1ra es base. Boundary = controller con retorno de datos, gestor por sesión, flujo único, `ServicioModelo*` con nombres de la ERS, precinto entero. Plan §14 y tareas T18 a T24 aprobados.
-- **T18 a T23 hechas (2026-11-17/18):** `Bolsin` con precinto `Integer` y peso `float` (base recreada, RF-045c); `ServicioModelo*` con nombres de la ERS y `ClienteApiGps.actual()`; adaptadores con los constructores del diagrama; gestor con el orden de la dinámica y sesión por `SesionDelPedido`; boundary `InterfazConsultarSeguimientoBolsines` con un gestor por sesión (`POST /consulta`, `GET /bolsines`, `POST /ubicaciones/reintento`, `POST /notificaciones`); frontend adaptado y verificado por CDP. 247 tests verdes. Siguiente: T24 (documentación y nueva auditoría).
-- Siguiente: validación RF por RF de la revisión 2 (`sdd-validate`) y revisión a 375 px con DevTools; luego pasar 001 a `implementada`. Confirmar con el tutor las dudas abiertas de la spec (Adapter, firma de `adaptarDatosUbicacion()`, modelo por configuración).
+- **T18 a T23 hechas (2026-11-17/18):** `Bolsin` con precinto `Integer` y peso `float` (base recreada, RF-045c); `ServicioModelo*` con nombres de la ERS y `ClienteApiGps.actual()`; adaptadores con los constructores del diagrama; gestor con el orden de la dinámica y sesión por `SesionDelPedido`; boundary `InterfazConsultarSeguimientoBolsines` con un gestor por sesión (`POST /consulta`, `GET /bolsines`, `POST /ubicaciones/reintento`, `POST /notificaciones`); frontend adaptado y verificado por CDP. 247 tests verdes.
+- **T24 hecha (2026-11-18): revisión 3 cerrada.** Documentación al día y re-auditoría en la sección 7 del Word: consistente en lo modelado, con 3 diferencias justificadas (R1 a R3). 246 tests verdes.
+- Siguiente: validación RF por RF de las revisiones 2 y 3 (`sdd-validate`) y pasar 001 a `implementada`. Confirmar con el tutor las dudas abiertas de la spec (Adapter, gestor por sesión) y, si lo piden, las diferencias R1 a R3 de la auditoría.
 - Una tarea por sesión; ninguna se cierra con tests en rojo.
 
 ## Errores a evitar

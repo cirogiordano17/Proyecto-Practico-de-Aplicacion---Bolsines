@@ -28,9 +28,9 @@ Paquete base: `com.utn.bolsines`.
 | `modelo` | Entidades JPA con su lógica: máquinas de estados, reglas de negocio, invariantes. | `repositorio` solo para `EstadoRepository` en los constructores (D-16); utilidades de dominio. |
 | `repositorio` | Interfaces `JpaRepository` y consultas derivadas. | `modelo`. |
 | `gestor` | Casos de uso: orquestan repositorios, validan permisos y aplican `@Transactional`. | `modelo`, `repositorio`, `servicio`, `patrones`. |
-| `api` | Controllers REST, DTOs de entrada/salida y manejo de errores HTTP. | `gestor`, DTOs. |
-| `patrones` | Patrón Adapter del GPS: `IAdaptadorGPS`, los tres adaptadores y `ValidadorUbicacion` (ADR-007). | `modelo`, `servicio` (`ClienteApiGps`). |
-| `servicio` | Fronteras con lo externo y sus implementaciones concretas (correo, mapa) y el cliente HTTP de la API de GPS de la cátedra. | `modelo`, configuración. |
+| `api` | Controllers REST, DTOs de entrada/salida y manejo de errores HTTP. El controller del CU 36 es su boundary, `InterfazConsultarSeguimientoBolsines` (convención de la cátedra, D-24). | `gestor`, DTOs. |
+| `patrones` | Patrón Adapter del GPS: `IAdaptadorGPS`, los tres adaptadores y `ValidadorUbicacion` (ADR-007). | `modelo`, `servicio` (`ServicioModelo*`). |
+| `servicio` | Fronteras con lo externo y sus implementaciones concretas (correo, mapa), los servicios por modelo de GPS (`ServicioModeloXTR4500L`, `ServicioModeloNavTrackQX7A`, `ServicioModeloGeoPulseMTR900`, con los nombres de operación de la ERS) y el cliente HTTP de la API de la cátedra (`ClienteApiGps`). | `modelo`, configuración. |
 | `config` | `BootstrapData`, CORS, reloj, configuración de beans y de la aplicación. | Todo lo anterior. |
 
 Reglas de dependencia:
@@ -61,6 +61,8 @@ El historial `cambioEstado` se mapea unidireccional con `@JoinColumn(name = "bol
 4. Si corresponde, el gestor delega en la frontera del servicio externo (por ejemplo, el envío del correo al GCM destino).
 5. El controller mapea el resultado a un DTO de respuesta o a un error HTTP con un mensaje en español.
 
+**CU 36 (revisión 3, D-25):** el boundary `InterfazConsultarSeguimientoBolsines` crea el gestor cuando el EB elige la opción (`POST /seguimiento/consulta`) y lo conserva por sesión en `EjecucionesConsultarSeguimiento`; los filtros (`GET /seguimiento/bolsines`), el reintento (`POST /seguimiento/ubicaciones/reintento`) y la confirmación (`POST /seguimiento/notificaciones`, que termina la ejecución con `finCU()`) usan ese mismo gestor sin recargar. Sin ejecución en curso se responde 409 `EJECUCION_NO_INICIADA`. El gestor lee la sesión del pedido con `SesionDelPedido`, así sus operaciones no llevan el identificador por parámetro.
+
 ### Manejo de errores
 
 - Errores de negocio (transición inválida, bolsín inexistente, sin permiso): excepción de dominio y respuesta 400/404/409 con un mensaje claro.
@@ -75,7 +77,8 @@ El historial `cambioEstado` se mapea unidireccional con `@JoinColumn(name = "bol
 
 - Roles: `GestorConsultarSeguimientoBolsines` es el *Client*, `IAdaptadorGPS` el *Target*, `AdaptadorXTR4500L`, `AdaptadorNavTrackQX7A` y `AdaptadorGeoPulseMTR900` los *Adapter*, y las operaciones de la API de GPS de la cátedra el *Adaptee*.
 - El gestor crea el adaptador del modelo configurado (`app.gps.modelo`) con `new` en `crearAdaptadorGPS()`, único lugar donde conoce los adaptadores concretos, y le envía toda la colección en una sola llamada. El recorrido por bolsín vive en el adaptador, que devuelve filas `[numero, latitud, longitud, fechaHora]`.
-- Los adaptadores son de uso único por consulta y reciben `ClienteApiGps` (clave en `X-API-Key`, URL base y tiempo de espera) como infraestructura.
+- `solicitarDatosLocalizacion()` anida `crearAdaptadorGPS()`, que guarda el adaptador en `adaptadorGPS`, y luego le envía `obtenerDatosLocalizacion(arrayBolsinesEnviados)`: es el orden de la vista dinámica de la 2da entrega (RF-014d).
+- Los adaptadores son de uso único por consulta y se crean con los constructores del diagrama. Cada uno crea y conserva su `ServicioModelo*` (agregación), cuya operación se llama como el endpoint de la ERS; por dentro el servicio usa `ClienteApiGps.actual()` (clave en `X-API-Key`, URL base y tiempo de espera).
 - El recorrido de bolsines y cambios de estado sigue siendo directo, sin Iterator; el Iterator se eliminó del proyecto. Observer queda fuera de alcance (ADR-004 reemplazado).
 
 ### Autenticación y sesión

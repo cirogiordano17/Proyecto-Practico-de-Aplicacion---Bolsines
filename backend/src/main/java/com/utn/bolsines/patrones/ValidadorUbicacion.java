@@ -43,31 +43,6 @@ public final class ValidadorUbicacion {
         return resultado;
     }
 
-    /** Devuelve un arreglo nuevo con el número de bolsín agregado al final ({@code nroBolsines}). */
-    public static int[] agregar(int[] numeros, int numero) {
-        int[] resultado = Arrays.copyOf(numeros, numeros.length + 1);
-        resultado[numeros.length] = numero;
-        return resultado;
-    }
-
-    /** Devuelve un arreglo nuevo con el código agregado al final ({@code codigoCMDestino}). */
-    public static String[] agregar(String[] codigos, String codigo) {
-        String[] resultado = Arrays.copyOf(codigos, codigos.length + 1);
-        resultado[codigos.length] = codigo;
-        return resultado;
-    }
-
-    /**
-     * Si la consulta de un bolsín agregó una fila (posición {@code desde}) con
-     * otro número de bolsín, la descarta (CL-019).
-     */
-    public static String[][] descartarFilaAjena(String[][] filas, int desde, int numeroBolsin) {
-        if (filas.length <= desde || String.valueOf(numeroBolsin).equals(filas[desde][0])) {
-            return filas;
-        }
-        return Arrays.copyOf(filas, desde);
-    }
-
     private static Integer aEntero(String valor) {
         if (valor == null || valor.isBlank()) {
             return null;
