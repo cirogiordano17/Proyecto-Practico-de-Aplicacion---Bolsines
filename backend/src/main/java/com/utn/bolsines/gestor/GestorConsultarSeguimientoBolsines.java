@@ -45,9 +45,10 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Conserva los atributos y las operaciones de la estática de la 2da
  * entrega (Anexo A.5.2) y el orden de mensajes de su dinámica (RF-014d). Como esos atributos son el estado de <em>una ejecución</em>
  * del caso de uso (usuario logueado, colecciones cargadas, bolsín seleccionado,
- * mapa), el bean es <strong>prototype</strong>: el controller de la API pide una
- * instancia nueva por petición con {@code ObjectProvider} y dos consultas
- * simultáneas nunca comparten estado. No se usan campos estáticos ni
+ * mapa), el bean es <strong>prototype</strong>: el boundary crea una instancia
+ * cuando el EB elige la opción y la conserva por sesión entre los pasos del caso
+ * de uso ({@link EjecucionesConsultarSeguimiento}, D-25), así que dos sesiones
+ * nunca comparten estado. No se usan campos estáticos ni
  * {@code ThreadLocal}.</p>
  *
  * <p>La v1 recorre la colección de bolsines ya cargada y, para cada bolsín, sus
@@ -200,49 +201,6 @@ public class GestorConsultarSeguimientoBolsines {
         this.clock = clock;
         this.gpsProperties = gpsProperties;
         this.sesionDelPedido = sesionDelPedido;
-    }
-
-    // ------------------------------------------------------------------
-    // Puntos de entrada del controller actual. Transitorios: T22 los
-    // reemplaza por la ejecución por sesión (D-25).
-    // ------------------------------------------------------------------
-
-    /** Comisiones médicas destino de los bolsines en tránsito (RF-009, RF-021, RF-024). */
-    public List<ComisionResumen> obtenerComisionesDestino() {
-        comprobarEBLogueadoYBuscarSuCM();
-        obtenerBolsinesCMUsuarioLogueado();
-        obtenerBolsinesEnviados();
-        return comisionesDestino();
-    }
-
-    /**
-     * Listado filtrado sin consultar el GPS (RF-010 a RF-013, RF-022b a RF-027).
-     *
-     * @param precinto        filtro por precinto; nulo o en blanco lo desactiva
-     * @param codigoCmDestino filtro por código de CM destino; nulo o en blanco lo desactiva
-     */
-    public ResultadoConsulta consultarBolsines(String precinto, String codigoCmDestino) {
-        comprobarEBLogueadoYBuscarSuCM();
-        obtenerBolsinesCMUsuarioLogueado();
-        obtenerBolsinesEnviados();
-        List<Bolsin> filtrados = tomarSeleccionBolsinYFiltros(precinto, codigoCmDestino);
-        return armarResultadoConsulta(filtrados, normalizarPrecinto(precinto), normalizarCodigoCM(codigoCmDestino),
-                null);
-    }
-
-    /** Ubicaciones de los bolsines indicados (RF-014 a RF-019, RF-037 a RF-039). */
-    public ResultadoUbicaciones obtenerUbicaciones(List<Integer> numeros) {
-        comprobarEBLogueadoYBuscarSuCM();
-        exigirNumeros(numeros);
-        obtenerBolsinesCMUsuarioLogueado();
-        obtenerBolsinesEnviados();
-        return reintentarDatosLocalizacion(numeros);
-    }
-
-    /** Notificación al GCM de la CM destino (RF-028 a RF-034, RF-040, RF-041). */
-    public ResultadoNotificacion notificar(int numeroBolsin) {
-        comprobarEBLogueadoYBuscarSuCM();
-        return tomarConfirmacion(numeroBolsin);
     }
 
     // ------------------------------------------------------------------
@@ -433,11 +391,13 @@ public class GestorConsultarSeguimientoBolsines {
      * @param precinto        filtro por precinto; nulo o en blanco lo desactiva
      * @param codigoCmDestino filtro por código de CM destino; nulo o en blanco
      *                        lo desactiva
-     * @return los bolsines que satisfacen ambos filtros
+     * @return los bolsines que satisfacen ambos filtros, con el mensaje de A2
+     *         si el precinto no coincide con ninguno; como en el ejemplo de la
+     *         cátedra, al boundary se le devuelven datos y no entidades (D-24)
      * @throws ErrorDeNegocioException {@code PRECINTO_INVALIDO} si el precinto
      *                                 informado no es numérico (CL-006)
      */
-    public List<Bolsin> tomarSeleccionBolsinYFiltros(String precinto, String codigoCmDestino) {
+    public ResultadoConsulta tomarSeleccionBolsinYFiltros(String precinto, String codigoCmDestino) {
         String precintoNormalizado = normalizarPrecinto(precinto);
         String cmDestino = normalizarCodigoCM(codigoCmDestino);
         List<Bolsin> filtrados = new ArrayList<>();
@@ -452,7 +412,7 @@ public class GestorConsultarSeguimientoBolsines {
             }
             filtrados.add(bolsin);
         }
-        return filtrados;
+        return armarResultadoConsulta(filtrados, precintoNormalizado, cmDestino, null);
     }
 
     /**

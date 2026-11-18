@@ -50,6 +50,9 @@ public class ErrorDeNegocioException extends RuntimeException {
     /** La solicitud no tiene los datos mínimos para ejecutar la operación (400). */
     public static final String SOLICITUD_INVALIDA = "SOLICITUD_INVALIDA";
 
+    /** La sesión no tiene una consulta iniciada: hay que elegir la opción otra vez (RF-006b, 409). */
+    public static final String EJECUCION_NO_INICIADA = "EJECUCION_NO_INICIADA";
+
     private final String codigo;
 
     private final String mensaje;

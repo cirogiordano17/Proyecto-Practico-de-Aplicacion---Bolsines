@@ -10,8 +10,8 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -50,8 +50,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * Contrato y aceptación del CU 36 sobre la semilla real (RF-006 a RF-043,
- * criterios 1 a 8 y 10).
+ * Contrato y aceptación del boundary del CU 36 sobre la semilla real (RF-006 a
+ * RF-043, RF-006b; criterios 1 a 8, 10 y 16): la consulta única, la ejecución
+ * por sesión, los filtros, el reintento y la notificación (D-24 a D-26).
  *
  * <p>La base es propia para que los conteos no dependan de otros tests. El GPS
  * se simula en memoria y el correo usa Spring Mail simulado con
@@ -64,7 +65,7 @@ import org.springframework.test.web.servlet.ResultActions;
         "spring.datasource.url=jdbc:h2:mem:seguimiento-test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE",
         "app.mail.simulado=false"
 })
-class SeguimientoControllerTest {
+class InterfazConsultarSeguimientoBolsinesTest {
 
     private static final String FECHA_HORA_API = "\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}";
     private static final LocalDateTime FECHA_GPS = LocalDateTime.of(2026, 11, 15, 10, 5);
@@ -108,45 +109,118 @@ class SeguimientoControllerTest {
         lenient().when(clienteApiGps.consultar(anyString(), anyMap(), anyString()))
                 .thenAnswer(invocacion -> {
                     Map<String, Object> parametros = invocacion.getArgument(1);
-                    return "{\"items\":[{\"numeroBolsin\":" + parametros.get("numeroBolsin")
-                            + ",\"latitud\":-34.6037,\"longitud\":-58.3816,\"fechaHoraUltimaActualizacion\":\""
-                            + FECHA_GPS + "\"}]}";
+                    return respuestaXtr(parametros.get("numeroBolsin"));
                 });
     }
 
+    // ------------------------------------------------------------------
+    // Opción del CU: consulta única (D-26)
+    // ------------------------------------------------------------------
+
     @Test
-    void elListadoMuestraSoloLosBolsinesEnTransitoDeLaCmDelEb() throws Exception {
+    void laConsultaDevuelveBolsinesUbicacionesYMapaEnUnaSolaRespuesta() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
 
-        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion))
+        consultar(sesion)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cm.codigo").value("CM-CBA-01"))
                 .andExpect(jsonPath("$.total").value(3))
                 .andExpect(jsonPath("$.mostrados").value(3))
                 .andExpect(jsonPath("$.filtros.precinto", nullValue()))
                 .andExpect(jsonPath("$.filtros.cmDestino", nullValue()))
-                .andExpect(jsonPath("$.comisionesDestino", hasSize(2)))
-                .andExpect(jsonPath("$.bolsines[*].numeroBolsin",
-                        containsInAnyOrder(101, 111, 112)))
+                .andExpect(jsonPath("$.bolsines[*].numeroBolsin", containsInAnyOrder(101, 111, 112)))
                 .andExpect(jsonPath("$.bolsines[0].estado").value("Enviado"))
                 .andExpect(jsonPath("$.bolsines[0].fechaHoraUltimoCambio", matchesPattern(FECHA_HORA_API)))
+                .andExpect(jsonPath("$.comisionesDestino[*].codigo", containsInAnyOrder("CM-ROS-02", "CM-MDZ-03")))
+                .andExpect(jsonPath("$.ubicaciones[*].numeroBolsin", containsInAnyOrder(101, 111, 112)))
+                .andExpect(jsonPath("$.ubicaciones[0].latitud").value(-34.6037))
+                .andExpect(jsonPath("$.ubicaciones[0].fechaHoraActualizacion", matchesPattern(FECHA_HORA_API)))
+                .andExpect(jsonPath("$.sinUbicacion", hasSize(0)))
+                .andExpect(jsonPath("$.mapa.marcadores", hasSize(3)))
                 .andExpect(jsonPath("$.mensaje", nullValue()));
     }
 
     @Test
-    void lasComisionesDestinoSonLasDeLosBolsinesEnTransito() throws Exception {
-        String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+    void elFlujoAlternativoA1InformaQueNoHayBolsinesEnTransito() throws Exception {
+        String sesion = iniciarSesion("eb.cm-juj-01", "CM-JUJ-01");
 
-        mockMvc.perform(get("/seguimiento/comisiones-destino").header("X-Sesion-Id", sesion))
+        consultar(sesion)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].codigo", containsInAnyOrder("CM-ROS-02", "CM-MDZ-03")))
-                .andExpect(jsonPath("$[*].nombre", containsInAnyOrder(
-                        "Comisión Médica Rosario 2", "Comisión Médica Mendoza 3")));
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.bolsines", hasSize(0)))
+                .andExpect(jsonPath("$.ubicaciones", nullValue()))
+                .andExpect(jsonPath("$.mapa", nullValue()))
+                .andExpect(jsonPath("$.mensaje").value("No hay bolsines en tránsito para su comisión médica."));
     }
 
     @Test
-    void losFiltrosSeCombinanYElPrecintoSeNormaliza() throws Exception {
+    void unRolDistintoDeEbNoTienePermiso() throws Exception {
+        String sesion = iniciarSesion("ed.cm-cba-01", "CM-CBA-01");
+
+        consultar(sesion)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("SIN_PERMISO"));
+    }
+
+    @Test
+    void unaSesionAusenteDevuelve401() throws Exception {
+        mockMvc.perform(post("/seguimiento/consulta"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
+    }
+
+    // ------------------------------------------------------------------
+    // Ejecución por sesión (RF-006b, D-25)
+    // ------------------------------------------------------------------
+
+    @Test
+    void sinConsultaIniciadaLosPasosSiguientesDevuelven409() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+
+        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EJECUCION_NO_INICIADA"));
+        notificar(sesion, 101)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EJECUCION_NO_INICIADA"));
+    }
+
+    @Test
+    void dosSesionesNoCompartenLaEjecucion() throws Exception {
+        String primera = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        String segunda = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+
+        consultar(primera).andExpect(status().isOk());
+
+        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", segunda))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EJECUCION_NO_INICIADA"));
+        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", primera))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void alCerrarLaSesionSePierdeElAccesoALaEjecucion() throws Exception {
+        String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        consultar(sesion).andExpect(status().isOk());
+
+        mockMvc.perform(delete("/sesiones/actual").header("X-Sesion-Id", sesion))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
+    }
+
+    // ------------------------------------------------------------------
+    // Filtros sobre la colección ya cargada (RF-021 a RF-027)
+    // ------------------------------------------------------------------
+
+    @Test
+    void losFiltrosSeCombinanSinVolverAConsultarElGps() throws Exception {
+        String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        consultar(sesion).andExpect(status().isOk());
+        clearInvocations(clienteApiGps);
 
         mockMvc.perform(get("/seguimiento/bolsines")
                         .header("X-Sesion-Id", sesion)
@@ -157,29 +231,22 @@ class SeguimientoControllerTest {
                 .andExpect(jsonPath("$.mostrados").value(1))
                 .andExpect(jsonPath("$.filtros.precinto").value("600101"))
                 .andExpect(jsonPath("$.filtros.cmDestino").value("CM-ROS-02"))
-                .andExpect(jsonPath("$.bolsines[0].numeroBolsin").value(101));
+                .andExpect(jsonPath("$.bolsines[0].numeroBolsin").value(101))
+                .andExpect(jsonPath("$.ubicaciones", nullValue()));
 
         mockMvc.perform(get("/seguimiento/bolsines")
                         .header("X-Sesion-Id", sesion)
                         .param("cmDestino", "CM-ROS-02"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bolsines[*].numeroBolsin", containsInAnyOrder(101, 112)));
-    }
 
-    @Test
-    void elFlujoAlternativoA1InformaQueNoHayBolsinesEnTransito() throws Exception {
-        String sesion = iniciarSesion("eb.cm-juj-01", "CM-JUJ-01");
-
-        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(0))
-                .andExpect(jsonPath("$.bolsines", hasSize(0)))
-                .andExpect(jsonPath("$.mensaje").value("No hay bolsines en tránsito para su comisión médica."));
+        verify(clienteApiGps, never()).consultar(anyString(), anyMap(), anyString());
     }
 
     @Test
     void elFlujoAlternativoA2InformaQueNoHayBolsinesConEsePrecinto() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        consultar(sesion).andExpect(status().isOk());
 
         mockMvc.perform(get("/seguimiento/bolsines")
                         .header("X-Sesion-Id", sesion)
@@ -193,6 +260,7 @@ class SeguimientoControllerTest {
     @Test
     void unPrecintoNoNumericoDevuelve400() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        consultar(sesion).andExpect(status().isOk());
 
         mockMvc.perform(get("/seguimiento/bolsines")
                         .header("X-Sesion-Id", sesion)
@@ -201,52 +269,22 @@ class SeguimientoControllerTest {
                 .andExpect(jsonPath("$.codigo").value("PRECINTO_INVALIDO"));
     }
 
-    @Test
-    void unRolDistintoDeEbNoTienePermiso() throws Exception {
-        String sesion = iniciarSesion("ed.cm-cba-01", "CM-CBA-01");
-
-        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.codigo").value("SIN_PERMISO"));
-    }
-
-    @Test
-    void unaSesionAusenteDevuelve401() throws Exception {
-        mockMvc.perform(get("/seguimiento/bolsines"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
-    }
-
-    @Test
-    void alCerrarLaSesionSePierdeElAcceso() throws Exception {
-        String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
-
-        mockMvc.perform(delete("/sesiones/actual").header("X-Sesion-Id", sesion))
-                .andExpect(status().isNoContent());
-
-        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.codigo").value("SESION_INVALIDA"));
-    }
+    // ------------------------------------------------------------------
+    // A3 y reintento (RF-037 a RF-039)
+    // ------------------------------------------------------------------
 
     @Test
     void lasUbicacionesParcialesConservanElMapaYElMotivoDeLaFalla() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
         cuandoElGpsNoResponde(111);
 
-        mockMvc.perform(post("/seguimiento/ubicaciones")
-                        .header("X-Sesion-Id", sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"numerosBolsines\":[101,111]}"))
+        consultar(sesion)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ubicaciones", hasSize(1)))
-                .andExpect(jsonPath("$.ubicaciones[0].numeroBolsin").value(101))
-                .andExpect(jsonPath("$.ubicaciones[0].latitud").value(-34.6037))
-                .andExpect(jsonPath("$.ubicaciones[0].fechaHoraActualizacion", matchesPattern(FECHA_HORA_API)))
+                .andExpect(jsonPath("$.ubicaciones[*].numeroBolsin", containsInAnyOrder(101, 112)))
                 .andExpect(jsonPath("$.sinUbicacion", hasSize(1)))
                 .andExpect(jsonPath("$.sinUbicacion[0].numeroBolsin").value(111))
                 .andExpect(jsonPath("$.sinUbicacion[0].motivo").value("SIN_RESPUESTA"))
-                .andExpect(jsonPath("$.mapa.marcadores", hasSize(1)))
+                .andExpect(jsonPath("$.mapa.marcadores", hasSize(2)))
                 .andExpect(jsonPath("$.mensaje").value("No se pudo obtener la ubicación de 1 bolsín."));
     }
 
@@ -255,56 +293,72 @@ class SeguimientoControllerTest {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
         cuandoElGpsNoResponde(101);
         cuandoElGpsNoResponde(111);
+        cuandoElGpsNoResponde(112);
 
-        mockMvc.perform(post("/seguimiento/ubicaciones")
-                        .header("X-Sesion-Id", sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"numerosBolsines\":[101,111]}"))
+        consultar(sesion)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ubicaciones", hasSize(0)))
-                .andExpect(jsonPath("$.sinUbicacion", hasSize(2)))
+                .andExpect(jsonPath("$.sinUbicacion", hasSize(3)))
                 .andExpect(jsonPath("$.mapa", nullValue()))
+                .andExpect(jsonPath("$.bolsines", hasSize(3)))
                 .andExpect(jsonPath("$.mensaje").value("No se pudo obtener ninguna ubicación. Reintente."));
     }
 
     @Test
-    void noSePuedenConsultarUbicacionesDeUnBolsilDeOtraCm() throws Exception {
+    void elReintentoConsultaSoloLosBolsinesIndicados() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        cuandoElGpsNoResponde(111);
+        consultar(sesion).andExpect(status().isOk());
+        cuandoElGpsResponde(111);
+        clearInvocations(clienteApiGps);
 
-        mockMvc.perform(post("/seguimiento/ubicaciones")
-                        .header("X-Sesion-Id", sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"numerosBolsines\":[102]}"))
+        reintentar(sesion, "[111]")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ubicaciones", hasSize(1)))
+                .andExpect(jsonPath("$.ubicaciones[0].numeroBolsin").value(111))
+                .andExpect(jsonPath("$.sinUbicacion", hasSize(0)))
+                .andExpect(jsonPath("$.mensaje", nullValue()));
+
+        verify(clienteApiGps).consultar(anyString(), argThat(parametros -> parametros != null
+                && Integer.valueOf(111).equals(parametros.get("numeroBolsin"))), anyString());
+        verify(clienteApiGps, never()).consultar(anyString(), argThat(parametros -> parametros != null
+                && Integer.valueOf(101).equals(parametros.get("numeroBolsin"))), anyString());
+    }
+
+    @Test
+    void noSePuedenReintentarUbicacionesDeUnBolsinDeOtraCm() throws Exception {
+        String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        consultar(sesion).andExpect(status().isOk());
+
+        reintentar(sesion, "[102]")
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.codigo").value("SIN_PERMISO"));
     }
 
     @Test
-    void unaListaVaciaDeUbicacionesDevuelve400() throws Exception {
+    void unaListaVaciaDeReintentoDevuelve400() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        consultar(sesion).andExpect(status().isOk());
 
-        mockMvc.perform(post("/seguimiento/ubicaciones")
-                        .header("X-Sesion-Id", sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"numerosBolsines\":[]}"))
+        reintentar(sesion, "[]")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"));
     }
+
+    // ------------------------------------------------------------------
+    // Notificación y cierre (RF-028 a RF-034, RF-040, RF-041)
+    // ------------------------------------------------------------------
 
     @Test
     void cerrarLaConsultaSinNotificarNoEnviaCorreoNiModificaEstados() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
         long cambiosAntes = cambioEstadoBolsinRepository.count();
 
-        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion))
+        consultar(sesion)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mostrados").value(3));
-        mockMvc.perform(post("/seguimiento/ubicaciones")
-                        .header("X-Sesion-Id", sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"numerosBolsines\":[101]}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ubicaciones", hasSize(1)));
+        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion).param("cmDestino", "CM-ROS-02"))
+                .andExpect(status().isOk());
 
         verify(mailSender, never()).send(any(SimpleMailMessage.class));
         assertEquals(cambiosAntes, cambioEstadoBolsinRepository.count(),
@@ -312,14 +366,13 @@ class SeguimientoControllerTest {
     }
 
     @Test
-    void laNotificacionEnviaElCorreoConLaDocumentacionDelBolsil() throws Exception {
+    void laNotificacionEnviaElCorreoYTerminaLaEjecucion() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
         long cambiosAntes = cambioEstadoBolsinRepository.count();
+        consultar(sesion).andExpect(status().isOk());
+        clearInvocations(clienteApiGps);
 
-        mockMvc.perform(post("/seguimiento/notificaciones")
-                        .header("X-Sesion-Id", sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"numeroBolsin\":101}"))
+        notificar(sesion, 101)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.destinatario").value("gcm.cm-ros-02@cm-ros-02.gob.ar"))
                 .andExpect(jsonPath("$.numeroBolsin").value(101))
@@ -334,17 +387,20 @@ class SeguimientoControllerTest {
         assertTrue(correo.getValue().getText().contains("OFI-2026-0101"));
         assertEquals(cambiosAntes, cambioEstadoBolsinRepository.count(),
                 "la consulta no modifica el historial de estados");
+        verify(clienteApiGps, never()).consultar(anyString(), anyMap(), anyString());
+
+        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EJECUCION_NO_INICIADA"));
     }
 
     @Test
     void elFlujoAlternativoA3DeshabilitaLaNotificacionSinUbicacion() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
         cuandoElGpsNoResponde(111);
+        consultar(sesion).andExpect(status().isOk());
 
-        mockMvc.perform(post("/seguimiento/notificaciones")
-                        .header("X-Sesion-Id", sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"numeroBolsin\":111}"))
+        notificar(sesion, 111)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigo").value("SIN_UBICACION"));
     }
@@ -352,11 +408,9 @@ class SeguimientoControllerTest {
     @Test
     void unBolsilCerradoNoSePuedeNotificar() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        consultar(sesion).andExpect(status().isOk());
 
-        mockMvc.perform(post("/seguimiento/notificaciones")
-                        .header("X-Sesion-Id", sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"numeroBolsin\":113}"))
+        notificar(sesion, 113)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigo").value("BOLSIN_FUERA_DE_TRANSITO"));
     }
@@ -364,27 +418,23 @@ class SeguimientoControllerTest {
     @Test
     void unBolsilInexistenteDevuelve404() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        consultar(sesion).andExpect(status().isOk());
 
-        mockMvc.perform(post("/seguimiento/notificaciones")
-                        .header("X-Sesion-Id", sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"numeroBolsin\":9999}"))
+        notificar(sesion, 9999)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.codigo").value("BOLSIN_NO_ENCONTRADO"));
     }
 
     @Test
-    void unFalloDeCorreoDevuelve502SinModificarElBolsil() throws Exception {
+    void unFalloDeCorreoDevuelve502SinModificarElBolsilYConservaLaEjecucion() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
         Bolsin antes = bolsinRepository.findByNumeroBolsin(101).orElseThrow();
         CambioEstadoBolsin cambioAntes = antes.buscarCambioEstadoActual(antes.getCambioEstado());
         doThrow(new MailSendException("SMTP no disponible"))
                 .when(mailSender).send(any(SimpleMailMessage.class));
+        consultar(sesion).andExpect(status().isOk());
 
-        mockMvc.perform(post("/seguimiento/notificaciones")
-                        .header("X-Sesion-Id", sesion)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"numeroBolsin\":101}"))
+        notificar(sesion, 101)
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.codigo").value("ERROR_CORREO"));
 
@@ -392,11 +442,17 @@ class SeguimientoControllerTest {
         CambioEstadoBolsin cambioDespues = despues.buscarCambioEstadoActual(despues.getCambioEstado());
         assertEquals(cambioAntes.getEstado().getNombre(), cambioDespues.getEstado().getNombre());
         assertEquals(cambioAntes.getFechaHoraInicio(), cambioDespues.getFechaHoraInicio());
+        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion))
+                .andExpect(status().isOk());
     }
+
+    // ------------------------------------------------------------------
+    // Rutas y métodos no admitidos
+    // ------------------------------------------------------------------
 
     @Test
     void unaRutaInexistenteDevuelve404ConElCuerpoUniforme() throws Exception {
-        mockMvc.perform(get("/simulador/gps/fallos"))
+        mockMvc.perform(get("/seguimiento/comisiones-destino"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.codigo").value("RECURSO_NO_ENCONTRADO"))
                 .andExpect(jsonPath("$.mensaje").value("La ruta solicitada no existe."));
@@ -407,6 +463,36 @@ class SeguimientoControllerTest {
         mockMvc.perform(delete("/seguimiento/bolsines"))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.codigo").value("METODO_NO_PERMITIDO"));
+    }
+
+    private ResultActions consultar(String sesion) throws Exception {
+        return mockMvc.perform(post("/seguimiento/consulta").header("X-Sesion-Id", sesion));
+    }
+
+    private ResultActions reintentar(String sesion, String numeros) throws Exception {
+        return mockMvc.perform(post("/seguimiento/ubicaciones/reintento")
+                .header("X-Sesion-Id", sesion)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"numerosBolsines\":" + numeros + "}"));
+    }
+
+    private ResultActions notificar(String sesion, int numero) throws Exception {
+        return mockMvc.perform(post("/seguimiento/notificaciones")
+                .header("X-Sesion-Id", sesion)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"numeroBolsin\":" + numero + "}"));
+    }
+
+    private void cuandoElGpsResponde(int numero) {
+        doAnswer(invocacion -> respuestaXtr(numero)).when(clienteApiGps).consultar(anyString(),
+                argThat(parametros -> parametros != null && Integer.valueOf(numero).equals(parametros.get("numeroBolsin"))),
+                anyString());
+    }
+
+    private static String respuestaXtr(Object numero) {
+        return "{\"items\":[{\"numeroBolsin\":" + numero
+                + ",\"latitud\":-34.6037,\"longitud\":-58.3816,\"fechaHoraUltimaActualizacion\":\""
+                + FECHA_GPS + "\"}]}";
     }
 
     private String iniciarSesion(String usuario, String password) throws Exception {

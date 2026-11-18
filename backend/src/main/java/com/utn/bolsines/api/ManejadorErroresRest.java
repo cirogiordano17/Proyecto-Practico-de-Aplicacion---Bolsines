@@ -83,7 +83,8 @@ public class ManejadorErroresRest {
             case ErrorDeNegocioException.BOLSIN_FUERA_DE_TRANSITO,
                  ErrorDeNegocioException.SIN_GCM,
                  ErrorDeNegocioException.SIN_CORREO_GCM,
-                 ErrorDeNegocioException.SIN_UBICACION -> HttpStatus.CONFLICT;
+                 ErrorDeNegocioException.SIN_UBICACION,
+                 ErrorDeNegocioException.EJECUCION_NO_INICIADA -> HttpStatus.CONFLICT;
             case ErrorDeNegocioException.ERROR_CORREO -> HttpStatus.BAD_GATEWAY;
             default -> HttpStatus.INTERNAL_SERVER_ERROR;
         };

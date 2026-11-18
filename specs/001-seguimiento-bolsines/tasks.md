@@ -354,7 +354,8 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 
 ## T22 — Boundary y ejecución por sesión
 
-- [ ] **Objetivo:** `InterfazConsultarSeguimientoBolsines` crea el gestor y lo conserva por sesión.
+- **Estado actual (2026-11-18):** hecha. `api/InterfazConsultarSeguimientoBolsines` reemplaza a `SeguimientoController`: `POST /seguimiento/consulta` crea el gestor de la sesión y devuelve bolsines, ubicaciones y mapa en una sola respuesta; `GET /bolsines` filtra la colección cargada; `POST /ubicaciones/reintento` reintenta solo los indicados; `POST /notificaciones` confirma y termina la ejecución (si el correo falla, la ejecución sigue). `gestor/EjecucionesConsultarSeguimiento` guarda un gestor por sesión, lo reemplaza al volver a elegir la opción y lo descarta con la sesión cerrada; sin ejecución responde 409 `EJECUCION_NO_INICIADA`. `tomarSeleccionBolsinYFiltros()` devuelve datos, no entidades. Se eliminan `GET /comisiones-destino` y `POST /ubicaciones`. 247 tests verdes. El frontend queda sin actualizar hasta T23.
+- [x] **Objetivo:** `InterfazConsultarSeguimientoBolsines` crea el gestor y lo conserva por sesión.
 - **Archivos:** `api/InterfazConsultarSeguimientoBolsines.java` (reemplaza a `SeguimientoController`), `gestor/EjecucionesConsultarSeguimiento.java`, `api/dto/*`, `ErrorDeNegocioException`, `ManejadorErroresRest`.
 - **Tests:** `gestor/EjecucionesConsultarSeguimientoTest`, `api/InterfazConsultarSeguimientoBolsinesTest`, `aceptacion/RendimientoConsultaTest`.
 - **Cubre:** RF-006b, RF-014d; criterio 16; D-24, D-25; P-20, P-24.
