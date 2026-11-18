@@ -365,7 +365,8 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 
 ## T23 — Frontend con la consulta única
 
-- [ ] **Objetivo:** la pantalla usa los endpoints de §14.4.
+- **Estado actual (2026-11-18):** hecha. `api/seguimiento.js` con `iniciarConsulta()`, `filtrarBolsines()`, `reintentarObtenerUbicaciones()` y `notificar()`; la pantalla carga bolsines, ubicaciones y mapa con un solo `POST /consulta`, filtra con `GET /bolsines` sin volver a consultar el GPS, reintenta solo los bolsines sin ubicación, y ante 409 `EJECUCION_NO_INICIADA` o después de notificar inicia una consulta nueva. `npm run build` sin errores. Verificado con Chrome por CDP contra la API de la cátedra: flujo principal (101 en el mapa, 111 y 112 en A3 parcial), filtro por precinto, A2, reintento `[111,112]`, notificación del 101 y nueva consulta, A3 total con la API detenida y reintento al levantarla, A1 con `eb.cm-juj-01`, vista a 375 px sin desborde y consola sin errores.
+- [x] **Objetivo:** la pantalla usa los endpoints de §14.4.
 - **Archivos:** `frontend/src/api/*`, `frontend/src/paginas/PantallaSeguimientoBolsines.jsx`.
 - **Cubre:** RF-018, RF-019 a RF-041 (sin cambios de comportamiento visibles salvo la carga única); D-26.
 - **Depende de:** T22

@@ -10,7 +10,7 @@ import Typography from '@mui/material/Typography'
 import MapOutlined from '@mui/icons-material/MapOutlined'
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined'
 import { normalizarError } from '../api/cliente'
-import { notificar, obtenerBolsines, obtenerUbicaciones } from '../api/seguimiento'
+import { filtrarBolsines, iniciarConsulta, notificar, reintentarObtenerUbicaciones } from '../api/seguimiento'
 import AvisoEstado from '../componentes/AvisoEstado'
 import DialogoConfirmacionCorreo from '../componentes/DialogoConfirmacionCorreo'
 import EncabezadoCM from '../componentes/EncabezadoCM'
@@ -27,6 +27,7 @@ const MOTIVOS_SIN_UBICACION = {
 }
 
 const MENSAJE_A1 = 'No hay bolsines en tránsito para su comisión médica.'
+const SIN_CONSULTA_EN_CURSO = 'EJECUCION_NO_INICIADA'
 const MENSAJE_A3_TOTAL = 'No se pudo obtener ninguna ubicación. Reintente.'
 
 export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrarSesion }) {
@@ -75,12 +76,26 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
       setSinUbicacion({})
       setMapa(null)
       setUbicacionesConsultadas(false)
-      setCargandoUbicaciones(false)
+      setCargandoUbicaciones(true)
       setErrorUbicaciones('')
     }
 
     try {
-      const resultado = await obtenerBolsines(filtrosSolicitadosActuales)
+      let resultado
+      if (reiniciarUbicaciones) {
+        // La opción del CU trae bolsines, ubicaciones y mapa en una sola respuesta (D-26).
+        resultado = await iniciarConsulta()
+        if (solicitud !== solicitudConsulta.current) {
+          return
+        }
+        aplicarUbicaciones(resultado, resultado.bolsines.map((bolsin) => bolsin.numeroBolsin), false)
+        setCargandoUbicaciones(false)
+        if (filtrosSolicitadosActuales.precinto || filtrosSolicitadosActuales.cmDestino) {
+          resultado = await filtrarBolsines(filtrosSolicitadosActuales)
+        }
+      } else {
+        resultado = await filtrarBolsines(filtrosSolicitadosActuales)
+      }
       if (solicitud !== solicitudConsulta.current) {
         return
       }
@@ -93,18 +108,19 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
         resultado.bolsines.some((bolsin) => bolsin.numeroBolsin === numero) ? numero : null
       ))
       setCargandoBolsines(false)
-
-      if (reiniciarUbicaciones && resultado.bolsines.length > 0) {
-        void consultarUbicaciones(
-          resultado.bolsines.map((bolsin) => bolsin.numeroBolsin),
-          { acumular: false }
-        )
-      }
     } catch (fallo) {
       if (solicitud !== solicitudConsulta.current) {
         return
       }
       const normalizado = normalizarError(fallo)
+      if (reiniciarUbicaciones) {
+        setCargandoUbicaciones(false)
+      }
+      if (normalizado.codigo === SIN_CONSULTA_EN_CURSO && !reiniciarUbicaciones) {
+        // La consulta de la sesión ya no existe en el backend: se vuelve a elegir la opción.
+        void cargarBolsines(filtrosSolicitadosActuales, { reiniciarUbicaciones: true })
+        return
+      }
       if (normalizado.codigo === 'PRECINTO_INVALIDO') {
         setErrorFiltro(normalizado.mensaje)
       } else {
@@ -123,37 +139,50 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
     setErrorUbicaciones('')
 
     try {
-      const resultado = await obtenerUbicaciones(numeros)
+      const resultado = await reintentarObtenerUbicaciones(numeros)
       if (solicitud !== solicitudUbicaciones.current) {
         return
       }
-      setUbicaciones((anteriores) => {
-        const siguientes = acumular ? { ...anteriores } : {}
-        resultado.ubicaciones.forEach((ubicacion) => {
-          siguientes[ubicacion.numeroBolsin] = ubicacion
-        })
-        return siguientes
-      })
-      setSinUbicacion((anteriores) => {
-        const siguientes = acumular ? { ...anteriores } : {}
-        numeros.forEach((numero) => delete siguientes[numero])
-        resultado.sinUbicacion.forEach((fallo) => {
-          siguientes[fallo.numeroBolsin] = fallo.motivo
-        })
-        return siguientes
-      })
-      setMapa((anterior) => (acumular && anterior ? anterior : resultado.mapa))
-      setUbicacionesConsultadas(true)
+      aplicarUbicaciones(resultado, numeros, acumular)
     } catch (fallo) {
       if (solicitud !== solicitudUbicaciones.current) {
         return
       }
-      setErrorUbicaciones(normalizarError(fallo).mensaje)
+      const normalizado = normalizarError(fallo)
+      if (normalizado.codigo === SIN_CONSULTA_EN_CURSO) {
+        void cargarBolsines(filtrosSolicitados.current, { reiniciarUbicaciones: true })
+        return
+      }
+      setErrorUbicaciones(normalizado.mensaje)
     } finally {
       if (solicitud === solicitudUbicaciones.current) {
         setCargandoUbicaciones(false)
       }
     }
+  }
+
+  function aplicarUbicaciones(resultado, numeros, acumular) {
+    if (!resultado.ubicaciones) {
+      setUbicacionesConsultadas(true)
+      return
+    }
+    setUbicaciones((anteriores) => {
+      const siguientes = acumular ? { ...anteriores } : {}
+      resultado.ubicaciones.forEach((ubicacion) => {
+        siguientes[ubicacion.numeroBolsin] = ubicacion
+      })
+      return siguientes
+    })
+    setSinUbicacion((anteriores) => {
+      const siguientes = acumular ? { ...anteriores } : {}
+      numeros.forEach((numero) => delete siguientes[numero])
+      resultado.sinUbicacion.forEach((fallo) => {
+        siguientes[fallo.numeroBolsin] = fallo.motivo
+      })
+      return siguientes
+    })
+    setMapa((anterior) => (acumular && anterior ? anterior : resultado.mapa))
+    setUbicacionesConsultadas(true)
   }
 
   function aplicarFiltros(nuevosFiltros) {
@@ -267,6 +296,8 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
       const resultado = await notificar(seleccionadoActual.numeroBolsin)
       setDialogoAbierto(false)
       setSeleccionado(null)
+      // El backend cerró la consulta (finCU); se inicia otra para seguir operando.
+      await cargarBolsines(filtros, { reiniciarUbicaciones: true })
       setAvisoOperacion({
         severity: 'success',
         mensaje: resultado.mensaje,
@@ -275,10 +306,18 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
     } catch (fallo) {
       const normalizado = normalizarError(fallo)
       const numero = seleccionadoActual.numeroBolsin
-      if (normalizado.codigo === 'BOLSIN_FUERA_DE_TRANSITO') {
+      if (normalizado.codigo === SIN_CONSULTA_EN_CURSO) {
         setDialogoAbierto(false)
         setSeleccionado(null)
-        await cargarBolsines(filtros)
+        await cargarBolsines(filtros, { reiniciarUbicaciones: true })
+        setAvisoOperacion({
+          severity: 'warning',
+          mensaje: 'La consulta se reinició. Seleccione el bolsín y confirme el envío nuevamente.'
+        })
+      } else if (normalizado.codigo === 'BOLSIN_FUERA_DE_TRANSITO') {
+        setDialogoAbierto(false)
+        setSeleccionado(null)
+        await cargarBolsines(filtros, { reiniciarUbicaciones: true })
         setAvisoOperacion({ severity: 'warning', mensaje: normalizado.mensaje })
       } else if (normalizado.codigo === 'SIN_UBICACION') {
         setUbicaciones((anteriores) => {
