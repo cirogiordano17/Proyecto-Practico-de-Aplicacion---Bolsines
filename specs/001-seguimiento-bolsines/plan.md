@@ -652,3 +652,125 @@ Se eliminan `GpsTrackerClientTest`, `SimuladorGpsControllerTest`, `IteradorBolsi
 ### 13.9 Impacto documental (tarea T17)
 
 ADR-007 nuevo (Adapter y API de la cátedra), ADR-003 y ADR-005 marcados como reemplazados, índice `docs/decisions/README.md`, `docs/architecture.md`, `manifest.md`, `MEMORY.md`, `specs/INDEX.md` y el estado de la spec al cerrar.
+
+## 14. Revisión 3 — Consistencia perfecta con la 2da entrega
+
+> Cubre la revisión 3 de la spec (RF-006b, RF-014, RF-014b, RF-014d, RF-045c, criterios 15 y 16; D-23 a D-29; tabla A.5.2). Prevalece sobre las secciones 1 a 13 donde las contradiga. Referencia: `DocumentosBase/Diagramas/2da entrega/` y el ejemplo de la cátedra (`DocumentosBase/ejemploAdministracióndeCamposImplementación.pdf`).
+
+### 14.1 Resumen
+
+El controller pasa a ser el boundary `InterfazConsultarSeguimientoBolsines`. Al elegir la opción crea un gestor para la sesión y lo conserva hasta `finCU()`; filtros, reintento y confirmación usan ese mismo gestor sin recargar. `tomarOpcionConsultarUbicacionBolsines()` hace el flujo completo de la dinámica en una sola operación: los métodos del análisis, `solicitarDatosLocalizacion()` (que anida `crearAdaptadorGPS()` y el `new`) y luego `obtenerDatosLocalizacion(bolsines)` al adaptador. Cada adaptador conversa con su `ServicioModelo*`, cuyas operaciones se llaman como los endpoints de la ERS. `Bolsin` toma los tipos del diagrama (precinto entero, peso `float`).
+
+### 14.2 Artefactos
+
+**C** = crear, **M** = modificar, **E** = eliminar. Rutas bajo `backend/src/main/java/com/utn/bolsines/` salvo indicación.
+
+| Acción | Archivo | Responsabilidad | Cubre |
+| --- | --- | --- | --- |
+| C | `servicio/ServicioModeloXTR4500L.java` | `getBolsinLocation(String apiKey, int nroBolsin, String codigoCMOrigen): String`; por dentro `ClienteApiGps.actual().consultar("/api/xtr-4500l/getBolsinLocation", …)` | RF-014b; D-27; A.5.2 |
+| C | `servicio/ServicioModeloNavTrackQX7A.java` | `retrieveTrackingData(String apiKey, int nroBolsin, String codigoCMDestino): String` | RF-014b; D-27; A.5.2 |
+| C | `servicio/ServicioModeloGeoPulseMTR900.java` | `fetchCargoPositions(String apiKey, int nroBolsin): String[][]`; convierte la matriz JSON a `String[][]` (antes lo hacía el adaptador) | RF-014b; D-27; A.5.2 |
+| M | `servicio/ClienteApiGps.java` | Sigue siendo el bean HTTP. Agrega `static ClienteApiGps actual()`, registrado al construirse el bean, y `static void usar(ClienteApiGps)` solo para tests. Así los servicios se crean con `new` sin parámetros | D-27 |
+| M | `patrones/AdaptadorXTR4500L.java` | Constructor `(apiKey, codigoCMOrigen)`; atributos `apiKey`, `codigoCMOrigen` (antes `codigoCM`), `nroBolsines: int[]`, `respuestaServicio`, `datosAdaptados` y el servicio `new ServicioModeloXTR4500L()` (agregación). Sin `ClienteApiGps` | RF-014b; D-27; A.5.2 |
+| M | `patrones/AdaptadorNavTrackQX7A.java` | Constructor `(apiKey)`; atributos `apiKey`, `codigoCMDestino: String[]`, `nroBolsines: int[]`, `respuestaServicio`, `datosAdaptados` y su servicio. En cada vuelta guarda `getNumeroBolsin()` y `obtenerCodigoCMDestino()` | RF-014b; D-27; A.5.2 |
+| M | `patrones/AdaptadorGeoPulseMTR900.java` | Constructor `(apiKey)`; atributos `apiKey`, `nroBolsines: int[]`, `respuestaServicio: String[][]`, `datosAdaptados` y su servicio | RF-014b; D-27; A.5.2 |
+| M | `modelo/Bolsin.java` | `numeroPrecinto: Integer` (nulo mientras no tiene precinto), `peso: float`; `cerrar`, `reabrir` y `modificarBolsin` reciben `Integer`. Se eliminan `obtenerCodigoCMOrigen()` y `esTuCMOrigen()` | D-28, D-29; RF-045c |
+| M | `repositorio/BolsinRepository.java`, `config/BootstrapData.java`, `servicio/InterfazCUNotificarUbicacionBolsin.java` | Precinto entero (`600` + número), peso `float`; el correo sigue mostrando el precinto como texto | RF-045c |
+| C | `config/SesionDelPedido.java` | Bean `@RequestScope` con el identificador de sesión del pedido; lo completa un `HandlerInterceptor` registrado en `WebConfig` a partir de `X-Sesion-Id` | D-25; RF-006b |
+| C | `gestor/EjecucionesConsultarSeguimiento.java` | Registro en memoria (`ConcurrentHashMap<sesionId, gestor>`): `iniciar()` crea un gestor nuevo con `ObjectProvider` y reemplaza el anterior; `obtener()` valida que la sesión siga activa (si no, la descarta y responde `SESION_INVALIDA`) y responde `EJECUCION_NO_INICIADA` si no hay ejecución; `finalizar()` la quita | RF-006b; D-25 |
+| M | `gestor/GestorConsultarSeguimientoBolsines.java` | Atributos del diagrama: agrega `adaptadorGPS: IAdaptadorGPS`; `mapaObject: Object`. `tomarOpcionConsultarUbicacionBolsines()` y `comprobarEBLogueadoYBuscarSuCM()` sin parámetros (la sesión sale de `SesionDelPedido`). `solicitarDatosLocalizacion(): void` y `crearAdaptadorGPS(): void` públicas. Se agrega `reintentarDatosLocalizacion(List<Integer>)`. Se eliminan `consultarBolsines`, `obtenerComisionesDestino`, `obtenerUbicaciones`, `notificar`, `gpsConfigurado`, `consultarAdaptador` y `bolsinDeLaCM` | RF-006b, RF-014, RF-014d, RF-016b, RF-039; D-24 a D-26 |
+| C | `api/InterfazConsultarSeguimientoBolsines.java` | Boundary (reemplaza a `SeguimientoController`): `private final EjecucionesConsultarSeguimiento ejecuciones`; endpoints de §14.4; traduce a DTOs | D-24; RF-006 |
+| E | `api/SeguimientoController.java` | Reemplazado por el boundary | D-24 |
+| M | `api/dto/*` | `BolsinesResponse` suma `ubicaciones`, `sinUbicacion` y `mapa` en la respuesta inicial; `numeroPrecinto` se sigue enviando como texto | D-26 |
+| M | `gestor/excepciones/ErrorDeNegocioException.java`, `api/ManejadorErroresRest.java` | Código nuevo `EJECUCION_NO_INICIADA` → 409 | RF-006b |
+| M | `frontend/src/api/*`, `frontend/src/paginas/PantallaSeguimientoBolsines.jsx` | `iniciarConsulta()`, `filtrarBolsines()`, `reintentarUbicaciones()` y `notificar()`. La carga inicial hace un solo pedido; ante 409 inicia de nuevo; después de notificar inicia una nueva ejecución para seguir operando | D-26; RF-018, RF-032 |
+
+### 14.3 Algoritmo
+
+```
+Boundary POST /seguimiento/consulta  (opcionConsultarUbicacionBolsines)
+  gestor <- ejecuciones.iniciar(sesión del pedido)        // flecha punteada: el boundary crea el gestor
+  devolver DTO(gestor.tomarOpcionConsultarUbicacionBolsines())
+
+Gestor.tomarOpcionConsultarUbicacionBolsines(): ResultadoConsulta     // RF-014d
+  comprobarEBLogueadoYBuscarSuCM()
+  obtenerBolsinesCMUsuarioLogueado()
+  obtenerBolsinesEnviados()
+  si arrayBolsinesEnviados está vacío: devolver A1 (sin GPS)          // RF-035
+  solicitarDatosLocalizacion()
+  ubicaciones, sinUbicacion <- filas de datosLocalizacionJSON comparadas con arrayBolsinesEnviados
+  mapaObject <- obtenerMapa(ubicaciones)
+  devolver resultado (CM, bolsines, CM destino, ubicaciones, sinUbicacion, mapa, mensaje)
+
+Gestor.solicitarDatosLocalizacion(): void
+  crearAdaptadorGPS()
+  si adaptadorGPS es nulo (configuración inválida, RF-016b): datosLocalizacionJSON <- vacío; marcar error; terminar
+  datosLocalizacionJSON <- adaptadorGPS.obtenerDatosLocalizacion(arrayBolsinesEnviados como Bolsin[])
+
+Gestor.crearAdaptadorGPS(): void
+  si falta el modelo o su clave: registrar el error (sin la clave); adaptadorGPS <- nulo; terminar
+  apiKey <- clave del modelo
+  adaptadorGPS <- new AdaptadorXTR4500L(apiKey, codigoCM) | new AdaptadorNavTrackQX7A(apiKey) | new AdaptadorGeoPulseMTR900(apiKey)
+
+AdaptadorXTR4500L.solicitarDatosUbicacionBolsin(bolsines)
+  por cada bolsin:
+     numero <- bolsin.getNumeroBolsin(); agregarlo a nroBolsines
+     respuestaServicio <- servicio.getBolsinLocation(apiKey, numero, codigoCMOrigen)   // error: sigue con el siguiente
+     adaptarDatosUbicacion()
+  (NavTrack además: codigo <- bolsin.obtenerCodigoCMDestino(), agregado a codigoCMDestino[] y enviado a retrieveTrackingData;
+   GeoPulse: servicio.fetchCargoPositions(apiKey, numero))
+
+Boundary GET  /seguimiento/bolsines?precinto&cmDestino      -> gestor.tomarSeleccionBolsinYFiltros(...) sobre la colección cargada
+Boundary POST /seguimiento/ubicaciones/reintento {numeros}  -> gestor.reintentarDatosLocalizacion(numeros)
+     solo números de arrayBolsinesEnviados; crearAdaptadorGPS(); adaptadorGPS.obtenerDatosLocalizacion(faltantes)   // RF-039, RF-014c
+Boundary POST /seguimiento/notificaciones {numeroBolsin}    -> gestor.tomarConfirmacion(numero); ejecuciones.finalizar(sesión)
+     el bolsín sale de arrayBolsinesEnviados y se vuelve a leer del repositorio para verificar que siga Enviado
+```
+
+### 14.4 Contratos
+
+| Método y ruta | Antes | Respuesta |
+| --- | --- | --- |
+| `POST /api/seguimiento/consulta` | `GET /bolsines` + `GET /comisiones-destino` + `POST /ubicaciones` | `BolsinesResponse` con CM, totales, filtros vacíos, CM destino, bolsines, `ubicaciones`, `sinUbicacion`, `mapa` y mensaje (A1, A3 o error de configuración) |
+| `GET /api/seguimiento/bolsines?precinto&cmDestino` | misma ruta, pero recargaba | Mismo DTO sin ubicaciones nuevas: el frontend conserva las que tiene. 409 `EJECUCION_NO_INICIADA` si no hay ejecución |
+| `POST /api/seguimiento/ubicaciones/reintento` | `POST /ubicaciones` | `UbicacionesResponse` (misma forma) |
+| `POST /api/seguimiento/notificaciones` | igual | `NotificacionResponse`; la ejecución termina con `finCU()` |
+
+Se eliminan `GET /seguimiento/comisiones-destino` y `POST /seguimiento/ubicaciones`. Los errores siguen el formato `{codigo, mensaje, detalles}`.
+
+### 14.5 Decisiones del plan (revisión 3)
+
+| # | Decisión | Alternativa descartada y por qué |
+| --- | --- | --- |
+| P-20 | Las ejecuciones por sesión viven en `EjecucionesConsultarSeguimiento`, que el boundary tiene como atributo final, y validan la sesión en cada uso. | Guardar el mapa dentro del controller: el cierre de sesión y los tests no tendrían un punto único. `@SessionScope` de Spring: la sesión del sistema viaja en un encabezado, no en una cookie. |
+| P-21 | La sesión del pedido se lee de un bean `@RequestScope` y no por parámetro, para que `tomarOpcion…()` y `comprobarEBLogueadoYBuscarSuCM()` no tengan parámetros. | Pasar el `sesionId` al gestor después de crearlo: agrega un mensaje entre la creación y `tomarOpcion…()` que la dinámica no tiene. |
+| P-22 | `ClienteApiGps` expone una instancia estática para que los servicios se creen con `new` sin parámetros (la infraestructura no está modelada). | Inyectar el servicio en el adaptador: cambia el constructor del diagrama. Métodos estáticos en los servicios: el diagrama dibuja `:ServicioModeloXTR4500L` como objeto. |
+| P-23 | El precinto es `Integer` (nulo hasta cerrar el bolsín) y se expone como texto en la API. | `int` con 0 como "sin precinto": un valor mágico. Exponerlo como número: cambia el frontend sin necesidad. |
+| P-24 | Al notificar termina la ejecución (`finCU()`) y el frontend inicia una nueva para seguir operando. | Mantenerla después de `finCU()`: contradice el cierre del CU (RF-032). |
+
+### 14.6 Tests
+
+| Nivel | Qué se prueba | Archivos |
+| --- | --- | --- |
+| Sin Spring | Servicios: ruta, parámetros y conversión de GeoPulse con un `ClienteApiGps` simulado | `servicio/ServicioModelo*Test` (nuevos) |
+| Sin Spring | Adaptadores con los constructores del diagrama; `nroBolsines` y `codigoCMDestino` se llenan en el recorrido; los casos de error de T13 siguen pasando | `patrones/Adaptador*Test` |
+| Sin Spring | `Bolsin` con precinto entero y peso `float`; sin `obtenerCodigoCMOrigen()` | `modelo/BolsinTest` |
+| Gestor | Orden de mensajes de RF-014d con un adaptador simulado que registra las llamadas: una sola `obtenerDatosLocalizacion()` con `arrayBolsinesEnviados`; `crearAdaptadorGPS()` guarda en `adaptadorGPS`; configuración inválida; reintento solo con faltantes; filtros sin recargar | `gestor/GestorConsultarSeguimientoBolsinesTest` |
+| Gestor | Ejecuciones: una por sesión, reemplazo al iniciar, sesión cerrada descarta, 409 sin ejecución, dos sesiones aisladas | `gestor/EjecucionesConsultarSeguimientoTest` (nuevo) |
+| MockMvc | Los cuatro endpoints, A1, A2, A3 y la notificación de punta a punta en pedidos separados | `api/InterfazConsultarSeguimientoBolsinesTest` (reemplaza `SeguimientoControllerTest`) |
+| Semilla y rendimiento | Precinto entero; rendimiento con la consulta única | `config/BootstrapDataTest`, `aceptacion/RendimientoConsultaTest` |
+| Manual | Flujo completo contra la API de la cátedra con los tres modelos, en escritorio y a 375 px | — |
+
+### 14.7 Riesgos
+
+| Riesgo | Mitigación |
+| --- | --- |
+| Bolsines guardados entre pedidos quedan fuera de la sesión de JPA (`LazyInitializationException`) | Se cargan con el grafo de cambios de estado y con origen y destino; los remitos se leen por repositorio. Test MockMvc que filtra y notifica en pedidos separados. |
+| Un bolsín cambia de estado entre la consulta y la confirmación | La confirmación lo vuelve a leer del repositorio y verifica que siga `Enviado` (ya existe). |
+| Memoria por ejecuciones abandonadas | Se reemplazan al reiniciar y se descartan con la sesión cerrada; es un sistema de demostración con pocas sesiones. |
+| La respuesta inicial tarda lo que tarda el GPS | La pantalla muestra el esqueleto de carga (RF-018); el tiempo de espera por bolsín ya está acotado. |
+| Estado estático de `ClienteApiGps` en los tests | Cada test que lo usa lo fija y lo restaura en `@AfterEach`. |
+
+### 14.8 Impacto documental (tarea T24)
+
+Convención de nombres y anexos A.1, A.2 y A.4 de la spec, `docs/architecture.md`, ADR-007 (servicios por modelo y boundary), `docs/domain.md` (precinto entero), `MEMORY.md`, `specs/INDEX.md` y nueva corrida de la auditoría (`docs/Auditoria-UML-CU36.docx`).
