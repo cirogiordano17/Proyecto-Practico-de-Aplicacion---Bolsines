@@ -72,6 +72,8 @@ La API queda en `http://localhost:8081/api`. La base H2 se crea en `backend/data
 
 **Migración a la semilla de la revisión 2 (una sola vez):** si tu base todavía tiene los datos anteriores (CMC, CMJ1 a CMJ3 y bolsines 1001 a 1006), detené el backend, borrá la carpeta `backend/data/` y volvé a levantarlo. La semilla no borra datos por su cuenta.
 
+**Migración de la revisión 3 (una sola vez, RF-045c):** el número de precinto del bolsín pasó de texto a entero y el peso a `float`. Hibernate (`ddl-auto=update`) no cambia el tipo de una columna existente, así que si tu base se creó antes del 2026-11-17 (precinto como texto), detené el backend, borrá la carpeta `backend/data/` y volvé a levantarlo. Los precintos de la semilla (`600101` en adelante) conservan su valor.
+
 Usuarios de demostración (contraseña = código de la CM):
 
 | Usuario | Contraseña | Qué demuestra |
