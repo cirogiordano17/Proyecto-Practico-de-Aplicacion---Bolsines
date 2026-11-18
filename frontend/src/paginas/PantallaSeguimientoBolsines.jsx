@@ -392,8 +392,6 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
     return (
       <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
         <EncabezadoCM
-          sesion={sesion}
-          comision={comision}
           cerrando={cerrando}
           onCerrarSesion={onCerrarSesion}
         />
@@ -414,8 +412,6 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       <EncabezadoCM
-        sesion={sesion}
-        comision={comision}
         cerrando={cerrando}
         onCerrarSesion={onCerrarSesion}
       />
@@ -430,6 +426,10 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
           <Box sx={{ flexGrow: 1, minWidth: 0 }}>
             <Typography variant="h5" component="h1" fontWeight={600}>
               Seguimiento de bolsines
+            </Typography>
+            <Typography variant="body1" sx={{ mt: 0.5 }}>
+              <Box component="span" fontWeight={600}>Comisión médica del usuario logueado:</Box>{' '}
+              {comision ? `${comision.codigo} — ${comision.nombre}` : 'Sin comisión médica asignada'}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Consulte los bolsines en tránsito de {comision?.nombre || 'su comisión médica'} y

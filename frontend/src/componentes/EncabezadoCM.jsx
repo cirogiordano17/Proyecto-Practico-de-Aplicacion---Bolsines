@@ -6,11 +6,7 @@ import Typography from '@mui/material/Typography'
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
 
-export default function EncabezadoCM({ sesion, comision, cerrando, onCerrarSesion }) {
-  const textoComision = comision
-    ? `${comision.codigo} — ${comision.nombre}`
-    : 'Sin comisión médica asignada'
-
+export default function EncabezadoCM({ cerrando, onCerrarSesion }) {
   return (
     <AppBar position="sticky" elevation={1}>
       <Toolbar sx={{ gap: 1.5 }}>
@@ -18,9 +14,6 @@ export default function EncabezadoCM({ sesion, comision, cerrando, onCerrarSesio
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
           <Typography variant="subtitle1" fontWeight={600} noWrap color="inherit">
             Seguimiento de bolsines
-          </Typography>
-          <Typography variant="caption" noWrap color="inherit" sx={{ display: 'block', opacity: 0.9 }}>
-            {sesion?.usuario} · {textoComision}
           </Typography>
         </Box>
         <Button
