@@ -69,6 +69,17 @@ public class EjecucionesConsultarSeguimiento {
         return gestor;
     }
 
+    /**
+     * El EB cancela la consulta (A4, RF-040b): quita la ejecución de la sesión
+     * y devuelve su gestor para que el boundary le envíe {@code finCU()}.
+     *
+     * @return el gestor en curso, o {@code null} si no había ejecución
+     * @throws ErrorDeNegocioException {@code SESION_INVALIDA} si la sesión no está activa
+     */
+    public GestorConsultarSeguimientoBolsines terminar() {
+        return ejecuciones.remove(sesionActiva());
+    }
+
     /** Termina la ejecución de la sesión del pedido, si la hay. */
     public void finalizar() {
         String sesionId = sesionDelPedido.sesionId();

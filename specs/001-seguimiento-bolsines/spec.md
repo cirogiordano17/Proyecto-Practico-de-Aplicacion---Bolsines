@@ -208,6 +208,7 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 - **RF-038 (A3 total).** SI el GPS Tracker no informa la ubicación de ningún bolsín, ENTONCES EL SISTEMA debe informar que no se pudo obtener ninguna ubicación, no mostrar el mapa con datos, mantener visible el listado de bolsines y ofrecer reintentar. Los bolsines del listado se pueden seleccionar, pero la notificación queda deshabilitada mientras no tengan coordenadas.
 - **RF-039 (A3 reintento).** CUANDO el EB reintenta la obtención de ubicaciones, EL SISTEMA debe volver a consultar solo los bolsines que quedaron sin ubicación e incorporar las que se obtengan, sin duplicar marcadores.
 - **RF-040 (A4).** SI el EB cancela la consulta en cualquier paso **distinto del diálogo de confirmación del correo**, ENTONCES EL SISTEMA no debe enviar ningún correo ni modificar el estado de bolsines, remitos o documentación. (Cerrar el diálogo sin enviar es A5, RF-041.)
+- **RF-040b (A4, revisión 3).** CUANDO el EB elige la opción "Cancelar consulta" en cualquier paso distinto del diálogo de confirmación del correo, EL SISTEMA debe ejecutar `finCU()` sobre el gestor de la consulta, terminar la ejecución de la sesión (RF-006b), no enviar ningún correo ni modificar estados, e informar que la consulta se canceló ofreciendo volver a consultar (D-30).
 - **RF-041 (A5).** CUANDO el EB cierra el diálogo de confirmación sin enviar, EL SISTEMA debe cerrar la consulta sin notificar, mantener los bolsines cargados y permitir volver a seleccionar y consultar. Aplica **exclusivamente** a ese diálogo; cualquier otra cancelación es A4 (RF-040).
 
 ### G. Integridad de la consulta y datos para operar el CU (RF-042 a RF-046)
@@ -335,12 +336,12 @@ Se considera terminado cuando, sobre datos semilla y con `mvn test` y `npm run b
 
 Pendientes de confirmar con el tutor; **no bloquean** este cambio (se trabaja con la resolución indicada):
 
-- [CONFIRMAR CON TUTOR] Que Adapter sea el patrón acordado. Resolución adoptada: sí (D-18).
+- [RESUELTO 2026-11-18] Adapter es el patrón acordado (D-18), confirmado por el grupo.
 - [CONFIRMAR CON TUTOR] Que `solicitarDatosUbicacionBolsin()` y `adaptarDatosUbicacion()` formen parte de la interfaz y que `adaptarDatosUbicacion()` no reciba parámetros (estado en atributos del adaptador). Resolución adoptada: sí, tal como el diseño del grupo.
-- [CONFIRMAR CON TUTOR] Cómo se elige el modelo de GPS. Resolución adoptada: propiedad de configuración (D-22).
+- [RESUELTO 2026-11-18] El flujo descripto del CU usa el modelo **XTR-4500L**, que es el valor por defecto de la configuración; NavTrack QX-7A y GeoPulse MTR-900 quedan implementados aunque no se usen en el flujo (D-22).
 - [CONFIRMAR CON TUTOR] Si el correo del CU 31 puede quedar simulado en el registro de la aplicación y si el mapa puede ser Leaflet en lugar de Google Maps. Resolución adoptada: sí (D-3, D-4).
 
-- [CONFIRMAR CON TUTOR] (revisión 3) Que el gestor conserve la ejecución entre pedidos por sesión, como el gestor con estado del ejemplo de la cátedra. Resolución adoptada: sí (D-25).
+- [RESUELTO 2026-11-18] (revisión 3) La pantalla crea el gestor mientras el caso de uso está vivo y su vida termina en `finCU()` (D-25), confirmado por el grupo.
 - [RESUELTO EN DIAGRAMA] (revisión 3) La estática ya tiene `AdaptadorNavTrackQX7A` con `new(apiKey: String)` (D-27) y `mapaObject: Object` (D-28). Resuelto sin cambio de diagrama: `tomarOpcionConsultarUbicacionBolsines()` conserva `: void` en la dinámica (el grupo lo considera parte del análisis) y en el código devuelve los datos (D-24); las relaciones del gestor hacia `IAdaptadorGPS` y `Bolsin` son dependencias, según la convención de la cátedra; y no se dibujan dependencias de los adaptadores hacia `Bolsin`, porque el bolsín solo les llega por parámetro durante el recorrido (relación transitoria, criterio de la cátedra).
 
 ## Anexo A — Trazabilidad diagramas → implementación
@@ -610,6 +611,10 @@ Cada decisión quedó aprobada; se registra la resolución adoptada y su motivo.
 - **D-29. Limpieza de operaciones sin uso.** *(revisión 3)*
   *Resolución:* se eliminan `Bolsin.obtenerCodigoCMOrigen()` y `Bolsin.esTuCMOrigen()`, que no se usan; `obtenerCodigoCMDestino()` queda porque ahora figura en el diagrama.
   *Motivo:* el código sin uso confunde en la defensa. *Alternativa descartada:* conservarlas.
+
+- **D-30. A4 con opción de cancelar y `finCU()`.** *(revisión 3, 2026-11-18)*
+  *Resolución:* la pantalla ofrece "Cancelar consulta"; el boundary le envía `finCU()` al gestor de la sesión y descarta la ejecución, igual que al terminar con la notificación. Si no hay ejecución en curso, cancelar no falla.
+  *Motivo:* el grupo confirmó que el gestor vive mientras el caso de uso está vivo y termina en `finCU()`; sin la opción, A4 no tenía ejecución propia y el gestor seguía vivo hasta otra consulta o el cierre de sesión. *Alternativa descartada:* tratar el cierre de sesión como cancelación, que mezcla dos acciones distintas del EB.
 
 ### Consecuencias documentales de la revisión 3 (se resuelven en el plan y las tareas)
 

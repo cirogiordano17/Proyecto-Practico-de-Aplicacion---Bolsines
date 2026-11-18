@@ -2,6 +2,7 @@ package com.utn.bolsines.gestor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
@@ -104,6 +105,17 @@ class EjecucionesConsultarSeguimientoTest {
 
         assertEquals(0, ejecuciones.enCurso());
         assertThrows(ErrorDeNegocioException.class, ejecuciones::obtener);
+    }
+
+    @Test
+    void terminarDevuelveElGestorEnCursoYLoQuita() {
+        enSesion("a");
+        GestorConsultarSeguimientoBolsines gestor = nuevoGestor();
+        ejecuciones.iniciar();
+
+        assertSame(gestor, ejecuciones.terminar());
+        assertEquals(0, ejecuciones.enCurso());
+        assertNull(ejecuciones.terminar(), "sin ejecución en curso no hay gestor que terminar");
     }
 
     private void enSesion(String sesionId) {

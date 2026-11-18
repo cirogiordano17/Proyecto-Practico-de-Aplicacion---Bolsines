@@ -383,6 +383,17 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 - **Hecho cuando:** la auditoría repetida contra la 2da entrega solo informa las correcciones de diagrama que queden pendientes del grupo; los tres modelos de GPS funcionan contra la API de la cátedra.
 - **Puerta de calidad:** `mvn test` + `npm run build` + verificación manual.
 
+## T25 — A4: cancelar la consulta
+
+- **Estado actual (2026-11-18):** hecha. `DELETE /seguimiento/consulta` (`tomarCancelacion()` del boundary) le envía `finCU()` al gestor de la sesión y termina la ejecución con `EjecucionesConsultarSeguimiento.terminar()`; responde 204 también sin ejecución. La pantalla tiene "Cancelar consulta" junto a "Actualizar", muestra el aviso de cancelación y "Volver a consultar". 250 tests verdes, `npm run build` sin errores y verificado en Chrome (escritorio y 375 px, consola sin errores).
+- [x] **Objetivo:** el EB puede cancelar la consulta; el gestor recibe `finCU()` y la ejecución termina.
+- **Archivos:** `gestor/EjecucionesConsultarSeguimiento.java`, `api/InterfazConsultarSeguimientoBolsines.java`, `frontend/src/api/seguimiento.js`, `frontend/src/paginas/PantallaSeguimientoBolsines.jsx`.
+- **Tests:** `api/InterfazConsultarSeguimientoBolsinesTest`, `gestor/EjecucionesConsultarSeguimientoTest`.
+- **Cubre:** RF-040, RF-040b; criterio 6; D-30.
+- **Depende de:** T24
+- **Hecho cuando:** `DELETE /seguimiento/consulta` responde 204, no envía correo ni cambia estados y deja los pasos siguientes en 409; en la pantalla, "Cancelar consulta" muestra el aviso y "Volver a consultar" inicia una consulta nueva, en escritorio y a 375 px sin errores de consola.
+- **Puerta de calidad:** `mvn test` + `npm run build` + Chrome.
+
 ## Trazabilidad de la revisión 3
 
 | Requisito | Tarea(s) |
@@ -394,3 +405,4 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 | RF-045c | T18 |
 | Criterio 15 | T18 a T21, T24 |
 | Criterio 16 | T22, T23 |
+| RF-040b | T25 |

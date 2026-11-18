@@ -774,3 +774,14 @@ Se eliminan `GET /seguimiento/comisiones-destino` y `POST /seguimiento/ubicacion
 ### 14.8 Impacto documental (tarea T24)
 
 Convención de nombres y anexos A.1, A.2 y A.4 de la spec, `docs/architecture.md`, ADR-007 (servicios por modelo y boundary), `docs/domain.md` (precinto entero), `MEMORY.md`, `specs/INDEX.md` y nueva corrida de la auditoría (`docs/Auditoria-UML-CU36.docx`).
+
+### 14.9 A4: cancelar la consulta (D-30, RF-040b)
+
+| Acción | Archivo | Responsabilidad |
+| --- | --- | --- |
+| M | `gestor/EjecucionesConsultarSeguimiento.java` | `terminar()`: valida la sesión del pedido y quita y devuelve el gestor en curso, o `null` si no hay. |
+| M | `api/InterfazConsultarSeguimientoBolsines.java` | `DELETE /seguimiento/consulta` → `tomarCancelacion()`: si hay gestor, le envía `finCU()`; responde 204 también sin ejecución. |
+| M | `frontend/src/api/seguimiento.js`, `paginas/PantallaSeguimientoBolsines.jsx` | `cancelarConsulta()`; botón "Cancelar consulta" junto a "Actualizar"; al cancelar se muestra "Se canceló la consulta." con la acción "Volver a consultar". |
+
+Tests: MockMvc (cancelar → 204, sin correo, sin cambios de estado y los pasos siguientes dan 409; cancelar sin ejecución → 204) y unitario de `terminar()`. Verificación en Chrome del botón, del aviso y de volver a consultar, también a 375 px.
+

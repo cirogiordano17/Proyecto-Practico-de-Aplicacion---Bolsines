@@ -31,3 +31,8 @@ export async function notificar(numeroBolsin) {
   const { data } = await cliente.post('/seguimiento/notificaciones', { numeroBolsin })
   return data
 }
+
+/** El EB cancela la consulta (A4): el backend ejecuta finCU() y termina la consulta de la sesión. */
+export async function cancelarConsulta() {
+  await cliente.delete('/seguimiento/consulta')
+}

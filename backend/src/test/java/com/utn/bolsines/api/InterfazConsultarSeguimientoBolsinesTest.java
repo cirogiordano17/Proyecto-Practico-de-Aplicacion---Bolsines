@@ -447,6 +447,41 @@ class InterfazConsultarSeguimientoBolsinesTest {
     }
 
     // ------------------------------------------------------------------
+    // A4: cancelar la consulta (RF-040, RF-040b, D-30)
+    // ------------------------------------------------------------------
+
+    @Test
+    void cancelarLaConsultaTerminaLaEjecucionSinCorreoNiCambios() throws Exception {
+        String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+        long cambiosAntes = cambioEstadoBolsinRepository.count();
+        consultar(sesion).andExpect(status().isOk());
+
+        mockMvc.perform(delete("/seguimiento/consulta").header("X-Sesion-Id", sesion))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/seguimiento/bolsines").header("X-Sesion-Id", sesion))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EJECUCION_NO_INICIADA"));
+        notificar(sesion, 101).andExpect(status().isConflict());
+        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        assertEquals(cambiosAntes, cambioEstadoBolsinRepository.count());
+    }
+
+    @Test
+    void cancelarSinConsultaEnCursoNoFalla() throws Exception {
+        String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
+
+        mockMvc.perform(delete("/seguimiento/consulta").header("X-Sesion-Id", sesion))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void cancelarSinSesionDevuelve401() throws Exception {
+        mockMvc.perform(delete("/seguimiento/consulta"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // ------------------------------------------------------------------
     // Rutas y métodos no admitidos
     // ------------------------------------------------------------------
 

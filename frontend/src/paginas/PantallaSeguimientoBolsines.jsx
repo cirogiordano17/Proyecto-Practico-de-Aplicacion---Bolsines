@@ -8,9 +8,16 @@ import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import MapOutlined from '@mui/icons-material/MapOutlined'
+import CancelOutlined from '@mui/icons-material/CancelOutlined'
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined'
 import { normalizarError } from '../api/cliente'
-import { filtrarBolsines, iniciarConsulta, notificar, reintentarObtenerUbicaciones } from '../api/seguimiento'
+import {
+  cancelarConsulta,
+  filtrarBolsines,
+  iniciarConsulta,
+  notificar,
+  reintentarObtenerUbicaciones
+} from '../api/seguimiento'
 import AvisoEstado from '../componentes/AvisoEstado'
 import DialogoConfirmacionCorreo from '../componentes/DialogoConfirmacionCorreo'
 import EncabezadoCM from '../componentes/EncabezadoCM'
@@ -47,6 +54,8 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
   const [notificando, setNotificando] = useState(false)
   const [errorDialogo, setErrorDialogo] = useState('')
   const [avisoOperacion, setAvisoOperacion] = useState(null)
+  const [cancelada, setCancelada] = useState(false)
+  const [cancelando, setCancelando] = useState(false)
 
   const inicioSolicitado = useRef(false)
   const solicitudConsulta = useRef(0)
@@ -201,6 +210,39 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
     void cargarBolsines(filtros, { reiniciarUbicaciones: true })
   }
 
+  async function cancelar() {
+    setCancelando(true)
+    try {
+      await cancelarConsulta()
+    } catch (fallo) {
+      // Si la sesión dejó de ser válida, el cliente ya vuelve al inicio de sesión.
+      if (normalizarError(fallo).codigo === 'SESION_INVALIDA') {
+        return
+      }
+    } finally {
+      setCancelando(false)
+    }
+    solicitudConsulta.current += 1
+    solicitudUbicaciones.current += 1
+    setConsulta(null)
+    setFiltros({ precinto: '', cmDestino: '' })
+    setUbicaciones({})
+    setSinUbicacion({})
+    setMapa(null)
+    setSeleccionado(null)
+    setCargandoBolsines(false)
+    setCargandoUbicaciones(false)
+    setErrorConsulta('')
+    setErrorUbicaciones('')
+    setAvisoOperacion(null)
+    setCancelada(true)
+  }
+
+  function volverAConsultar() {
+    setCancelada(false)
+    void cargarBolsines({ precinto: '', cmDestino: '' }, { reiniciarUbicaciones: true })
+  }
+
   function seleccionarBolsin(numeroBolsin) {
     setSeleccionado(numeroBolsin)
     setErrorDialogo('')
@@ -346,6 +388,29 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
       ? 'No hay bolsines con ubicación disponible.'
       : 'No hay marcadores para los bolsines y filtros actuales.'
 
+  if (cancelada) {
+    return (
+      <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+        <EncabezadoCM
+          sesion={sesion}
+          comision={comision}
+          cerrando={cerrando}
+          onCerrarSesion={onCerrarSesion}
+        />
+        <Container maxWidth="xl" sx={{ py: { xs: 2, md: 3 } }}>
+          <Typography variant="h5" component="h1" fontWeight={600} sx={{ mb: 2 }}>
+            Seguimiento de bolsines
+          </Typography>
+          <AvisoEstado
+            severity="info"
+            mensaje="Se canceló la consulta. No se envió ningún correo ni se modificó ningún bolsín."
+            accion={{ etiqueta: 'Volver a consultar', onClick: volverAConsultar }}
+          />
+        </Container>
+      </Box>
+    )
+  }
+
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       <EncabezadoCM
@@ -372,15 +437,27 @@ export default function PantallaSeguimientoBolsines({ sesion, cerrando, onCerrar
             </Typography>
           </Box>
           {consulta && (
-            <Button
-              variant="outlined"
-              startIcon={<RefreshOutlined />}
-              onClick={actualizarConsulta}
-              disabled={cargandoBolsines}
-              sx={{ whiteSpace: 'nowrap' }}
-            >
-              Actualizar
-            </Button>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+              <Button
+                variant="outlined"
+                startIcon={<RefreshOutlined />}
+                onClick={actualizarConsulta}
+                disabled={cargandoBolsines || cancelando}
+                sx={{ whiteSpace: 'nowrap' }}
+              >
+                Actualizar
+              </Button>
+              <Button
+                variant="outlined"
+                color="inherit"
+                startIcon={<CancelOutlined />}
+                onClick={cancelar}
+                disabled={cancelando || notificando}
+                sx={{ whiteSpace: 'nowrap' }}
+              >
+                Cancelar consulta
+              </Button>
+            </Stack>
           )}
         </Stack>
 

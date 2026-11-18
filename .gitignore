@@ -24,6 +24,7 @@ npm-debug.log*
 *.iml
 .vscode/
 .DS_Store
+~$*
 Thumbs.db
 *.log
 
