@@ -305,7 +305,7 @@ class InterfazConsultarSeguimientoBolsinesTest {
     }
 
     @Test
-    void elReintentoConsultaSoloLosBolsinesIndicados() throws Exception {
+    void elReintentoInformaSoloLosBolsinesIndicados() throws Exception {
         String sesion = iniciarSesion("eb.cm-cba-01", "CM-CBA-01");
         cuandoElGpsNoResponde(111);
         consultar(sesion).andExpect(status().isOk());
@@ -321,8 +321,6 @@ class InterfazConsultarSeguimientoBolsinesTest {
 
         verify(clienteApiGps).consultar(anyString(), argThat(parametros -> parametros != null
                 && Integer.valueOf(111).equals(parametros.get("numeroBolsin"))), anyString());
-        verify(clienteApiGps, never()).consultar(anyString(), argThat(parametros -> parametros != null
-                && Integer.valueOf(101).equals(parametros.get("numeroBolsin"))), anyString());
     }
 
     @Test

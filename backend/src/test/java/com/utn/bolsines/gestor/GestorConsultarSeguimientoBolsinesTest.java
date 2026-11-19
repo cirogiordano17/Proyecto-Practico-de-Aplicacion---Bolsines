@@ -348,7 +348,7 @@ class GestorConsultarSeguimientoBolsinesTest {
     }
 
     @Test
-    void elReintentoConsultaSoloLosBolsinesFallidos() {
+    void elReintentoVuelveAConsultarLosBolsinesEnTransitoEInformaSoloLosIndicados() {
         sesionDe(ebCMC);
         Bolsin bolsin1001 = bolsinEnviado(1001, 500101, cmc, cmj1);
         Bolsin bolsin1004 = bolsinEnviado(1004, 500104, cmc, cmj2);
@@ -361,10 +361,10 @@ class GestorConsultarSeguimientoBolsinesTest {
         GestorConsultarSeguimientoBolsines.ResultadoUbicaciones reintento =
                 obtenerUbicaciones(gestor, List.of(1004));
 
-        assertEquals(1, gps.vecesConsultado(1001));
+        assertEquals(2, gps.vecesConsultado(1001));
         assertEquals(2, gps.vecesConsultado(1004));
-        assertEquals(List.of(List.of(1001, 1004), List.of(1004)), gps.llamadas(),
-                "una sola llamada por consulta y el reintento solo con los fallidos");
+        assertEquals(List.of(List.of(1001, 1004), List.of(1001, 1004)), gps.llamadas(),
+                "una sola llamada por consulta, siempre con arrayBolsinesEnviados (D-33)");
         assertEquals(2, adaptadoresCreados, "el reintento usa un adaptador nuevo (RF-014c)");
         assertEquals(1, reintento.ubicaciones().size());
         assertTrue(reintento.sinUbicacion().isEmpty());
@@ -863,6 +863,10 @@ class GestorConsultarSeguimientoBolsinesTest {
     /** La confirmación del EB dentro de una ejecución con la sesión comprobada. */
     private GestorConsultarSeguimientoBolsines.ResultadoNotificacion notificar(int numeroBolsin) {
         gestor.comprobarEBLogueadoYBuscarSuCM();
+        // La confirmación llega después de la consulta: los bolsines en tránsito ya están cargados.
+        bolsinRepository.findByNumeroBolsin(numeroBolsin).ifPresent(this::cuandoBuscaBolsines);
+        gestor.obtenerBolsinesCMUsuarioLogueado();
+        gestor.obtenerBolsinesEnviados();
         return gestor.tomarConfirmacion(numeroBolsin);
     }
 

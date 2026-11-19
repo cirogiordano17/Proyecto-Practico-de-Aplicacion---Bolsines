@@ -174,13 +174,6 @@ public class GestorConsultarSeguimientoBolsines {
      */
     private final Map<Integer, InterfazGoogleMaps.Ubicacion> ultimasUbicaciones = new HashMap<>();
 
-    /**
-     * Bolsines de la consulta al GPS en curso: los en tránsito, los del
-     * reintento o el de la notificación. De ellos salen los números y, para
-     * NavTrack, los códigos de CM destino que recibe el adaptador (D-32).
-     */
-    private Bolsin[] bolsinesAConsultar = new Bolsin[0];
-
     private final GestorSesion gestorSesion;
 
     private final EmpleadoRepository empleadoRepository;
@@ -318,36 +311,30 @@ public class GestorConsultarSeguimientoBolsines {
     }
 
     /**
-     * Operación de la 2da entrega (RF-014, RF-014d, D-26, D-32): consulta al
-     * GPS por todos los bolsines en tránsito ya cargados
-     * ({@code arrayBolsinesEnviados}) con la secuencia de la dinámica (ver
-     * {@link #consultarGPS()}). Las filas quedan en
-     * {@code datosLocalizacionJSON}. Sin GPS configurado no consulta y deja las
-     * filas vacías (RF-016b).
+     * Operación de la 2da entrega (RF-014, RF-014d, D-26, D-32), con la
+     * secuencia de la dinámica sobre {@code arrayBolsinesEnviados}:
+     * {@code crearAdaptadorGPS()} (hace el {@code new} del adaptador concreto)
+     * → {@code obtenerNroBolsin(bolsines)} →
+     * {@code adaptadorGPS.obtenerDatosLocalizacion(nroBolsines)}. El adaptador
+     * recibe solo números y no habla con la entidad {@code Bolsin}. Las filas
+     * quedan en {@code datosLocalizacionJSON}. Sin GPS configurado no consulta
+     * y deja las filas vacías (RF-016b).
+     *
+     * <p>El reintento de A3 y la notificación sin ubicación en memoria también
+     * la invocan: consultan todos los bolsines en tránsito y toman lo que
+     * necesitan (RF-039, D-33).</p>
      */
     public void solicitarDatosLocalizacion() {
-        bolsinesAConsultar = arrayBolsinesEnviados.toArray(new Bolsin[0]);
-        consultarGPS();
-    }
-
-    /**
-     * Secuencia de la dinámica de la 2da entrega (D-32) sobre
-     * {@code bolsinesAConsultar}: {@code crearAdaptadorGPS()} →
-     * {@code obtenerNroBolsin(bolsines)} →
-     * {@code adaptadorGPS.obtenerDatosLocalizacion(nroBolsines)}. El adaptador
-     * recibe solo números y no habla con la entidad {@code Bolsin}.
-     */
-    private void consultarGPS() {
         crearAdaptadorGPS();
         if (adaptadorGPS == null) {
             datosLocalizacionJSON = new String[0][];
             return;
         }
-        nroBolsines = obtenerNroBolsin(bolsinesAConsultar);
+        nroBolsines = obtenerNroBolsin(arrayBolsinesEnviados.toArray(new Bolsin[0]));
         String[][] filas = adaptadorGPS.obtenerDatosLocalizacion(nroBolsines);
         datosLocalizacionJSON = filas == null ? new String[0][] : filas;
         // --- Versión anterior a D-32: el adaptador recibía los bolsines (commit f927f57).
-        // String[][] filas = adaptadorGPS.obtenerDatosLocalizacion(bolsinesAConsultar);
+        // String[][] filas = adaptadorGPS.obtenerDatosLocalizacion(arrayBolsinesEnviados.toArray(new Bolsin[0]));
     }
 
     /**
@@ -381,7 +368,7 @@ public class GestorConsultarSeguimientoBolsines {
      * gestor conoce los adaptadores concretos. Crea con {@code new} el del
      * modelo configurado —con la clave de ese modelo; para XTR-4500L, el
      * código de la CM del usuario logueado, y para NavTrack QX-7A, los códigos
-     * de CM destino de {@code bolsinesAConsultar} (D-32)— y lo guarda en
+     * de CM destino de {@code arrayBolsinesEnviados} (D-32)— y lo guarda en
      * {@code adaptadorGPS}. Es de uso único por consulta (RF-014c). Si falta el
      * modelo o su clave, registra el error (sin la clave) y deja
      * {@code adaptadorGPS} en {@code null} (RF-016b, CL-020).
@@ -398,16 +385,17 @@ public class GestorConsultarSeguimientoBolsines {
         apiKey = clave.get();
         adaptadorGPS = switch (modelo.get()) {
             case XTR_4500L -> new AdaptadorXTR4500L(apiKey, codigoCM);
-            case NAVTRACK_QX_7A -> new AdaptadorNavTrackQX7A(apiKey, obtenerCodigoCMDestino(bolsinesAConsultar));
+            case NAVTRACK_QX_7A -> new AdaptadorNavTrackQX7A(apiKey, obtenerCodigoCMDestino(arrayBolsinesEnviados.toArray(new Bolsin[0])));
             // Versión anterior a D-32: case NAVTRACK_QX_7A -> new AdaptadorNavTrackQX7A(apiKey);
             case GEOPULSE_MTR_900 -> new AdaptadorGeoPulseMTR900(apiKey);
         };
     }
 
     /**
-     * Reintento de A3 (RF-039, fuera de la dinámica): consulta solo los
-     * bolsines indicados, que deben estar entre los bolsines en tránsito ya
-     * cargados, con un adaptador nuevo (RF-014c).
+     * Reintento de A3 (RF-039, D-33, fuera de la dinámica): los bolsines
+     * indicados deben estar entre los bolsines en tránsito ya cargados. Vuelve a
+     * ejecutar {@link #solicitarDatosLocalizacion()} sobre todos los bolsines en
+     * tránsito, con un adaptador nuevo (RF-014c), e informa solo los indicados.
      *
      * @throws ErrorDeNegocioException {@code SOLICITUD_INVALIDA} si la lista
      *                                 está vacía o tiene un número inválido, y
@@ -416,12 +404,10 @@ public class GestorConsultarSeguimientoBolsines {
      */
     public ResultadoUbicaciones reintentarDatosLocalizacion(List<Integer> numeros) {
         List<Integer> solicitados = exigirNumeros(numeros);
-        List<Bolsin> pedidos = new ArrayList<>();
         for (Integer numero : solicitados) {
-            pedidos.add(bolsinEnTransito(numero));
+            bolsinEnTransito(numero);
         }
-        bolsinesAConsultar = pedidos.toArray(new Bolsin[0]);
-        consultarGPS();
+        solicitarDatosLocalizacion();
         return armarResultadoUbicaciones(solicitados);
     }
 
@@ -563,7 +549,6 @@ public class GestorConsultarSeguimientoBolsines {
         apiKey = null;
         adaptadorGPS = null;
         nroBolsines = new int[0];
-        bolsinesAConsultar = new Bolsin[0];
         ultimasUbicaciones.clear();
     }
 
@@ -696,8 +681,7 @@ public class GestorConsultarSeguimientoBolsines {
         if (enMemoria != null) {
             return enMemoria;
         }
-        bolsinesAConsultar = new Bolsin[] {bolsin};
-        consultarGPS();
+        solicitarDatosLocalizacion();
         if (adaptadorGPS == null) {
             return null;
         }
