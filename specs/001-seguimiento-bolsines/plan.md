@@ -446,7 +446,7 @@ El frontend **no cambia por D-14 a D-17**: recibe el mismo contrato y no conoce 
 | Operación (Anexo A.5 #1) | Handler / efecto |
 | --- | --- |
 | `opcionConsultarUbicacionBolsines()` | Al montar la pantalla se dispara la consulta inicial |
-| `habilitarPantalla()` | Verifica sesión y permiso antes de dibujar |
+| `habilitarPantalla()` | Implementada en el boundary REST (`InterfazConsultarSeguimientoBolsines`, 2026-11-19): self antes de crear el gestor, comprueba que la sesión esté activa (`EjecucionesConsultarSeguimiento.comprobarSesionActiva()`) |
 | `crearPantallaUbicacionBolsines()` | Estado inicial de la pantalla |
 | `mostrarCMUsuarioLogueado()` | Completa `EncabezadoCM` |
 | `mostrarBolsinesEnMapa()` | Pasa marcadores a `MapaBolsines` |

@@ -122,20 +122,21 @@ Cada atributo y cada método tiene un link a la línea donde está declarado. Vi
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
 | + | `InterfazConsultarSeguimientoBolsines` | `ejecuciones: EjecucionesConsultarSeguimiento` | *(constructor)* | [L65](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L65) |
-| + | `opcionConsultarUbicacionBolsines` | — | `BolsinesResponse` | [L75](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L75) |
-| + | `tomarSeleccionBolsinYFiltros` | `precinto: String`, `cmDestino: String` | `BolsinesResponse` | [L84](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L84) |
-| + | `reintentarUbicaciones` | `solicitud: UbicacionesRequest` | `UbicacionesResponse` | [L95](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L95) |
-| + | `tomarConfirmacion` | `solicitud: NotificacionRequest` | `NotificacionResponse` | [L108](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L108) |
-| + | `tomarCancelacion` | — | `void` | [L125](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L125) |
-| - | `aRespuesta` *(static)* | `resultado: ResultadoConsulta` | `BolsinesResponse` | [L134](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L134) |
-| - | `aRespuesta` *(static)* | `resultado: ResultadoUbicaciones` | `UbicacionesResponse` | [L149](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L149) |
-| - | `aRespuesta` *(static)* | `resultado: ResultadoNotificacion` | `NotificacionResponse` | [L154](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L154) |
-| - | `ubicacionesDto` *(static)* | `resultado: ResultadoUbicaciones` | `List<UbicacionDto>` | [L159](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L159) |
-| - | `sinUbicacionDto` *(static)* | `resultado: ResultadoUbicaciones` | `List<SinUbicacionDto>` | [L166](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L166) |
-| - | `aDto` *(static)* | `bolsin: BolsinResumen` | `BolsinEnTransitoDto` | [L172](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L172) |
-| - | `aDto` *(static)* | `comision: ComisionResumen` | `ComisionMedicaDto` | [L182](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L182) |
-| - | `aDto` *(static)* | `mapa: InterfazGoogleMaps.Mapa` | `MapaDto` | [L186](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L186) |
-| - | `fechaHora` *(static)* | `fechaHora: LocalDateTime` | `String` | [L199](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L199) |
+| + | `opcionConsultarUbicacionBolsines` | — | `BolsinesResponse` | [L76](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L76) |
+| + | `tomarSeleccionBolsinYFiltros` | `precinto: String`, `cmDestino: String` | `BolsinesResponse` | [L86](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L86) |
+| + | `reintentarUbicaciones` | `solicitud: UbicacionesRequest` | `UbicacionesResponse` | [L97](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L97) |
+| + | `tomarConfirmacion` | `solicitud: NotificacionRequest` | `NotificacionResponse` | [L110](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L110) |
+| + | `tomarCancelacion` | — | `void` | [L127](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L127) |
+| + | `habilitarPantalla` | — | `void` | [L144](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L144) |
+| - | `aRespuesta` *(static)* | `resultado: ResultadoConsulta` | `BolsinesResponse` | [L148](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L148) |
+| - | `aRespuesta` *(static)* | `resultado: ResultadoUbicaciones` | `UbicacionesResponse` | [L163](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L163) |
+| - | `aRespuesta` *(static)* | `resultado: ResultadoNotificacion` | `NotificacionResponse` | [L168](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L168) |
+| - | `ubicacionesDto` *(static)* | `resultado: ResultadoUbicaciones` | `List<UbicacionDto>` | [L173](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L173) |
+| - | `sinUbicacionDto` *(static)* | `resultado: ResultadoUbicaciones` | `List<SinUbicacionDto>` | [L180](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L180) |
+| - | `aDto` *(static)* | `bolsin: BolsinResumen` | `BolsinEnTransitoDto` | [L186](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L186) |
+| - | `aDto` *(static)* | `comision: ComisionResumen` | `ComisionMedicaDto` | [L196](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L196) |
+| - | `aDto` *(static)* | `mapa: InterfazGoogleMaps.Mapa` | `MapaDto` | [L200](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L200) |
+| - | `fechaHora` *(static)* | `fechaHora: LocalDateTime` | `String` | [L213](../backend/src/main/java/com/utn/bolsines/api/InterfazConsultarSeguimientoBolsines.java#L213) |
 
 <details><summary>Constantes (static)</summary>
 
@@ -1718,12 +1719,13 @@ Cada atributo y cada método tiene un link a la línea donde está declarado. Vi
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
 | + | `EjecucionesConsultarSeguimiento` | `gestores: ObjectProvider<GestorConsultarSeguimientoBolsines>`, `gestorSesion: GestorSesion`, `sesionDelPedido: SesionDelPedido` | *(constructor)* | [L36](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L36) |
-| + | `iniciar` | — | `GestorConsultarSeguimientoBolsines` | [L48](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L48) |
-| + | `obtener` | — | `GestorConsultarSeguimientoBolsines` | [L63](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L63) |
-| + | `terminar` | — | `GestorConsultarSeguimientoBolsines` | [L79](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L79) |
-| + | `finalizar` | — | `void` | [L84](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L84) |
-| ~ | `enCurso` | — | `int` | [L92](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L92) |
-| - | `sesionActiva` | — | `String` | [L96](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L96) |
+| + | `comprobarSesionActiva` | — | `void` | [L49](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L49) |
+| + | `iniciar` | — | `GestorConsultarSeguimientoBolsines` | [L58](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L58) |
+| + | `obtener` | — | `GestorConsultarSeguimientoBolsines` | [L73](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L73) |
+| + | `terminar` | — | `GestorConsultarSeguimientoBolsines` | [L89](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L89) |
+| + | `finalizar` | — | `void` | [L94](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L94) |
+| ~ | `enCurso` | — | `int` | [L102](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L102) |
+| - | `sesionActiva` | — | `String` | [L106](../backend/src/main/java/com/utn/bolsines/gestor/EjecucionesConsultarSeguimiento.java#L106) |
 
 <details><summary>Constantes (static)</summary>
 
