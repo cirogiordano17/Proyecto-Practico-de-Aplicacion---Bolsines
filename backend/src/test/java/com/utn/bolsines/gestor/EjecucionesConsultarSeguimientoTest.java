@@ -96,6 +96,19 @@ class EjecucionesConsultarSeguimientoTest {
     }
 
     @Test
+    void comprobarSesionActivaRechazaUnaSesionCerradaSinCrearEjecucion() {
+        enSesion("a");
+        when(gestorSesion.obtenerSesionActual("a")).thenThrow(
+                new ErrorDeNegocioException(ErrorDeNegocioException.SESION_INVALIDA, "Debe iniciar sesión."));
+
+        ErrorDeNegocioException error = assertThrows(ErrorDeNegocioException.class,
+                ejecuciones::comprobarSesionActiva);
+
+        assertEquals(ErrorDeNegocioException.SESION_INVALIDA, error.getCodigo());
+        assertEquals(0, ejecuciones.enCurso());
+    }
+
+    @Test
     void finalizarTerminaLaEjecucion() {
         enSesion("a");
         nuevoGestor();

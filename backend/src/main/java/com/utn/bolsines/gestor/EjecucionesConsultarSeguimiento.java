@@ -41,6 +41,16 @@ public class EjecucionesConsultarSeguimiento {
     }
 
     /**
+     * Comprueba que la sesión del pedido esté activa, sin crear la ejecución.
+     * Lo usa {@code habilitarPantalla()} del boundary antes de crear el gestor.
+     *
+     * @throws ErrorDeNegocioException {@code SESION_INVALIDA} si la sesión no está activa
+     */
+    public void comprobarSesionActiva() {
+        sesionActiva();
+    }
+
+    /**
      * Crea un gestor nuevo para la sesión del pedido y reemplaza el anterior.
      *
      * @throws ErrorDeNegocioException {@code SESION_INVALIDA} si la sesión no está activa

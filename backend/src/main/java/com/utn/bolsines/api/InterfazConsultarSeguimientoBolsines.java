@@ -67,12 +67,14 @@ public class InterfazConsultarSeguimientoBolsines {
     }
 
     /**
-     * El EB elige la opción "Consultar seguimiento de bolsines" (RF-006): se
-     * crea el gestor de la sesión y se le envía
+     * El EB elige la opción "Consultar seguimiento de bolsines" (RF-006). Igual
+     * que la dinámica de la 1ra entrega: {@code habilitarPantalla()} → se crea
+     * el gestor de la sesión (flecha punteada) y se le envía
      * {@code tomarOpcionConsultarUbicacionBolsines()}.
      */
     @PostMapping("/consulta")
     public BolsinesResponse opcionConsultarUbicacionBolsines() {
+        habilitarPantalla();
         GestorConsultarSeguimientoBolsines gestor = ejecuciones.iniciar();
         synchronized (gestor) {
             return aRespuesta(gestor.tomarOpcionConsultarUbicacionBolsines());
@@ -129,6 +131,18 @@ public class InterfazConsultarSeguimientoBolsines {
                 gestor.finCU();
             }
         }
+    }
+
+    /**
+     * Operación del diagrama de la 1ra entrega (mensaje del boundary a sí mismo
+     * antes de crear el gestor; plan §8.3): habilita la pantalla solo si el
+     * pedido trae una sesión activa. No es un endpoint.
+     *
+     * @throws com.utn.bolsines.gestor.excepciones.ErrorDeNegocioException
+     *         {@code SESION_INVALIDA} si la sesión no está activa
+     */
+    public void habilitarPantalla() {
+        ejecuciones.comprobarSesionActiva();
     }
 
     private static BolsinesResponse aRespuesta(ResultadoConsulta resultado) {
