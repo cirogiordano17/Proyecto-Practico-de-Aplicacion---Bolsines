@@ -11,7 +11,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.utn.bolsines.modelo.Bolsin;
 import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.ServicioModeloGeoPulseMTR900;
 import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
@@ -41,11 +40,6 @@ class AdaptadorGeoPulseMTR900Test {
         ClienteApiGps.usar(anterior);
     }
 
-    private static Bolsin bolsin(int numero) {
-        Bolsin bolsin = mock(Bolsin.class);
-        when(bolsin.getNumeroBolsin()).thenReturn(numero);
-        return bolsin;
-    }
 
     private void responder(int numero, String cuerpo) {
         when(clienteApiGps.consultar(eq(ServicioModeloGeoPulseMTR900.RUTA), eq(Map.of("numeroBolsin", numero)), eq(CLAVE)))
@@ -56,7 +50,7 @@ class AdaptadorGeoPulseMTR900Test {
     void adaptaLaMatrizAUnaFilaDeCuatroDatos() {
         responder(101, "[[101,-31.4201,-64.1888,\"2026-03-07T12:30\"]]");
 
-        String[][] filas = adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)});
+        String[][] filas = adaptador.obtenerDatosLocalizacion(new int[] {101});
 
         assertThat(filas).isDeepEqualTo(new String[][] {{"101", "-31.4201", "-64.1888", "2026-03-07T12:30"}});
     }
@@ -65,7 +59,7 @@ class AdaptadorGeoPulseMTR900Test {
     void aceptaLaFechaConSegundos() {
         responder(101, "[[101,-31.4201,-64.1888,\"2026-03-07T12:30:45\"]]");
 
-        String[][] filas = adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)});
+        String[][] filas = adaptador.obtenerDatosLocalizacion(new int[] {101});
 
         assertThat(filas[0][3]).isEqualTo("2026-03-07T12:30:45");
     }
@@ -78,7 +72,7 @@ class AdaptadorGeoPulseMTR900Test {
                 .thenThrow(new ConsultaGpsFallidaException("tiempo de espera agotado"));
         responder(101, "[[101,-31.4201,-64.1888,\"2026-03-07T12:30\"]]");
 
-        String[][] filas = adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(111), bolsin(112), bolsin(101)});
+        String[][] filas = adaptador.obtenerDatosLocalizacion(new int[] {111, 112, 101});
 
         assertThat(filas).hasNumberOfRows(1);
         assertThat(filas[0][0]).isEqualTo("101");
@@ -92,22 +86,22 @@ class AdaptadorGeoPulseMTR900Test {
         responder(104, "[[104,null,-64.1888,\"2026-03-07T12:30\"]]");
 
         assertThat(adaptador.obtenerDatosLocalizacion(
-                new Bolsin[] {bolsin(101), bolsin(102), bolsin(103), bolsin(104)})).isEmpty();
+                new int[] {101, 102, 103, 104})).isEmpty();
     }
 
     @Test
     void omiteLatitudFueraDeRango() {
         responder(101, "[[101,200,-64.1888,\"2026-03-07T12:30\"]]");
 
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)})).isEmpty();
+        assertThat(adaptador.obtenerDatosLocalizacion(new int[] {101})).isEmpty();
     }
 
     @Test
     void cadaConsultaEmpiezaSinFilasDeLaAnterior() {
         responder(101, "[[101,-31.4201,-64.1888,\"2026-03-07T12:30\"]]");
-        adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)});
+        adaptador.obtenerDatosLocalizacion(new int[] {101});
 
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[0])).isEmpty();
+        assertThat(adaptador.obtenerDatosLocalizacion(new int[0])).isEmpty();
     }
 
     @Test
@@ -115,7 +109,7 @@ class AdaptadorGeoPulseMTR900Test {
         responder(101, "[[101,-31.4201,-64.1888,\"2026-03-07T12:30\"]]");
         responder(102, "[[102,-32.9468,-60.6393,\"2026-03-07T12:31\"]]");
 
-        adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101), bolsin(102)});
+        adaptador.obtenerDatosLocalizacion(new int[] {101, 102});
 
         assertThat(adaptador.nroBolsines()).containsExactly(101, 102);
     }

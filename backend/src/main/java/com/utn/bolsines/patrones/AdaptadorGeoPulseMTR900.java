@@ -5,7 +5,6 @@ import java.util.Arrays;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.utn.bolsines.modelo.Bolsin;
 import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
 import com.utn.bolsines.servicio.ServicioModeloGeoPulseMTR900;
 
@@ -13,10 +12,10 @@ import com.utn.bolsines.servicio.ServicioModeloGeoPulseMTR900;
  * <i>Adapter</i> del modelo GeoPulse MTR-900 ({@code <<Adapter>> AdaptadorGeoPulseMTR900}
  * de la 2da entrega, D-27).
  *
- * <p>Se crea solo con la clave del modelo; la API no pide código de CM. Por
- * cada bolsín le pide el número, invoca {@code fetchCargoPositions()} de su
- * servicio, guarda la matriz y toma su primera fila. Es de uso único por
- * consulta (RF-014c).</p>
+ * <p>Se crea solo con la clave del modelo; la API no pide código de CM. Recibe
+ * los números de los bolsines (D-32); por cada uno invoca
+ * {@code fetchCargoPositions()} de su servicio, guarda la matriz y toma su
+ * primera fila. Es de uso único por consulta (RF-014c).</p>
  */
 public class AdaptadorGeoPulseMTR900 implements IAdaptadorGPS {
 
@@ -33,25 +32,22 @@ public class AdaptadorGeoPulseMTR900 implements IAdaptadorGPS {
     }
 
     @Override
-    public String[][] obtenerDatosLocalizacion(Bolsin[] bolsines) {
+    public String[][] obtenerDatosLocalizacion(int[] nroBolsines) {
         datosAdaptados = new String[0][];
-        nroBolsines = new int[0];
-        solicitarDatosUbicacionBolsin(bolsines);
+        this.nroBolsines = new int[0];
+        solicitarDatosUbicacionBolsin(nroBolsines);
         return datosAdaptados;
     }
 
+    /** Recorre los números (D-32) e invoca {@code fetchCargoPositions()} por cada uno. */
     @Override
-    public void solicitarDatosUbicacionBolsin(Bolsin[] bolsines) {
-        if (bolsines == null) {
+    public void solicitarDatosUbicacionBolsin(int[] nroBolsines) {
+        if (nroBolsines == null) {
             return;
         }
-        for (Bolsin bolsin : bolsines) {
-            if (bolsin == null) {
-                continue;
-            }
-            int nroBolsin = bolsin.getNumeroBolsin();
-            nroBolsines = Arrays.copyOf(nroBolsines, nroBolsines.length + 1);
-            nroBolsines[nroBolsines.length - 1] = nroBolsin;
+        for (int nroBolsin : nroBolsines) {
+            this.nroBolsines = Arrays.copyOf(this.nroBolsines, this.nroBolsines.length + 1);
+            this.nroBolsines[this.nroBolsines.length - 1] = nroBolsin;
             try {
                 respuestaServicio = servicioModeloGeoPulseMTR900.fetchCargoPositions(apiKey, nroBolsin);
             } catch (ConsultaGpsFallidaException error) {
@@ -61,6 +57,40 @@ public class AdaptadorGeoPulseMTR900 implements IAdaptadorGPS {
             adaptarDatosUbicacion();
         }
     }
+
+    // --- Versión anterior a D-32 (recibía Bolsin[] y le pedía el número a cada
+    // --- bolsín). Para volver a ella, descomentar y quitar los dos métodos de
+    // --- arriba; también cambiar IAdaptadorGPS (commit f927f57).
+    //
+    // @Override
+    // public String[][] obtenerDatosLocalizacion(Bolsin[] bolsines) {
+    //     datosAdaptados = new String[0][];
+    //     nroBolsines = new int[0];
+    //     solicitarDatosUbicacionBolsin(bolsines);
+    //     return datosAdaptados;
+    // }
+    //
+    // @Override
+    // public void solicitarDatosUbicacionBolsin(Bolsin[] bolsines) {
+    //     if (bolsines == null) {
+    //         return;
+    //     }
+    //     for (Bolsin bolsin : bolsines) {
+    //         if (bolsin == null) {
+    //             continue;
+    //         }
+    //         int nroBolsin = bolsin.getNumeroBolsin();
+    //         nroBolsines = Arrays.copyOf(nroBolsines, nroBolsines.length + 1);
+    //         nroBolsines[nroBolsines.length - 1] = nroBolsin;
+    //         try {
+    //             respuestaServicio = servicioModeloGeoPulseMTR900.fetchCargoPositions(apiKey, nroBolsin);
+    //         } catch (ConsultaGpsFallidaException error) {
+    //             LOG.warn("GeoPulse MTR-900 sin ubicación para el bolsín {}: {}", nroBolsin, error.getMessage());
+    //             continue;
+    //         }
+    //         adaptarDatosUbicacion();
+    //     }
+    // }
 
     @Override
     public void adaptarDatosUbicacion() {

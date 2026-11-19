@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.utn.bolsines.modelo.Bolsin;
 import com.utn.bolsines.patrones.IAdaptadorGPS;
 
 /**
@@ -51,11 +50,10 @@ class AdaptadorGpsSimulado implements IAdaptadorGPS {
     }
 
     @Override
-    public String[][] obtenerDatosLocalizacion(Bolsin[] bolsines) {
+    public String[][] obtenerDatosLocalizacion(int[] nroBolsines) {
         List<Integer> numeros = new ArrayList<>();
         List<String[]> filas = new ArrayList<>();
-        for (Bolsin bolsin : bolsines) {
-            int numero = bolsin.getNumeroBolsin();
+        for (int numero : nroBolsines) {
             numeros.add(numero);
             int vez = consultasPorBolsin.merge(numero, 1, Integer::sum);
             List<String[]> secuencia = respuestas.get(numero);
@@ -71,8 +69,8 @@ class AdaptadorGpsSimulado implements IAdaptadorGPS {
     }
 
     @Override
-    public void solicitarDatosUbicacionBolsin(Bolsin[] bolsines) {
-        obtenerDatosLocalizacion(bolsines);
+    public void solicitarDatosUbicacionBolsin(int[] nroBolsines) {
+        obtenerDatosLocalizacion(nroBolsines);
     }
 
     @Override

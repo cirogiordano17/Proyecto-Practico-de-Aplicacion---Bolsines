@@ -169,57 +169,62 @@ Cada atributo y cada método tiene un link a la línea donde está declarado. Vi
 | - | `destinoCMBolsinSeleccionado` | `ComisionMedica` | [L156](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L156) |
 | - | `emailGCM` | `String` | [L158](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L158) |
 | - | `adaptadorGPS` | `IAdaptadorGPS` | [L161](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L161) |
-| - | `ultimasUbicaciones` | `Map<Integer, InterfazGoogleMaps.Ubicacion>` | [L172](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L172) |
-| - | `gestorSesion` | `GestorSesion` | [L174](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L174) |
-| - | `empleadoRepository` | `EmpleadoRepository` | [L176](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L176) |
-| - | `bolsinRepository` | `BolsinRepository` | [L178](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L178) |
-| - | `remitoRepository` | `RemitoRepository` | [L180](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L180) |
-| - | `interfazCUNotificarUbicacionBolsin` | `InterfazCUNotificarUbicacionBolsin` | [L182](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L182) |
-| - | `interfazGoogleMaps` | `InterfazGoogleMaps` | [L184](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L184) |
-| - | `clock` | `Clock` | [L186](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L186) |
-| - | `gpsProperties` | `GpsProperties` | [L188](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L188) |
-| - | `sesionDelPedido` | `SesionDelPedido` | [L190](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L190) |
+| - | `nroBolsines` | `int[]` | [L164](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L164) |
+| - | `ultimasUbicaciones` | `Map<Integer, InterfazGoogleMaps.Ubicacion>` | [L175](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L175) |
+| - | `bolsinesAConsultar` | `Bolsin[]` | [L182](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L182) |
+| - | `gestorSesion` | `GestorSesion` | [L184](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L184) |
+| - | `empleadoRepository` | `EmpleadoRepository` | [L186](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L186) |
+| - | `bolsinRepository` | `BolsinRepository` | [L188](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L188) |
+| - | `remitoRepository` | `RemitoRepository` | [L190](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L190) |
+| - | `interfazCUNotificarUbicacionBolsin` | `InterfazCUNotificarUbicacionBolsin` | [L192](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L192) |
+| - | `interfazGoogleMaps` | `InterfazGoogleMaps` | [L194](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L194) |
+| - | `clock` | `Clock` | [L196](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L196) |
+| - | `gpsProperties` | `GpsProperties` | [L198](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L198) |
+| - | `sesionDelPedido` | `SesionDelPedido` | [L200](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L200) |
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `GestorConsultarSeguimientoBolsines` | `gestorSesion: GestorSesion`, `empleadoRepository: EmpleadoRepository`, `bolsinRepository: BolsinRepository`, `remitoRepository: RemitoRepository`, `interfazCUNotificarUbicacionBolsin: InterfazCUNotificarUbicacionBolsin`, `interfazGoogleMaps: InterfazGoogleMaps`, `clock: Clock`, `gpsProperties: GpsProperties`, `sesionDelPedido: SesionDelPedido` | *(constructor)* | [L192](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L192) |
-| + | `tomarOpcionConsultarUbicacionBolsines` | — | `ResultadoConsulta` | [L221](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L221) |
-| + | `comprobarEBLogueadoYBuscarSuCM` | — | `void` | [L246](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L246) |
-| + | `obtenerBolsinesCMUsuarioLogueado` | — | `void` | [L279](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L279) |
-| + | `obtenerBolsinesEnviados` | — | `void` | [L296](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L296) |
-| + | `solicitarDatosLocalizacion` | — | `void` | [L318](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L318) |
-| + | `crearAdaptadorGPS` | — | `void` | [L337](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L337) |
-| + | `reintentarDatosLocalizacion` | `numeros: List<Integer>` | `ResultadoUbicaciones` | [L364](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L364) |
-| + | `obtenerMapa` | `ubicaciones: List<InterfazGoogleMaps.Ubicacion>` | `InterfazGoogleMaps.Mapa` | [L388](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L388) |
-| + | `tomarSeleccionBolsinYFiltros` | `precinto: String`, `codigoCmDestino: String` | `ResultadoConsulta` | [L410](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L410) |
-| + | `tomarConfirmacion` | `numeroBolsin: int` | `ResultadoNotificacion` | [L438](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L438) |
-| + | `notificarGCMDestino` | — | `ResultadoNotificacion` | [L455](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L455) |
-| + | `informarEjecucionExitosa` | — | `String` | [L490](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L490) |
-| + | `finCU` | — | `void` | [L502](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L502) |
-| ~ | `adaptadorGPS` | — | `IAdaptadorGPS` | [L525](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L525) |
-| ~ | `usarAdaptadorGPS` | `adaptador: IAdaptadorGPS` | `void` | [L530](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L530) |
-| - | `prepararNotificacion` | `numeroBolsin: int` | `void` | [L534](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L534) |
-| - | `buscarEmailGCMDestino` | — | `String` | [L560](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L560) |
-| - | `exigirNumeros` | `numeros: List<Integer>` | `List<Integer>` | [L575](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L575) |
-| - | `bolsinEnTransito` | `numero: int` | `Bolsin` | [L593](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L593) |
-| - | `armarResultadoUbicaciones` | `numeros: List<Integer>` | `ResultadoUbicaciones` | [L607](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L607) |
-| - | `ubicacionesDeLasFilas` | `pedidos: List<Integer>` | `Map<Integer, InterfazGoogleMaps.Ubicacion>` | [L633](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L633) |
-| - | `ubicacionDe` | `bolsin: Bolsin` | `InterfazGoogleMaps.Ubicacion` | [L644](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L644) |
-| - | `aUbicacion` *(static)* | `fila: String[]` | `InterfazGoogleMaps.Ubicacion` | [L663](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L663) |
-| - | `documentacionDe` | `numeroBolsin: int` | `List<DocumentoResumen>` | [L675](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L675) |
-| - | `armarResultadoConsulta` | `filtrados: List<Bolsin>`, `precintoNormalizado: String`, `cmDestino: String`, `ubicaciones: ResultadoUbicaciones` | `ResultadoConsulta` | [L691](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L691) |
-| - | `resumirBolsin` | `bolsin: Bolsin` | `BolsinResumen` | [L709](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L709) |
-| - | `comisionesDestino` | — | `List<ComisionResumen>` | [L717](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L717) |
-| - | `resumirComision` | `comision: ComisionMedica` | `ComisionResumen` | [L731](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L731) |
-| - | `nombreDe` | `comision: ComisionMedica` | `String` | [L735](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L735) |
-| - | `codigoDe` | `comision: ComisionMedica` | `String` | [L739](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L739) |
-| - | `contarCambiosVigentes` | `bolsin: Bolsin` | `long` | [L743](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L743) |
-| - | `normalizarPrecinto` | `precinto: String` | `String` | [L754](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L754) |
-| - | `precintoVigente` | `bolsin: Bolsin` | `String` | [L767](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L767) |
-| - | `normalizarCodigoCM` | `codigo: String` | `String` | [L776](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L776) |
-| - | `mensajeUbicaciones` | `obtenidas: int`, `sinUbicacion: int` | `String` | [L780](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L780) |
+| + | `GestorConsultarSeguimientoBolsines` | `gestorSesion: GestorSesion`, `empleadoRepository: EmpleadoRepository`, `bolsinRepository: BolsinRepository`, `remitoRepository: RemitoRepository`, `interfazCUNotificarUbicacionBolsin: InterfazCUNotificarUbicacionBolsin`, `interfazGoogleMaps: InterfazGoogleMaps`, `clock: Clock`, `gpsProperties: GpsProperties`, `sesionDelPedido: SesionDelPedido` | *(constructor)* | [L202](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L202) |
+| + | `tomarOpcionConsultarUbicacionBolsines` | — | `ResultadoConsulta` | [L231](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L231) |
+| + | `comprobarEBLogueadoYBuscarSuCM` | — | `void` | [L256](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L256) |
+| + | `obtenerBolsinesCMUsuarioLogueado` | — | `void` | [L289](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L289) |
+| + | `obtenerBolsinesEnviados` | — | `void` | [L306](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L306) |
+| + | `solicitarDatosLocalizacion` | — | `void` | [L328](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L328) |
+| - | `consultarGPS` | — | `void` | [L340](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L340) |
+| + | `obtenerNroBolsin` | `bolsines: Bolsin[]` | `int[]` | [L358](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L358) |
+| - | `obtenerCodigoCMDestino` | `bolsines: Bolsin[]` | `String[]` | [L371](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L371) |
+| + | `crearAdaptadorGPS` | — | `void` | [L389](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L389) |
+| + | `reintentarDatosLocalizacion` | `numeros: List<Integer>` | `ResultadoUbicaciones` | [L417](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L417) |
+| + | `obtenerMapa` | `ubicaciones: List<InterfazGoogleMaps.Ubicacion>` | `InterfazGoogleMaps.Mapa` | [L436](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L436) |
+| + | `tomarSeleccionBolsinYFiltros` | `precinto: String`, `codigoCmDestino: String` | `ResultadoConsulta` | [L458](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L458) |
+| + | `tomarConfirmacion` | `numeroBolsin: int` | `ResultadoNotificacion` | [L486](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L486) |
+| + | `notificarGCMDestino` | — | `ResultadoNotificacion` | [L503](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L503) |
+| + | `informarEjecucionExitosa` | — | `String` | [L538](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L538) |
+| + | `finCU` | — | `void` | [L550](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L550) |
+| ~ | `adaptadorGPS` | — | `IAdaptadorGPS` | [L575](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L575) |
+| ~ | `usarAdaptadorGPS` | `adaptador: IAdaptadorGPS` | `void` | [L580](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L580) |
+| - | `prepararNotificacion` | `numeroBolsin: int` | `void` | [L584](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L584) |
+| - | `buscarEmailGCMDestino` | — | `String` | [L610](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L610) |
+| - | `exigirNumeros` | `numeros: List<Integer>` | `List<Integer>` | [L625](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L625) |
+| - | `bolsinEnTransito` | `numero: int` | `Bolsin` | [L643](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L643) |
+| - | `armarResultadoUbicaciones` | `numeros: List<Integer>` | `ResultadoUbicaciones` | [L657](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L657) |
+| - | `ubicacionesDeLasFilas` | `pedidos: List<Integer>` | `Map<Integer, InterfazGoogleMaps.Ubicacion>` | [L683](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L683) |
+| - | `ubicacionDe` | `bolsin: Bolsin` | `InterfazGoogleMaps.Ubicacion` | [L694](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L694) |
+| - | `aUbicacion` *(static)* | `fila: String[]` | `InterfazGoogleMaps.Ubicacion` | [L712](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L712) |
+| - | `documentacionDe` | `numeroBolsin: int` | `List<DocumentoResumen>` | [L724](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L724) |
+| - | `armarResultadoConsulta` | `filtrados: List<Bolsin>`, `precintoNormalizado: String`, `cmDestino: String`, `ubicaciones: ResultadoUbicaciones` | `ResultadoConsulta` | [L740](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L740) |
+| - | `resumirBolsin` | `bolsin: Bolsin` | `BolsinResumen` | [L758](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L758) |
+| - | `comisionesDestino` | — | `List<ComisionResumen>` | [L766](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L766) |
+| - | `resumirComision` | `comision: ComisionMedica` | `ComisionResumen` | [L780](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L780) |
+| - | `nombreDe` | `comision: ComisionMedica` | `String` | [L784](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L784) |
+| - | `codigoDe` | `comision: ComisionMedica` | `String` | [L788](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L788) |
+| - | `contarCambiosVigentes` | `bolsin: Bolsin` | `long` | [L792](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L792) |
+| - | `normalizarPrecinto` | `precinto: String` | `String` | [L803](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L803) |
+| - | `precintoVigente` | `bolsin: Bolsin` | `String` | [L816](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L816) |
+| - | `normalizarCodigoCM` | `codigo: String` | `String` | [L825](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L825) |
+| - | `mensajeUbicaciones` | `obtenidas: int`, `sinUbicacion: int` | `String` | [L829](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L829) |
 
 <details><summary>Constantes (static)</summary>
 
@@ -244,174 +249,174 @@ Cada atributo y cada método tiene un link a la línea donde está declarado. Vi
 <a id="gestorconsultarseguimientobolsines-comisionresumen"></a>
 ### GestorConsultarSeguimientoBolsines.ComisionResumen «record»
 
-`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:797](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L797)
+`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:846](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L846)
 
 **Atributos**
 
 | Vis. | Atributo | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `codigo` | `String` | [L797](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L797) |
-| - | `nombre` | `String` | [L797](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L797) |
+| - | `codigo` | `String` | [L846](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L846) |
+| - | `nombre` | `String` | [L846](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L846) |
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `codigo` | — | `String` | [L797](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L797) *(record)* |
-| + | `nombre` | — | `String` | [L797](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L797) *(record)* |
+| + | `codigo` | — | `String` | [L846](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L846) *(record)* |
+| + | `nombre` | — | `String` | [L846](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L846) *(record)* |
 
 <a id="gestorconsultarseguimientobolsines-bolsinresumen"></a>
 ### GestorConsultarSeguimientoBolsines.BolsinResumen «record»
 
-`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:801](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L801)
+`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:850](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L850)
 
 **Atributos**
 
 | Vis. | Atributo | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `numeroBolsin` | `int` | [L801](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L801) |
-| - | `numeroPrecinto` | `String` | [L801](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L801) |
-| - | `cmOrigen` | `ComisionResumen` | [L801](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L801) |
-| - | `cmDestino` | `ComisionResumen` | [L802](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L802) |
-| - | `estado` | `String` | [L802](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L802) |
-| - | `fechaHoraUltimoCambio` | `LocalDateTime` | [L802](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L802) |
+| - | `numeroBolsin` | `int` | [L850](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L850) |
+| - | `numeroPrecinto` | `String` | [L850](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L850) |
+| - | `cmOrigen` | `ComisionResumen` | [L850](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L850) |
+| - | `cmDestino` | `ComisionResumen` | [L851](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L851) |
+| - | `estado` | `String` | [L851](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L851) |
+| - | `fechaHoraUltimoCambio` | `LocalDateTime` | [L851](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L851) |
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `numeroBolsin` | — | `int` | [L801](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L801) *(record)* |
-| + | `numeroPrecinto` | — | `String` | [L801](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L801) *(record)* |
-| + | `cmOrigen` | — | `ComisionResumen` | [L801](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L801) *(record)* |
-| + | `cmDestino` | — | `ComisionResumen` | [L802](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L802) *(record)* |
-| + | `estado` | — | `String` | [L802](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L802) *(record)* |
-| + | `fechaHoraUltimoCambio` | — | `LocalDateTime` | [L802](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L802) *(record)* |
+| + | `numeroBolsin` | — | `int` | [L850](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L850) *(record)* |
+| + | `numeroPrecinto` | — | `String` | [L850](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L850) *(record)* |
+| + | `cmOrigen` | — | `ComisionResumen` | [L850](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L850) *(record)* |
+| + | `cmDestino` | — | `ComisionResumen` | [L851](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L851) *(record)* |
+| + | `estado` | — | `String` | [L851](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L851) *(record)* |
+| + | `fechaHoraUltimoCambio` | — | `LocalDateTime` | [L851](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L851) *(record)* |
 
 <a id="gestorconsultarseguimientobolsines-filtrosaplicados"></a>
 ### GestorConsultarSeguimientoBolsines.FiltrosAplicados «record»
 
-`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:806](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L806)
+`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:855](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L855)
 
 **Atributos**
 
 | Vis. | Atributo | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `precinto` | `String` | [L806](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L806) |
-| - | `cmDestino` | `String` | [L806](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L806) |
+| - | `precinto` | `String` | [L855](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L855) |
+| - | `cmDestino` | `String` | [L855](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L855) |
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `precinto` | — | `String` | [L806](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L806) *(record)* |
-| + | `cmDestino` | — | `String` | [L806](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L806) *(record)* |
+| + | `precinto` | — | `String` | [L855](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L855) *(record)* |
+| + | `cmDestino` | — | `String` | [L855](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L855) *(record)* |
 
 <a id="gestorconsultarseguimientobolsines-resultadoconsulta"></a>
 ### GestorConsultarSeguimientoBolsines.ResultadoConsulta «record»
 
-`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:814](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L814)
+`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:863](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L863)
 
 **Atributos**
 
 | Vis. | Atributo | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `cm` | `ComisionResumen` | [L814](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L814) |
-| - | `total` | `int` | [L814](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L814) |
-| - | `mostrados` | `int` | [L814](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L814) |
-| - | `filtros` | `FiltrosAplicados` | [L815](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L815) |
-| - | `comisionesDestino` | `List<ComisionResumen>` | [L815](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L815) |
-| - | `bolsines` | `List<BolsinResumen>` | [L816](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L816) |
-| - | `ubicaciones` | `ResultadoUbicaciones` | [L816](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L816) |
-| - | `mensaje` | `String` | [L817](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L817) |
+| - | `cm` | `ComisionResumen` | [L863](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L863) |
+| - | `total` | `int` | [L863](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L863) |
+| - | `mostrados` | `int` | [L863](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L863) |
+| - | `filtros` | `FiltrosAplicados` | [L864](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L864) |
+| - | `comisionesDestino` | `List<ComisionResumen>` | [L864](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L864) |
+| - | `bolsines` | `List<BolsinResumen>` | [L865](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L865) |
+| - | `ubicaciones` | `ResultadoUbicaciones` | [L865](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L865) |
+| - | `mensaje` | `String` | [L866](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L866) |
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `cm` | — | `ComisionResumen` | [L814](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L814) *(record)* |
-| + | `total` | — | `int` | [L814](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L814) *(record)* |
-| + | `mostrados` | — | `int` | [L814](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L814) *(record)* |
-| + | `filtros` | — | `FiltrosAplicados` | [L815](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L815) *(record)* |
-| + | `comisionesDestino` | — | `List<ComisionResumen>` | [L815](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L815) *(record)* |
-| + | `bolsines` | — | `List<BolsinResumen>` | [L816](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L816) *(record)* |
-| + | `ubicaciones` | — | `ResultadoUbicaciones` | [L816](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L816) *(record)* |
-| + | `mensaje` | — | `String` | [L817](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L817) *(record)* |
+| + | `cm` | — | `ComisionResumen` | [L863](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L863) *(record)* |
+| + | `total` | — | `int` | [L863](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L863) *(record)* |
+| + | `mostrados` | — | `int` | [L863](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L863) *(record)* |
+| + | `filtros` | — | `FiltrosAplicados` | [L864](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L864) *(record)* |
+| + | `comisionesDestino` | — | `List<ComisionResumen>` | [L864](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L864) *(record)* |
+| + | `bolsines` | — | `List<BolsinResumen>` | [L865](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L865) *(record)* |
+| + | `ubicaciones` | — | `ResultadoUbicaciones` | [L865](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L865) *(record)* |
+| + | `mensaje` | — | `String` | [L866](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L866) *(record)* |
 
 <a id="gestorconsultarseguimientobolsines-sinubicacionresumen"></a>
 ### GestorConsultarSeguimientoBolsines.SinUbicacionResumen «record»
 
-`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:824](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L824)
+`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:873](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L873)
 
 **Atributos**
 
 | Vis. | Atributo | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `numeroBolsin` | `int` | [L824](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L824) |
+| - | `numeroBolsin` | `int` | [L873](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L873) |
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `numeroBolsin` | — | `int` | [L824](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L824) *(record)* |
+| + | `numeroBolsin` | — | `int` | [L873](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L873) *(record)* |
 
 <a id="gestorconsultarseguimientobolsines-resultadoubicaciones"></a>
 ### GestorConsultarSeguimientoBolsines.ResultadoUbicaciones «record»
 
-`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:828](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L828)
+`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:877](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L877)
 
 **Atributos**
 
 | Vis. | Atributo | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `ubicaciones` | `List<InterfazGoogleMaps.Ubicacion>` | [L828](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L828) |
-| - | `sinUbicacion` | `List<SinUbicacionResumen>` | [L829](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L829) |
-| - | `mapa` | `InterfazGoogleMaps.Mapa` | [L830](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L830) |
-| - | `mensaje` | `String` | [L830](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L830) |
+| - | `ubicaciones` | `List<InterfazGoogleMaps.Ubicacion>` | [L877](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L877) |
+| - | `sinUbicacion` | `List<SinUbicacionResumen>` | [L878](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L878) |
+| - | `mapa` | `InterfazGoogleMaps.Mapa` | [L879](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L879) |
+| - | `mensaje` | `String` | [L879](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L879) |
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `ubicaciones` | — | `List<InterfazGoogleMaps.Ubicacion>` | [L828](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L828) *(record)* |
-| + | `sinUbicacion` | — | `List<SinUbicacionResumen>` | [L829](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L829) *(record)* |
-| + | `mapa` | — | `InterfazGoogleMaps.Mapa` | [L830](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L830) *(record)* |
-| + | `mensaje` | — | `String` | [L830](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L830) *(record)* |
+| + | `ubicaciones` | — | `List<InterfazGoogleMaps.Ubicacion>` | [L877](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L877) *(record)* |
+| + | `sinUbicacion` | — | `List<SinUbicacionResumen>` | [L878](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L878) *(record)* |
+| + | `mapa` | — | `InterfazGoogleMaps.Mapa` | [L879](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L879) *(record)* |
+| + | `mensaje` | — | `String` | [L879](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L879) *(record)* |
 
 <a id="gestorconsultarseguimientobolsines-resultadonotificacion"></a>
 ### GestorConsultarSeguimientoBolsines.ResultadoNotificacion «record»
 
-`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:834](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L834)
+`com.utn.bolsines.gestor` · record · [GestorConsultarSeguimientoBolsines.java:883](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L883)
 
 **Atributos**
 
 | Vis. | Atributo | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `destinatario` | `String` | [L834](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L834) |
-| - | `numeroBolsin` | `int` | [L834](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L834) |
-| - | `fechaHora` | `LocalDateTime` | [L834](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L834) |
-| - | `mensaje` | `String` | [L835](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L835) |
+| - | `destinatario` | `String` | [L883](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L883) |
+| - | `numeroBolsin` | `int` | [L883](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L883) |
+| - | `fechaHora` | `LocalDateTime` | [L883](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L883) |
+| - | `mensaje` | `String` | [L884](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L884) |
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `destinatario` | — | `String` | [L834](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L834) *(record)* |
-| + | `numeroBolsin` | — | `int` | [L834](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L834) *(record)* |
-| + | `fechaHora` | — | `LocalDateTime` | [L834](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L834) *(record)* |
-| + | `mensaje` | — | `String` | [L835](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L835) *(record)* |
+| + | `destinatario` | — | `String` | [L883](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L883) *(record)* |
+| + | `numeroBolsin` | — | `int` | [L883](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L883) *(record)* |
+| + | `fechaHora` | — | `LocalDateTime` | [L883](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L883) *(record)* |
+| + | `mensaje` | — | `String` | [L884](../backend/src/main/java/com/utn/bolsines/gestor/GestorConsultarSeguimientoBolsines.java#L884) *(record)* |
 
 <a id="iadaptadorgps"></a>
 ### IAdaptadorGPS «Interface»
 
-`com.utn.bolsines.patrones` · interface · [IAdaptadorGPS.java:13](../backend/src/main/java/com/utn/bolsines/patrones/IAdaptadorGPS.java#L13)
+`com.utn.bolsines.patrones` · interface · [IAdaptadorGPS.java:12](../backend/src/main/java/com/utn/bolsines/patrones/IAdaptadorGPS.java#L12)
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `obtenerDatosLocalizacion` | `bolsines: Bolsin[]` | `String[][]` | [L16](../backend/src/main/java/com/utn/bolsines/patrones/IAdaptadorGPS.java#L16) |
-| + | `solicitarDatosUbicacionBolsin` | `bolsines: Bolsin[]` | `void` | [L19](../backend/src/main/java/com/utn/bolsines/patrones/IAdaptadorGPS.java#L19) |
-| + | `adaptarDatosUbicacion` | — | `void` | [L22](../backend/src/main/java/com/utn/bolsines/patrones/IAdaptadorGPS.java#L22) |
+| + | `obtenerDatosLocalizacion` | `nroBolsines: int[]` | `String[][]` | [L15](../backend/src/main/java/com/utn/bolsines/patrones/IAdaptadorGPS.java#L15) |
+| + | `solicitarDatosUbicacionBolsin` | `nroBolsines: int[]` | `void` | [L18](../backend/src/main/java/com/utn/bolsines/patrones/IAdaptadorGPS.java#L18) |
+| + | `adaptarDatosUbicacion` | — | `void` | [L21](../backend/src/main/java/com/utn/bolsines/patrones/IAdaptadorGPS.java#L21) |
 
 <a id="adaptadorxtr4500l"></a>
 ### AdaptadorXTR4500L «Adapter»
@@ -434,13 +439,13 @@ Cada atributo y cada método tiene un link a la línea donde está declarado. Vi
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
 | + | `AdaptadorXTR4500L` | `apiKey: String`, `codigoCMOrigen: String` | *(constructor)* | [L37](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L37) |
-| + | `obtenerDatosLocalizacion` | `bolsines: Bolsin[]` | `String[][]` | [L43](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L43) |
-| + | `solicitarDatosUbicacionBolsin` | `bolsines: Bolsin[]` | `void` | [L51](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L51) |
-| + | `adaptarDatosUbicacion` | — | `void` | [L73](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L73) |
-| ~ | `nroBolsines` | — | `int[]` | [L90](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L90) |
-| ~ | `codigoCMOrigen` | — | `String` | [L95](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L95) |
-| - | `primerItem` *(static)* | `respuesta: String` | `JsonNode` | [L99](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L99) |
-| - | `texto` *(static)* | `nodo: JsonNode`, `campo: String` | `String` | [L108](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L108) |
+| + | `obtenerDatosLocalizacion` | `nroBolsines: int[]` | `String[][]` | [L43](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L43) |
+| + | `solicitarDatosUbicacionBolsin` | `nroBolsines: int[]` | `void` | [L57](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L57) |
+| + | `adaptarDatosUbicacion` | — | `void` | [L109](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L109) |
+| ~ | `nroBolsines` | — | `int[]` | [L126](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L126) |
+| ~ | `codigoCMOrigen` | — | `String` | [L131](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L131) |
+| - | `primerItem` *(static)* | `respuesta: String` | `JsonNode` | [L135](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L135) |
+| - | `texto` *(static)* | `nodo: JsonNode`, `campo: String` | `String` | [L144](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorXTR4500L.java#L144) |
 
 <details><summary>Constantes (static)</summary>
 
@@ -454,68 +459,68 @@ Cada atributo y cada método tiene un link a la línea donde está declarado. Vi
 <a id="adaptadornavtrackqx7a"></a>
 ### AdaptadorNavTrackQX7A «Adapter»
 
-`com.utn.bolsines.patrones` · class · [AdaptadorNavTrackQX7A.java:23](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L23) · `implements IAdaptadorGPS`
+`com.utn.bolsines.patrones` · class · [AdaptadorNavTrackQX7A.java:24](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L24) · `implements IAdaptadorGPS`
 
 **Atributos**
 
 | Vis. | Atributo | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `apiKey` | `String` | [L27](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L27) |
-| - | `codigoCMDestino` | `String[]` | [L28](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L28) |
-| - | `nroBolsines` | `int[]` | [L29](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L29) |
-| - | `respuestaServicio` | `String` | [L30](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L30) |
-| - | `datosAdaptados` | `String[][]` | [L31](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L31) |
-| - | `servicioModeloNavTrackQX7A` | `ServicioModeloNavTrackQX7A` | [L32](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L32) |
+| - | `apiKey` | `String` | [L28](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L28) |
+| - | `codigoCMDestino` | `String[]` | [L29](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L29) |
+| - | `nroBolsines` | `int[]` | [L30](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L30) |
+| - | `respuestaServicio` | `String` | [L31](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L31) |
+| - | `datosAdaptados` | `String[][]` | [L32](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L32) |
+| - | `servicioModeloNavTrackQX7A` | `ServicioModeloNavTrackQX7A` | [L33](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L33) |
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `AdaptadorNavTrackQX7A` | `apiKey: String` | *(constructor)* | [L34](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L34) |
-| + | `obtenerDatosLocalizacion` | `bolsines: Bolsin[]` | `String[][]` | [L39](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L39) |
-| + | `solicitarDatosUbicacionBolsin` | `bolsines: Bolsin[]` | `void` | [L48](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L48) |
-| + | `adaptarDatosUbicacion` | — | `void` | [L73](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L73) |
-| ~ | `nroBolsines` | — | `int[]` | [L92](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L92) |
-| ~ | `codigoCMDestino` | — | `String[]` | [L97](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L97) |
+| + | `AdaptadorNavTrackQX7A` | `apiKey: String`, `codigoCMDestino: String[]` | *(constructor)* | [L40](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L40) |
+| + | `obtenerDatosLocalizacion` | `nroBolsines: int[]` | `String[][]` | [L46](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L46) |
+| + | `solicitarDatosUbicacionBolsin` | `nroBolsines: int[]` | `void` | [L59](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L59) |
+| + | `adaptarDatosUbicacion` | — | `void` | [L126](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L126) |
+| ~ | `nroBolsines` | — | `int[]` | [L145](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L145) |
+| ~ | `codigoCMDestino` | — | `String[]` | [L150](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L150) |
 
 <details><summary>Constantes (static)</summary>
 
 | Vis. | Constante | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `LOG` | `Logger` | [L25](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L25) |
+| - | `LOG` | `Logger` | [L26](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorNavTrackQX7A.java#L26) |
 
 </details>
 
 <a id="adaptadorgeopulsemtr900"></a>
 ### AdaptadorGeoPulseMTR900 «Adapter»
 
-`com.utn.bolsines.patrones` · class · [AdaptadorGeoPulseMTR900.java:21](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L21) · `implements IAdaptadorGPS`
+`com.utn.bolsines.patrones` · class · [AdaptadorGeoPulseMTR900.java:20](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L20) · `implements IAdaptadorGPS`
 
 **Atributos**
 
 | Vis. | Atributo | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `apiKey` | `String` | [L25](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L25) |
-| - | `nroBolsines` | `int[]` | [L26](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L26) |
-| - | `respuestaServicio` | `String[][]` | [L27](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L27) |
-| - | `datosAdaptados` | `String[][]` | [L28](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L28) |
-| - | `servicioModeloGeoPulseMTR900` | `ServicioModeloGeoPulseMTR900` | [L29](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L29) |
+| - | `apiKey` | `String` | [L24](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L24) |
+| - | `nroBolsines` | `int[]` | [L25](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L25) |
+| - | `respuestaServicio` | `String[][]` | [L26](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L26) |
+| - | `datosAdaptados` | `String[][]` | [L27](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L27) |
+| - | `servicioModeloGeoPulseMTR900` | `ServicioModeloGeoPulseMTR900` | [L28](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L28) |
 
 **Métodos**
 
 | Vis. | Método | Parámetros | Retorno | Código |
 | :-: | --- | --- | --- | --- |
-| + | `AdaptadorGeoPulseMTR900` | `apiKey: String` | *(constructor)* | [L31](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L31) |
-| + | `obtenerDatosLocalizacion` | `bolsines: Bolsin[]` | `String[][]` | [L36](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L36) |
-| + | `solicitarDatosUbicacionBolsin` | `bolsines: Bolsin[]` | `void` | [L44](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L44) |
-| + | `adaptarDatosUbicacion` | — | `void` | [L66](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L66) |
-| ~ | `nroBolsines` | — | `int[]` | [L82](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L82) |
+| + | `AdaptadorGeoPulseMTR900` | `apiKey: String` | *(constructor)* | [L30](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L30) |
+| + | `obtenerDatosLocalizacion` | `nroBolsines: int[]` | `String[][]` | [L35](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L35) |
+| + | `solicitarDatosUbicacionBolsin` | `nroBolsines: int[]` | `void` | [L44](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L44) |
+| + | `adaptarDatosUbicacion` | — | `void` | [L96](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L96) |
+| ~ | `nroBolsines` | — | `int[]` | [L112](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L112) |
 
 <details><summary>Constantes (static)</summary>
 
 | Vis. | Constante | Tipo | Código |
 | :-: | --- | --- | --- |
-| - | `LOG` | `Logger` | [L23](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L23) |
+| - | `LOG` | `Logger` | [L22](../backend/src/main/java/com/utn/bolsines/patrones/AdaptadorGeoPulseMTR900.java#L22) |
 
 </details>
 

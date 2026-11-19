@@ -12,7 +12,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.utn.bolsines.modelo.Bolsin;
 import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.ServicioModeloNavTrackQX7A;
 import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
@@ -35,7 +34,7 @@ class AdaptadorNavTrackQX7ATest {
         anterior = ClienteApiGps.actualONulo();
         clienteApiGps = mock(ClienteApiGps.class);
         ClienteApiGps.usar(clienteApiGps);
-        adaptador = new AdaptadorNavTrackQX7A(CLAVE);
+        adaptador = new AdaptadorNavTrackQX7A(CLAVE, new String[0]);
     }
 
     @AfterEach
@@ -43,11 +42,10 @@ class AdaptadorNavTrackQX7ATest {
         ClienteApiGps.usar(anterior);
     }
 
-    private static Bolsin bolsin(int numero, String cmDestino) {
-        Bolsin bolsin = mock(Bolsin.class);
-        when(bolsin.getNumeroBolsin()).thenReturn(numero);
-        when(bolsin.obtenerCodigoCMDestino()).thenReturn(cmDestino);
-        return bolsin;
+    /** Crea el adaptador con los destinos alineados con los números y consulta (D-32). */
+    private String[][] consultar(int[] nroBolsines, String... codigosCMDestino) {
+        adaptador = new AdaptadorNavTrackQX7A(CLAVE, codigosCMDestino);
+        return adaptador.obtenerDatosLocalizacion(nroBolsines);
     }
 
     private void responder(int numero, String cmDestino, String cuerpo) {
@@ -60,18 +58,17 @@ class AdaptadorNavTrackQX7ATest {
     void adaptaElTextoSinSegundosAUnaFilaDeCuatroDatos() {
         responder(101, "CM-ROS-02", "101,-31.4201,-64.1888,2026-03-07T12:30");
 
-        String[][] filas = adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101, "CM-ROS-02")});
+        String[][] filas = consultar(new int[] {101}, "CM-ROS-02");
 
         assertThat(filas).isDeepEqualTo(new String[][] {{"101", "-31.4201", "-64.1888", "2026-03-07T12:30"}});
     }
 
     @Test
-    void pideElCodigoDeCMDestinoACadaBolsin() {
+    void usaElCodigoDeCMDestinoDeLaMismaPosicionQueElNumero() {
         responder(101, "CM-ROS-02", "101,-31.4201,-64.1888,2026-03-07T12:30");
         responder(102, "CM-MDZ-03", "102,-32.9468,-60.6393,2026-03-07T12:32:15");
 
-        String[][] filas = adaptador.obtenerDatosLocalizacion(
-                new Bolsin[] {bolsin(101, "CM-ROS-02"), bolsin(102, "CM-MDZ-03")});
+        String[][] filas = consultar(new int[] {101, 102}, "CM-ROS-02", "CM-MDZ-03");
 
         assertThat(filas).hasNumberOfRows(2);
         verify(clienteApiGps).consultar(ServicioModeloNavTrackQX7A.RUTA,
@@ -85,8 +82,7 @@ class AdaptadorNavTrackQX7ATest {
                 .thenThrow(new ConsultaGpsFallidaException("HTTP 404"));
         responder(102, "CM-MDZ-03", "102,-32.9468,-60.6393,2026-03-07T12:32:15");
 
-        String[][] filas = adaptador.obtenerDatosLocalizacion(
-                new Bolsin[] {bolsin(101, "CM-MDZ-03"), bolsin(102, "CM-MDZ-03")});
+        String[][] filas = consultar(new int[] {101, 102}, "CM-MDZ-03", "CM-MDZ-03");
 
         assertThat(filas).hasNumberOfRows(1);
         assertThat(filas[0][0]).isEqualTo("102");
@@ -98,8 +94,7 @@ class AdaptadorNavTrackQX7ATest {
         responder(102, "CM-ROS-02", "102,-31.4201,-64.1888,2026-03-07T12:30,extra");
         responder(103, "CM-ROS-02", "   ");
 
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[] {
-                bolsin(101, "CM-ROS-02"), bolsin(102, "CM-ROS-02"), bolsin(103, "CM-ROS-02")})).isEmpty();
+        assertThat(consultar(new int[] {101, 102, 103}, "CM-ROS-02", "CM-ROS-02", "CM-ROS-02")).isEmpty();
     }
 
     @Test
@@ -107,24 +102,34 @@ class AdaptadorNavTrackQX7ATest {
         responder(101, "CM-ROS-02", "101,-31.4201,-200,2026-03-07T12:30");
         responder(102, "CM-ROS-02", "999,-31.4201,-64.1888,2026-03-07T12:30");
 
-        assertThat(adaptador.obtenerDatosLocalizacion(
-                new Bolsin[] {bolsin(101, "CM-ROS-02"), bolsin(102, "CM-ROS-02")})).isEmpty();
+        assertThat(consultar(new int[] {101, 102}, "CM-ROS-02", "CM-ROS-02")).isEmpty();
     }
 
     @Test
     void cadaConsultaEmpiezaSinFilasDeLaAnterior() {
         responder(101, "CM-ROS-02", "101,-31.4201,-64.1888,2026-03-07T12:30");
-        adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101, "CM-ROS-02")});
+        consultar(new int[] {101}, "CM-ROS-02");
 
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[0])).isEmpty();
+        assertThat(adaptador.obtenerDatosLocalizacion(new int[0])).isEmpty();
     }
 
     @Test
-    void guardaElNumeroYElCodigoDeCMDestinoDeCadaBolsinRecorrido() {
+    void unNumeroSinCodigoDeCMDestinoNoSeConsultaYQuedaSinUbicacion() {
+        responder(101, "CM-ROS-02", "101,-31.4201,-64.1888,2026-03-07T12:30");
+
+        String[][] filas = consultar(new int[] {101, 102}, "CM-ROS-02");
+
+        assertThat(filas).hasNumberOfRows(1);
+        assertThat(filas[0][0]).isEqualTo("101");
+        assertThat(adaptador.nroBolsines()).containsExactly(101, 102);
+    }
+
+    @Test
+    void guardaLosNumerosRecorridosYLosCodigosDeCMDestinoRecibidos() {
         responder(101, "CM-ROS-02", "101,-31.4201,-64.1888,2026-03-07T12:30");
         responder(102, "CM-MDZ-03", "102,-32.8895,-68.8458,2026-03-07T12:31");
 
-        adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101, "CM-ROS-02"), bolsin(102, "CM-MDZ-03")});
+        consultar(new int[] {101, 102}, "CM-ROS-02", "CM-MDZ-03");
 
         assertThat(adaptador.nroBolsines()).containsExactly(101, 102);
         assertThat(adaptador.codigoCMDestino()).containsExactly("CM-ROS-02", "CM-MDZ-03");

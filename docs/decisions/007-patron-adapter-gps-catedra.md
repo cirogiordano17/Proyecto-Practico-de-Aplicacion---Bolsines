@@ -13,7 +13,7 @@ La API de la cátedra expone tres operaciones con tres formatos distintos, una c
 
 ## Opciones consideradas
 
-1. **Adapter con un adaptador por modelo (elegida).** `IAdaptadorGPS` (*Target*) con `obtenerDatosLocalizacion(bolsines)`, `solicitarDatosUbicacionBolsin(bolsines)` y `adaptarDatosUbicacion()`. `AdaptadorXTR4500L`, `AdaptadorNavTrackQX7A` y `AdaptadorGeoPulseMTR900` (*Adapter*) traducen cada formato a filas `[numero, latitud, longitud, fechaHora]`. El gestor es el *Client* y la API de la cátedra, el *Adaptee*. Coincide con el diseño del grupo.
+1. **Adapter con un adaptador por modelo (elegida).** `IAdaptadorGPS` (*Target*) con `obtenerDatosLocalizacion(nroBolsines)`, `solicitarDatosUbicacionBolsin(nroBolsines)` y `adaptarDatosUbicacion()`; desde D-32 recibe los números de bolsín (`int[]`) y no la entidad. `AdaptadorXTR4500L`, `AdaptadorNavTrackQX7A` y `AdaptadorGeoPulseMTR900` (*Adapter*) traducen cada formato a filas `[numero, latitud, longitud, fechaHora]`. El gestor es el *Client* y la API de la cátedra, el *Adaptee*. Coincide con el diseño del grupo.
 2. **Mantener la frontera única de la v1.** Es más simple, pero no demuestra el patrón exigido.
 3. **Iterator (diferido en ADR-005).** No forma parte del diseño del grupo. Mantener su código sin uso confundiría en la defensa.
 4. **Conservar el simulador propio para forzar fallos.** Duplica una integración que la consigna reemplaza por la API de la cátedra.

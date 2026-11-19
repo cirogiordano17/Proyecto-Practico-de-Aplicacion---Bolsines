@@ -405,6 +405,16 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 - **Hecho cuando:** el gestor no usa `findByUsuarioNombre`, `findByOrigenCodigo` ni `findFirstByAsignadoACodigoAndRolNombre`; `mvn test` en verde con el test de rendimiento.
 - **Puerta de calidad:** `mvn test`.
 
+## T27 — Adaptadores con `nroBolsines: Int[]`
+
+- **Estado actual (2026-11-18):** hecha. `IAdaptadorGPS` y los tres adaptadores reciben `int[]`; el gestor arma los números con `obtenerNroBolsin()` después de `crearAdaptadorGPS()`; el NavTrack recibe los destinos por constructor. Versiones con `Bolsin[]` comentadas. 250 tests verdes y flujo XTR verificado contra la API de la cátedra.
+- [x] **Objetivo:** que el adaptador no hable con entidades, como en los diagramas "Copia de" de la 2da entrega.
+- **Archivos:** `patrones/IAdaptadorGPS.java`, `patrones/AdaptadorXTR4500L.java`, `patrones/AdaptadorNavTrackQX7A.java`, `patrones/AdaptadorGeoPulseMTR900.java`, `gestor/GestorConsultarSeguimientoBolsines.java`.
+- **Tests:** los tres tests de adaptadores, `gestor/AdaptadorGpsSimulado`, `gestor/GestorConsultarSeguimientoBolsinesTest` (orden de la dinámica y NavTrack de punta a punta).
+- **Cubre:** RF-014, RF-014b, RF-014d; criterio 15; D-32.
+- **Depende de:** T26
+- **Puerta de calidad:** `mvn test` + flujo real con la API de la cátedra.
+
 ## Trazabilidad de la revisión 3
 
 | Requisito | Tarea(s) |
@@ -418,3 +428,4 @@ Spec: revisión 3 aprobada (D-23 a D-29) · Plan: `plan.md` §14. Una tarea por 
 | Criterio 16 | T22, T23 |
 | RF-040b | T25 |
 | D-31 (mensajes del análisis) | T26 |
+| D-32 (adaptadores con `Int[]`) | T27 |

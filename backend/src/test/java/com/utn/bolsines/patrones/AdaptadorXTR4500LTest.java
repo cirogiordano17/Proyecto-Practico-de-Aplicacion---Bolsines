@@ -14,7 +14,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.utn.bolsines.modelo.Bolsin;
 import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.ServicioModeloXTR4500L;
 import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
@@ -45,11 +44,6 @@ class AdaptadorXTR4500LTest {
         ClienteApiGps.usar(anterior);
     }
 
-    private static Bolsin bolsin(int numero) {
-        Bolsin bolsin = mock(Bolsin.class);
-        when(bolsin.getNumeroBolsin()).thenReturn(numero);
-        return bolsin;
-    }
 
     private void responder(int numero, String cuerpo) {
         when(clienteApiGps.consultar(eq(ServicioModeloXTR4500L.RUTA),
@@ -66,7 +60,7 @@ class AdaptadorXTR4500LTest {
     void adaptaElJsonDeLaApiAUnaFilaDeCuatroDatos() {
         responder(101, json(101, "-31.4201", "-64.1888", "2026-03-07T12:30:00"));
 
-        String[][] filas = adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)});
+        String[][] filas = adaptador.obtenerDatosLocalizacion(new int[] {101});
 
         assertThat(filas).isDeepEqualTo(new String[][] {{"101", "-31.4201", "-64.1888", "2026-03-07T12:30"}});
     }
@@ -75,7 +69,7 @@ class AdaptadorXTR4500LTest {
     void enviaElCodigoDeLaCMOrigenRecibidoAlCrearseYLaClaveDelModelo() {
         responder(101, json(101, "-31.4201", "-64.1888", "2026-03-07T12:30:00"));
 
-        adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)});
+        adaptador.obtenerDatosLocalizacion(new int[] {101});
 
         verify(clienteApiGps).consultar(ServicioModeloXTR4500L.RUTA,
                 Map.of("numeroBolsin", 101, "codigoComisionMedicaOrigen", CM_ORIGEN), CLAVE);
@@ -89,7 +83,7 @@ class AdaptadorXTR4500LTest {
                 .thenThrow(new ConsultaGpsFallidaException("HTTP 404"));
         responder(102, json(102, "-32.9468", "-60.6393", "2026-03-07T12:32:15"));
 
-        String[][] filas = adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101), bolsin(111), bolsin(102)});
+        String[][] filas = adaptador.obtenerDatosLocalizacion(new int[] {101, 111, 102});
 
         assertThat(filas).hasNumberOfRows(2);
         assertThat(filas[0][0]).isEqualTo("101");
@@ -100,21 +94,21 @@ class AdaptadorXTR4500LTest {
     void omiteLaLatitudFueraDeRango() {
         responder(101, json(101, "200", "-64.1888", "2026-03-07T12:30:00"));
 
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)})).isEmpty();
+        assertThat(adaptador.obtenerDatosLocalizacion(new int[] {101})).isEmpty();
     }
 
     @Test
     void omiteLaRespuestaConUnDatoFaltante() {
         responder(101, "{\"items\":[{\"numeroBolsin\":101,\"latitud\":-31.4,\"fechaHoraUltimaActualizacion\":\"2026-03-07T12:30\"}]}");
 
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)})).isEmpty();
+        assertThat(adaptador.obtenerDatosLocalizacion(new int[] {101})).isEmpty();
     }
 
     @Test
     void omiteLaRespuestaDeOtroBolsin() {
         responder(101, json(999, "-31.4201", "-64.1888", "2026-03-07T12:30:00"));
 
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)})).isEmpty();
+        assertThat(adaptador.obtenerDatosLocalizacion(new int[] {101})).isEmpty();
     }
 
     @Test
@@ -123,7 +117,7 @@ class AdaptadorXTR4500LTest {
         responder(102, "no es json");
         responder(103, "{\"otro\":1}");
 
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101), bolsin(102), bolsin(103)})).isEmpty();
+        assertThat(adaptador.obtenerDatosLocalizacion(new int[] {101, 102, 103})).isEmpty();
     }
 
     @Test
@@ -132,20 +126,19 @@ class AdaptadorXTR4500LTest {
                 .thenThrow(new ConsultaGpsFallidaException("tiempo de espera agotado"))
                 .thenThrow(new ConsultaGpsFallidaException("HTTP 401"));
 
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101), bolsin(102)})).isEmpty();
+        assertThat(adaptador.obtenerDatosLocalizacion(new int[] {101, 102})).isEmpty();
     }
 
     @Test
     void cadaConsultaEmpiezaSinFilasDeLaAnterior() {
         responder(101, json(101, "-31.4201", "-64.1888", "2026-03-07T12:30:00"));
-        adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101)});
+        adaptador.obtenerDatosLocalizacion(new int[] {101});
 
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[0])).isEmpty();
+        assertThat(adaptador.obtenerDatosLocalizacion(new int[0])).isEmpty();
     }
 
     @Test
     void ignoraLosBolsinesNulosYUnaColeccionNula() {
-        assertThat(adaptador.obtenerDatosLocalizacion(new Bolsin[] {null})).isEmpty();
         assertThat(adaptador.obtenerDatosLocalizacion(null)).isEmpty();
     }
 
@@ -156,7 +149,7 @@ class AdaptadorXTR4500LTest {
                 eq(Map.of("numeroBolsin", 111, "codigoComisionMedicaOrigen", CM_ORIGEN)), eq(CLAVE)))
                 .thenThrow(new ConsultaGpsFallidaException("HTTP 404"));
 
-        adaptador.obtenerDatosLocalizacion(new Bolsin[] {bolsin(101), bolsin(111)});
+        adaptador.obtenerDatosLocalizacion(new int[] {101, 111});
 
         assertThat(adaptador.nroBolsines()).containsExactly(101, 111);
         assertThat(adaptador.codigoCMOrigen()).isEqualTo(CM_ORIGEN);

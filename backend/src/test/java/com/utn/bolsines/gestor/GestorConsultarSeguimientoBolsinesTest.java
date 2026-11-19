@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -44,14 +45,18 @@ import com.utn.bolsines.patrones.AdaptadorGeoPulseMTR900;
 import com.utn.bolsines.patrones.AdaptadorNavTrackQX7A;
 import com.utn.bolsines.patrones.AdaptadorXTR4500L;
 import com.utn.bolsines.patrones.IAdaptadorGPS;
+import com.utn.bolsines.servicio.ClienteApiGps;
 import com.utn.bolsines.servicio.InterfazGoogleMaps;
+import com.utn.bolsines.servicio.ServicioModeloNavTrackQX7A;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -663,6 +668,31 @@ class GestorConsultarSeguimientoBolsinesTest {
     }
 
     @Test
+    void elNavTrackRecibeLosNumerosYLosDestinosAlineadosSinHablarConLosBolsines() {
+        ClienteApiGps anterior = ClienteApiGps.actualONulo();
+        ClienteApiGps cliente = mock(ClienteApiGps.class);
+        ClienteApiGps.usar(cliente);
+        try {
+            GestorConsultarSeguimientoBolsines real = gestorReal("NAVTRACK_QX_7A");
+            sesionDe(ebCMC);
+            cuandoBuscaBolsines(bolsinEnviado(1001, 500101, cmc, cmj1), bolsinEnviado(1002, 500102, cmc, cmj2));
+            lenient().when(cliente.consultar(eq(ServicioModeloNavTrackQX7A.RUTA),
+                    eq(Map.of("numeroBolsin", 1002, "codigoComisionMedicaDestino", "CMJ2")), eq("clave")))
+                    .thenReturn("1002,-32.9468,-60.6393,2026-11-15T10:00");
+
+            GestorConsultarSeguimientoBolsines.ResultadoUbicaciones resultado =
+                    obtenerUbicaciones(real, List.of(1001, 1002));
+
+            verify(cliente).consultar(ServicioModeloNavTrackQX7A.RUTA,
+                    Map.of("numeroBolsin", 1001, "codigoComisionMedicaDestino", "CMJ1"), "clave");
+            assertEquals(List.of(1002), resultado.ubicaciones().stream()
+                    .map(InterfazGoogleMaps.Ubicacion::numeroBolsin).toList());
+        } finally {
+            ClienteApiGps.usar(anterior);
+        }
+    }
+
+    @Test
     void cadaConsultaCreaUnAdaptadorNuevo() {
         GestorConsultarSeguimientoBolsines real = gestorReal("XTR_4500L");
 
@@ -691,9 +721,9 @@ class GestorConsultarSeguimientoBolsinesTest {
         List<String> traza = new ArrayList<>();
         IAdaptadorGPS adaptadorQueTraza = new AdaptadorGpsSimulado() {
             @Override
-            public String[][] obtenerDatosLocalizacion(Bolsin[] bolsines) {
-                traza.add("obtenerDatosLocalizacion" + List.of(bolsines).stream().map(Bolsin::getNumeroBolsin).toList());
-                return super.obtenerDatosLocalizacion(bolsines);
+            public String[][] obtenerDatosLocalizacion(int[] nroBolsines) {
+                traza.add("obtenerDatosLocalizacion" + Arrays.stream(nroBolsines).boxed().toList());
+                return super.obtenerDatosLocalizacion(nroBolsines);
             }
         };
         GestorConsultarSeguimientoBolsines conTraza = new GestorConsultarSeguimientoBolsines(gestorSesion,

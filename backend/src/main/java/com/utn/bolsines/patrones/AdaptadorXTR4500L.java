@@ -7,7 +7,6 @@ import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.utn.bolsines.modelo.Bolsin;
 import com.utn.bolsines.servicio.ClienteApiGps.ConsultaGpsFallidaException;
 import com.utn.bolsines.servicio.ServicioModeloXTR4500L;
 
@@ -16,9 +15,10 @@ import com.utn.bolsines.servicio.ServicioModeloXTR4500L;
  * de la 2da entrega, D-27).
  *
  * <p>Se crea con la clave del modelo y el código de la CM origen del usuario
- * logueado, que usa en todas las invocaciones. Por cada bolsín le pide el
- * número, invoca {@code getBolsinLocation()} de su servicio (agregación del
- * diagrama), guarda la respuesta JSON y la adapta a una fila
+ * logueado, que usa en todas las invocaciones. Recibe los números de los
+ * bolsines (D-32, no habla con la entidad {@code Bolsin}); por cada uno invoca
+ * {@code getBolsinLocation()} de su servicio (agregación del diagrama), guarda
+ * la respuesta JSON y la adapta a una fila
  * {@code [numero, latitud, longitud, fechaHora]}. Es de uso único por consulta
  * (RF-014c).</p>
  */
@@ -40,25 +40,27 @@ public class AdaptadorXTR4500L implements IAdaptadorGPS {
     }
 
     @Override
-    public String[][] obtenerDatosLocalizacion(Bolsin[] bolsines) {
+    public String[][] obtenerDatosLocalizacion(int[] nroBolsines) {
         datosAdaptados = new String[0][];
-        nroBolsines = new int[0];
-        solicitarDatosUbicacionBolsin(bolsines);
+        this.nroBolsines = new int[0];
+        solicitarDatosUbicacionBolsin(nroBolsines);
         return datosAdaptados;
     }
 
+    /**
+     * Loop "Recorrer Bolsines Enviados" de la dinámica (D-32): por cada número
+     * invoca {@code getBolsinLocation()} y adapta la respuesta. El atributo
+     * {@code nroBolsines} guarda los recorridos; el último es el que adapta
+     * {@link #adaptarDatosUbicacion()}.
+     */
     @Override
-    public void solicitarDatosUbicacionBolsin(Bolsin[] bolsines) {
-        if (bolsines == null) {
+    public void solicitarDatosUbicacionBolsin(int[] nroBolsines) {
+        if (nroBolsines == null) {
             return;
         }
-        for (Bolsin bolsin : bolsines) {
-            if (bolsin == null) {
-                continue;
-            }
-            int nroBolsin = bolsin.getNumeroBolsin();
-            nroBolsines = Arrays.copyOf(nroBolsines, nroBolsines.length + 1);
-            nroBolsines[nroBolsines.length - 1] = nroBolsin;
+        for (int nroBolsin : nroBolsines) {
+            this.nroBolsines = Arrays.copyOf(this.nroBolsines, this.nroBolsines.length + 1);
+            this.nroBolsines[this.nroBolsines.length - 1] = nroBolsin;
             try {
                 respuestaServicio = servicioModeloXTR4500L.getBolsinLocation(apiKey, nroBolsin, codigoCMOrigen);
             } catch (ConsultaGpsFallidaException error) {
@@ -68,6 +70,40 @@ public class AdaptadorXTR4500L implements IAdaptadorGPS {
             adaptarDatosUbicacion();
         }
     }
+
+    // --- Versión anterior a D-32 (recibía Bolsin[] y le pedía el número a cada
+    // --- bolsín). Para volver a ella, descomentar y quitar los dos métodos de
+    // --- arriba; también cambiar IAdaptadorGPS (commit f927f57).
+    //
+    // @Override
+    // public String[][] obtenerDatosLocalizacion(Bolsin[] bolsines) {
+    //     datosAdaptados = new String[0][];
+    //     nroBolsines = new int[0];
+    //     solicitarDatosUbicacionBolsin(bolsines);
+    //     return datosAdaptados;
+    // }
+    //
+    // @Override
+    // public void solicitarDatosUbicacionBolsin(Bolsin[] bolsines) {
+    //     if (bolsines == null) {
+    //         return;
+    //     }
+    //     for (Bolsin bolsin : bolsines) {
+    //         if (bolsin == null) {
+    //             continue;
+    //         }
+    //         int nroBolsin = bolsin.getNumeroBolsin();
+    //         nroBolsines = Arrays.copyOf(nroBolsines, nroBolsines.length + 1);
+    //         nroBolsines[nroBolsines.length - 1] = nroBolsin;
+    //         try {
+    //             respuestaServicio = servicioModeloXTR4500L.getBolsinLocation(apiKey, nroBolsin, codigoCMOrigen);
+    //         } catch (ConsultaGpsFallidaException error) {
+    //             LOG.warn("XTR-4500L sin ubicación para el bolsín {}: {}", nroBolsin, error.getMessage());
+    //             continue;
+    //         }
+    //         adaptarDatosUbicacion();
+    //     }
+    // }
 
     @Override
     public void adaptarDatosUbicacion() {
