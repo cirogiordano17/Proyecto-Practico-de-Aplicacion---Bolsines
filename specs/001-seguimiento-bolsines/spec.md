@@ -104,7 +104,7 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 9. La confirmación y el envío del correo de notificación al GCM destino (delegando en el CU 31).
 10. Los flujos alternativos **A1** (sin bolsines en tránsito), **A2** (filtro sin resultados) y **A3** (GPS sin ubicación, parcial y total), y los cierres **A4** (cancelación) y **A5** (no notificar).
 11. Los datos semilla y el modelo de datos mínimo para que el CU sea demostrable de punta a punta, incluidas las entidades mínimas de documentación (`Documentacion`, `DetalleRemito`, `TipoDocumento`) para que la notificación pueda detallar la documentación del bolsín (D-12).
-12. La implementación y validación de las máquinas de estados de **Bolsín** y de **Remito** en el modelo (transiciones inválidas rechazadas, con tests de dominio). **Estas máquinas no se cubren con requisitos funcionales ni criterios de aceptación de esta spec** por decisión del usuario (D-11): el CU 36 solo lee el estado actual y no invoca ninguna de sus transiciones.
+12. La implementación y validación de las máquinas de estados de **Bolsín** y de **Remito** en el modelo (transiciones inválidas rechazadas, con tests de dominio). **Estas máquinas no se cubren con requisitos funcionales ni criterios de aceptación de esta spec** por decisión del grupo (D-11): el CU 36 solo lee el estado actual y no invoca ninguna de sus transiciones.
 13. La creación de bolsines y remitos con su estado inicial `Creado` resuelto desde el repositorio de estados, y la resolución del estado del bolsín por la cadena de sus cambios de estado (D-16, D-17).
 
 ## Fuera de alcance
@@ -223,7 +223,7 @@ El TP se corrige contra los diagramas de Lucidchart del RCU36, por lo que **los 
 
 #### Semilla de demostración (detalle verificable de RF-044 a RF-046)
 
-Las credenciales de esta tabla son de demostración y **no son secretos reales**: viajan en los datos semilla del repositorio y la contraseña se almacena hasheada, nunca en texto plano (NRF-006). Regla de composición (decisión del usuario, se mantiene): **usuario = rol + código de CM en minúsculas separados por punto** y **contraseña = código de la CM en mayúsculas**. Ejemplo: `eb.cm-cba-01` / `CM-CBA-01`.
+Las credenciales de esta tabla son de demostración y **no son secretos reales**: viajan en los datos semilla del repositorio y la contraseña se almacena hasheada, nunca en texto plano (NRF-006). Regla de composición (decisión del grupo, se mantiene): **usuario = rol + código de CM en minúsculas separados por punto** y **contraseña = código de la CM en mayúsculas**. Ejemplo: `eb.cm-cba-01` / `CM-CBA-01`.
 
 > **Revisión 2 (D-21).** Esta semilla reemplaza a la de la revisión 1 (CMC, CMJ1 a CMJ3 y bolsines 1001 a 1006), que la API de la cátedra no conoce. Los códigos de CM, los números de bolsín y los pares origen–destino de 101 a 110 son **los de la API**: si no coinciden, la API responde 404.
 
@@ -371,7 +371,7 @@ Los nombres de clases, atributos y operaciones se conservan **literalmente** com
 
 **Relaciones**: se implementan con los roles y multiplicidades del diagrama — `Remito → Estado` (`estado`, 1), `Empleado → Rol` (`rol`, 1), `Empleado → Usuario` (`usuario`), `Sesion → Usuario` (`usuario`, 1), `Empleado → ComisionMedica` (`asignadoA`, 1), `CambioEstadoBolsin → Estado` (`estado`, 1), `CambioEstadoBolsin → Empleado` (`responsableCE`, 1), `Bolsin → ComisionMedica` (`origen` y `destino`, 1), `Bolsin → Remito` (agregación, `1..*`), `Bolsin → CambioEstadoBolsin` (`cambioEstado`, 1..*), con la navegabilidad `Remito → Bolsin` a lo sumo uno. La relación **`Empleado → Usuario`** (rol `usuario`) es el sustento del login (RF-001 a RF-004) y del mensaje `esTuUsuario()` de la secuencia; `Sesion → Usuario` resuelve el usuario logueado (RF-007). Las dependencias del gestor con las interfaces (`InterfazConsultarSeguimientoBolsines`, `InterfazCUNotificarUbicacionBolsin`, `IAdaptadorGPS`, `InterfazGoogleMaps`), con `Sesion`, `Empleado` y `Bolsin` se respetan como dependencias de uso, no como composición.
 
-**Máquinas de estados (D-11)**: `Bolsin.cerrar()`, `reabrir()`, `enviar()`, `recibir()`, `darDeBaja()`, `modificarBolsin()` y `Remito.agregarABolsin()`, `quitarDeBolsin()`, `enviarBolsin()`, `recibirYAceptar()`, `recibirYAceptarParcialmente()`, `cancelar()` se implementan y se validan **en el modelo**, con tests de dominio que rechazan las transiciones inválidas. Quedan **fuera de los RF y de los criterios de aceptación de esta spec** por decisión del usuario, y el CU 36 no las invoca: solo lee el estado actual (RF-010, RF-042).
+**Máquinas de estados (D-11)**: `Bolsin.cerrar()`, `reabrir()`, `enviar()`, `recibir()`, `darDeBaja()`, `modificarBolsin()` y `Remito.agregarABolsin()`, `quitarDeBolsin()`, `enviarBolsin()`, `recibirYAceptar()`, `recibirYAceptarParcialmente()`, `cancelar()` se implementan y se validan **en el modelo**, con tests de dominio que rechazan las transiciones inválidas. Quedan **fuera de los RF y de los criterios de aceptación de esta spec** por decisión del grupo, y el CU 36 no las invoca: solo lee el estado actual (RF-010, RF-042).
 
 ### A.2 Vista con Adapter del GPS Tracker (revisión 2)
 
@@ -496,7 +496,7 @@ Cada decisión quedó aprobada; se registra la resolución adoptada y su motivo.
 
 - **D-1. Versión del modelo de referencia. — REEMPLAZADA POR D-14.**
   *Resolución original (sin efecto desde D-14):* se adoptaba la vista con Iterator (páginas 5 y 6) como referencia, con `IIterador`, `IAgregado`, `IteradorBolsines` e `IteradorCambiosEstado` en el alcance y el filtro en `comprobarFiltro()`; Adapter se mantenía para los tres GPS y Observer (ADR-004) quedaba fuera.
-  *Motivo del reemplazo:* el usuario quiere primero una versión funcional sin patrones de diseño y agregarlos uno por vez en iteraciones posteriores. La referencia vigente es la vista estática y dinámica esencial (D-14).
+  *Motivo del reemplazo:* el grupo quiere primero una versión funcional sin patrones de diseño y agregarlos uno por vez en iteraciones posteriores. La referencia vigente es la vista estática y dinámica esencial (D-14).
 
 - **D-2. Clases de la secuencia que no están en el diagrama de clases.**
   *Resolución:* `IteradorBolsines` e `IteradorCambiosEstado` son las implementaciones concretas de `IIterador`; `ServicioNotificadorUbicacionBolsinMail` es la implementación de `InterfazCUNotificarUbicacionBolsin` y `NotificadorUbicacionBolsinMail` es el componente que arma y entrega el mensaje. Las cuatro se documentan en el Anexo A.3.
@@ -549,7 +549,7 @@ Cada decisión quedó aprobada; se registra la resolución adoptada y su motivo.
 
 - **D-14. v1 sin patrones de diseño. — REEMPLAZADA EN PARTE POR D-18 Y D-20** (Adapter se incorpora; Iterator se elimina; la vista esencial sigue siendo la referencia del resto).
   *Resolución:* la versión de referencia pasa a ser la **vista estática esencial** (14 clases), la **vista dinámica esencial** y las **máquinas de estado**: los tres diagramas sin patrones (`RCU36-VistaEstatica-Escencial-Base`, `RCU36-VistaDinamica-Base`, `MaquinasDeEstadoBolsinRemito-Base`). Iterator, Adapter y cualquier otro patrón GoF quedan **fuera del alcance de la v1** y se incorporan después, uno por vez, en iteraciones posteriores. Esta decisión reemplaza a D-1.
-  *Motivo:* el usuario quiere primero una versión funcional y verificable, y solo tres de los diagramas de Lucidchart corresponden a las vistas sin patrones; sumar patrones antes de tener el CU funcionando agrega complejidad sin valor demostrable.
+  *Motivo:* el grupo quiere primero una versión funcional y verificable, y solo tres de los diagramas de Lucidchart corresponden a las vistas sin patrones; sumar patrones antes de tener el CU funcionando agrega complejidad sin valor demostrable.
 
 - **D-15. GPS sin Adapter. — REEMPLAZADA POR D-18.**
   *Resolución original (sin efecto):* se mantiene la frontera `InterfazGPS` con `obtenerDatosLocalizacion()`, pero como **una sola clase** que internamente resuelve a cuál de los tres modelos del ERS llamar (decisión por modelo) y normaliza la respuesta. No hay una clase por modelo ni una interfaz común de adaptadores. `InterfazGoogleMaps` sigue igual.

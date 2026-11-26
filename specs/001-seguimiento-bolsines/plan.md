@@ -101,7 +101,7 @@ Rutas del backend relativas a `backend/src/main/java/com/utn/bolsines/`; tests r
 
 > **Revisión 2:** el Iterator se elimina (D-20) y `patrones/` pasa a contener el Adapter. Ver §13.2.
 
-Código de T4 conservado en el repositorio por decisión del usuario. **No se borra y no se usa**: ninguna entidad lo implementa ni el gestor lo invoca (D-14). Se retoma en la fase 2.
+Código de T4 conservado en el repositorio por decisión del grupo. **No se borra y no se usa**: ninguna entidad lo implementa ni el gestor lo invoca (D-14). Se retoma en la fase 2.
 
 | Archivo | Clase / clave | Estado |
 | --- | --- | --- |
